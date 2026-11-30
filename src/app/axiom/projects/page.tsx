@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback, useRef } from "react";
+import { useEffect, useState, useCallback, useRef, useMemo } from "react";
 import { axiom } from "@/lib/axiom-supabase";
 import { amountDueNow, deriveStatus } from "@/lib/invoice-balance";
 import { logActivity } from "@/lib/activity";
@@ -49,7 +49,7 @@ const STATUS_COLUMNS = [
 const PROJECT_STATUS_OPTIONS = STATUS_COLUMNS.filter((c) => ["accepted", "in_progress", "complete"].includes(c.key));
 const statusMeta = (key: string) => STATUS_COLUMNS.find((c) => c.key === key);
 
-type InvoiceStatusLite = { id: string; custom_work_id: string | null; invoice_type: string | null; status: string | null };
+type InvoiceStatusLite = { id: string; custom_work_id: string | null; invoice_type: string | null; status: string | null; subtotal?: number | null; delivery_fee?: number | null; discount?: number | null; tax_rate?: number | null; payments?: { amount?: number | null }[] | null };
 
 const BUDGET_RANGES = [
   "Under $500", "$500 - $1,000", "$1,000 - $2,500", "$2,500 - $5,000",
@@ -340,23 +340,28 @@ export default function ProjectsPage() {
   const [selected, setSelected] = useState<CustomWork | null>(null);
   const [showCreate, setShowCreate] = useState(false);
   const [showProposal, setShowProposal] = useState(false);
-  const [projectsTab, setProjectsTab] = useState<"active" | "archive">("active");
-  // Collapse the left list to give the detail pane the full width (desktop
-  // only — on mobile the list already toggles with selection). Persisted.
-  const [panelCollapsed, setPanelCollapsed] = useState(false);
+  // "One folder per Relic" intro banner — dismissible, remembered per browser.
+  const [showBanner, setShowBanner] = useState(true);
   const [masters, setMasters] = useState<MasterProject[]>([]);
   // Estimates + expenses power the master-project rollup shown on each project.
   const [estimates, setEstimates] = useState<Estimate[]>([]);
   const [expenses, setExpenses] = useState<ExpenseLite[]>([]);
   const [invoiceStatuses, setInvoiceStatuses] = useState<InvoiceStatusLite[]>([]);
+  // Roll-up counts shown on each Relic card (est · PO · notes · hours) and the
+  // COST figure in the stat grid. Loaded once alongside the master data.
+  const [poRows, setPoRows] = useState<{ custom_work_id: string | null }[]>([]);
+  const [noteRows, setNoteRows] = useState<{ custom_work_id: string | null }[]>([]);
+  const [timeRows, setTimeRows] = useState<{ custom_work_id: string | null; hours: number | null }[]>([]);
+  // Which chip is active on the Relics board (All / Active / Quoting / Leads /
+  // Complete / Relic LLC / Wallflower).
+  const [boardFilter, setBoardFilter] = useState<"all" | "active" | "quoting" | "leads" | "complete" | "relic" | "wallflower">("all");
   const { isSuperAdmin } = useAxiomRole(); // Archive is super-admin only
   const { entity } = useEntity();
-  // Wallflower (internal-client) builds run on the project engine but are kept
-  // OFF the Relic Projects board by default — they're worked from the Wallflower
-  // Hub. Toggle to surface them here. Stage 1 identifies them by the
-  // system-applied "Wallflower — " name prefix (set in createEstimateFromQuoteRequest);
-  // Stage 2 swaps this for an explicit internal flag during the numbering work.
-  const [showWallflower, setShowWallflower] = useState(false);
+  // Wallflower (internal-client) builds run on the project engine; on the Relics
+  // board they show with a WALLFLOWER badge and are reachable via the Wallflower
+  // chip. Stage 1 identifies them by the system-applied "Wallflower — " name
+  // prefix (set in createEstimateFromQuoteRequest); Stage 2 swaps this for an
+  // explicit internal flag during the numbering work.
 
   const load = useCallback(async () => {
     const { data } = await axiom.from("custom_work").select("*").eq("entity", entity).order("created_at", { ascending: false });
@@ -364,27 +369,33 @@ export default function ProjectsPage() {
   }, [entity]);
 
   const loadMasterData = useCallback(async () => {
-    const [{ data: m }, { data: e }, { data: x }, { data: inv }] = await Promise.all([
+    const [{ data: m }, { data: e }, { data: x }, { data: inv }, { data: po }, { data: nt }, { data: tm }] = await Promise.all([
       axiom.from("master_projects").select("*").eq("entity", entity).order("name"),
       axiom.from("estimates").select("*").eq("entity", entity),
       axiom.from("expenses").select("amount, category, custom_work_id").eq("entity", entity),
-      axiom.from("invoices").select("id, custom_work_id, invoice_type, status").eq("entity", entity),
+      axiom.from("invoices").select("id, custom_work_id, invoice_type, status, subtotal, delivery_fee, discount, tax_rate, payments").eq("entity", entity),
+      axiom.from("purchase_orders").select("custom_work_id").eq("entity", entity),
+      axiom.from("notes").select("custom_work_id").eq("entity", entity),
+      axiom.from("time_entries").select("custom_work_id, hours"),
     ]);
     if (m) setMasters(m);
     if (e) setEstimates(e);
     if (x) setExpenses(x);
     if (inv) setInvoiceStatuses(inv as InvoiceStatusLite[]);
+    if (po) setPoRows(po as { custom_work_id: string | null }[]);
+    if (nt) setNoteRows(nt as { custom_work_id: string | null }[]);
+    if (tm) setTimeRows(tm as { custom_work_id: string | null; hours: number | null }[]);
   }, [entity]);
 
   useEffect(() => { load(); }, [load]);
   useEffect(() => { loadMasterData(); }, [loadMasterData]);
   useEffect(() => {
-    try { if (localStorage.getItem("projects:panelCollapsed") === "1") setPanelCollapsed(true); } catch { /* ignore */ }
+    try { if (localStorage.getItem("relics:bannerDismissed") === "1") setShowBanner(false); } catch { /* ignore */ }
   }, []);
-  useEffect(() => {
-    try { localStorage.setItem("projects:panelCollapsed", panelCollapsed ? "1" : "0"); } catch { /* ignore */ }
-  }, [panelCollapsed]);
-  const masterName = (id?: string) => (id ? masters.find((m) => m.id === id)?.name : undefined);
+  const dismissBanner = () => {
+    setShowBanner(false);
+    try { localStorage.setItem("relics:bannerDismissed", "1"); } catch { /* ignore */ }
+  };
 
   // Deep-link: open a specific project when arrived via ?id= (e.g. a build
   // clicked from a Master Project). Client-side read, select once.
@@ -532,36 +543,50 @@ export default function ProjectsPage() {
   }
 
   const isWallflowerBuild = (p: CustomWork) => (p.project_name || "").startsWith("Wallflower — ");
-  const visibleProjects = showWallflower ? projects : projects.filter((p) => !isWallflowerBuild(p));
-  const activeProjects = visibleProjects.filter((p) => p.status !== "complete");
-  const archivedProjects = visibleProjects.filter((p) => p.status === "complete");
-  const inProgressProjects = visibleProjects.filter((p) => p.status === "in_progress");
-  const pipelineProjects = visibleProjects.filter((p) => p.status === "accepted");
-  // Relic lifecycle: Lead (new/in_review) → Quoting (quoted) → Active
-  // (accepted = pipeline, in_progress = underway) → Complete.
-  const leadProjects = visibleProjects.filter((p) => p.status === "new" || p.status === "in_review");
-  const quotingProjects = visibleProjects.filter((p) => p.status === "quoted");
+  // Every Relic in this entity feeds the board; the filter chips (including
+  // Relic LLC / Wallflower) narrow it. Lifecycle over the status enum:
+  // Lead (new/in_review) → Quoting (quoted) → Active (accepted = pipeline,
+  // in_progress = underway) → Complete.
+  const visibleProjects = projects;
 
-  // Payment badge for a project row (null = show nothing):
-  //  • RELIC — from Axiom invoices: a deposit invoice → "Deposit paid/due";
-  //    otherwise any invoice → "Paid/Unpaid"; no invoices → estimate deposit flag.
-  //  • Wallflower — paid in Nexus: show only once Nexus reports a payment
-  //    (nexus_paid_milestone): deposit → "Deposit paid", else "Paid".
-  const paymentInfo = (p: CustomWork): { label: string; paid: boolean } | null => {
-    if (p.entity === "relic") {
-      const inv = invoiceStatuses.filter((i) => i.custom_work_id === p.id);
-      const deposit = inv.find((i) => (i.invoice_type || "").toLowerCase() === "deposit");
-      if (deposit) return { label: deposit.status === "paid" ? "Deposit paid" : "Deposit due", paid: deposit.status === "paid" };
-      if (inv.length > 0) { const allPaid = inv.every((i) => i.status === "paid"); return { label: allPaid ? "Paid" : "Unpaid", paid: allPaid }; }
-      const estPaid = estimates.some((e) => e.custom_work_id === p.id && !!e.deposit_paid_at);
-      return { label: estPaid ? "Deposit paid" : "Deposit due", paid: estPaid };
-    }
-    // Wallflower — only surface a badge once paid in Nexus.
-    if (p.nexus_paid_milestone || p.nexus_paid_at) {
-      const m = (p.nexus_paid_milestone || "").toLowerCase();
-      return { label: m === "deposit" ? "Deposit paid" : "Paid", paid: true };
-    }
-    return null;
+  // Per-Relic roll-up for the card stat grid (COST, INVOICED, PAID) and the
+  // count chips (est · PO · notes · hours). QUOTED comes straight off the
+  // custom_work row. Built once from the loaded related rows.
+  const rollup = useMemo(() => {
+    const m = new Map<string, { cost: number; invoiced: number; paid: number; est: number; po: number; notes: number; hours: number }>();
+    const get = (id: string) => {
+      let r = m.get(id);
+      if (!r) { r = { cost: 0, invoiced: 0, paid: 0, est: 0, po: 0, notes: 0, hours: 0 }; m.set(id, r); }
+      return r;
+    };
+    expenses.forEach((e) => { if (e.custom_work_id) get(e.custom_work_id).cost += e.amount || 0; });
+    estimates.forEach((e) => { if (e.custom_work_id) get(e.custom_work_id).est += 1; });
+    invoiceStatuses.forEach((i) => {
+      if (!i.custom_work_id) return;
+      const r = get(i.custom_work_id);
+      const taxable = (i.subtotal || 0) + (i.delivery_fee || 0) - (i.discount || 0);
+      r.invoiced += taxable * (1 + (i.tax_rate || 0) / 100);
+      r.paid += (i.payments || []).reduce((s, p) => s + (p?.amount || 0), 0);
+    });
+    poRows.forEach((p) => { if (p.custom_work_id) get(p.custom_work_id).po += 1; });
+    noteRows.forEach((n) => { if (n.custom_work_id) get(n.custom_work_id).notes += 1; });
+    timeRows.forEach((t) => { if (t.custom_work_id) get(t.custom_work_id).hours += t.hours || 0; });
+    return m;
+  }, [expenses, estimates, invoiceStatuses, poRows, noteRows, timeRows]);
+
+  // Stage label + dot color for a Relic, from its status. Wallflower (internal)
+  // builds get an "· INTERNAL" suffix on the stage, matching the mockup.
+  const relicStage = (p: CustomWork): { label: string; dot: string } => {
+    const internal = isWallflowerBuild(p);
+    const base =
+      p.status === "complete" ? { label: "COMPLETE", dot: "#22c55e" } :
+      p.status === "in_progress" ? { label: "ACTIVE", dot: "#6b8f4e" } :
+      p.status === "accepted" ? { label: "PIPELINE", dot: "#2dd4bf" } :
+      p.status === "quoted" ? { label: "QUOTING", dot: "#c98b4b" } :
+      { label: "LEAD", dot: "#a3a3a3" };
+    return internal && (p.status === "in_progress" || p.status === "accepted")
+      ? { ...base, label: `${base.label} · INTERNAL` }
+      : base;
   };
 
   const sortByDue = (list: CustomWork[]) =>
@@ -572,234 +597,124 @@ export default function ProjectsPage() {
       return aDue.localeCompare(bDue);
     });
 
-  // Compact project card for the left list column (estimator style): active
-  // state borders accent; due date + payment badge sit on a second line.
-  const renderCard = (p: CustomWork, dotColor: string) => {
-    const active = selected?.id === p.id;
-    const pi = paymentInfo(p);
+  // The chip-filtered, due-sorted set the Relics grid renders.
+  const boardProjects = sortByDue(
+    visibleProjects.filter((p) => {
+      if (boardFilter === "complete") return p.status === "complete";
+      if (p.status === "complete") return false; // every other chip is non-complete
+      if (boardFilter === "active") return p.status === "in_progress" || p.status === "accepted";
+      if (boardFilter === "quoting") return p.status === "quoted";
+      if (boardFilter === "leads") return p.status === "new" || p.status === "in_review";
+      if (boardFilter === "relic") return !isWallflowerBuild(p);
+      if (boardFilter === "wallflower") return isWallflowerBuild(p);
+      return true; // "all"
+    })
+  );
+
+  // Rich Relic card for the folder grid (the mockup view): REL number + stage
+  // badge, title, business badge + client, a QUOTED/COST/INVOICED/PAID stat
+  // grid, and count chips (est · PO · notes · hours). Click opens the folder.
+  const moneyOrDash = (n: number) => (n > 0 ? money(n) : "—");
+  const fmtHours = (h: number) => (h % 1 === 0 ? `${h}h` : `${h.toFixed(1)}h`);
+  const renderRelicCard = (p: CustomWork) => {
+    const stage = relicStage(p);
+    const r = rollup.get(p.id) || { cost: 0, invoiced: 0, paid: 0, est: 0, po: 0, notes: 0, hours: 0 };
+    const internal = isWallflowerBuild(p);
     const due = p.due_date ? formatDueDate(p.due_date) : null;
+    const stats: [string, string][] = [
+      ["QUOTED", moneyOrDash(p.quoted_amount || 0)],
+      ["COST", moneyOrDash(r.cost)],
+      ["INVOICED", moneyOrDash(r.invoiced)],
+      ["PAID", moneyOrDash(r.paid)],
+    ];
+    const chips: { n: string; label: string; dot: string }[] = [];
+    if (r.est > 0) chips.push({ n: String(r.est), label: "est", dot: "#c98b4b" });
+    if (r.po > 0) chips.push({ n: String(r.po), label: "PO", dot: "#4e7f8f" });
+    if (r.notes > 0) chips.push({ n: String(r.notes), label: "notes", dot: "#6b8f4e" });
+    if (r.hours > 0) chips.push({ n: fmtHours(r.hours), label: "", dot: "#b8963c" });
     return (
       <div
         key={p.id}
         onClick={() => setSelected(p)}
-        className={cn(
-          "bg-card border p-3 cursor-pointer transition-colors rounded-lg",
-          active ? "border-accent" : "border-border hover:border-accent/40"
-        )}
+        className="bg-card border border-border hover:border-accent/50 rounded-xl p-4 cursor-pointer transition-colors flex flex-col gap-3"
       >
+        {/* REL number + stage */}
         <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0 flex-1">
-            {p.relic_number && <p className="text-[10px] font-heading tracking-[0.12em] text-accent/80 mb-0.5">{p.relic_number}</p>}
-            <div className="flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full shrink-0" style={{ background: dotColor }} />
-              <p className="font-medium text-sm truncate">{p.project_name}</p>
-            </div>
-            <p className="text-muted text-xs truncate mt-0.5">
+          <p className="text-[10px] font-heading tracking-[0.14em] text-accent/80">{p.relic_number || "—"}</p>
+          <span
+            className="text-[9px] uppercase tracking-[0.1em] font-semibold rounded px-1.5 py-0.5 inline-flex items-center gap-1 whitespace-nowrap"
+            style={{ color: stage.dot, background: `${stage.dot}22` }}
+          >
+            {stage.label}
+          </span>
+        </div>
+
+        {/* title + business badge + client */}
+        <div className="min-w-0">
+          <h3 className="font-heading font-semibold text-base leading-snug text-balance">{p.project_name}</h3>
+          <div className="flex items-center gap-2 mt-1.5 min-w-0">
+            <span
+              className={cn(
+                "text-[9px] uppercase tracking-wider rounded px-1.5 py-0.5 border whitespace-nowrap shrink-0",
+                internal ? "text-sky-300 border-sky-400/40 bg-sky-400/10" : "text-accent border-accent/40 bg-accent/10"
+              )}
+            >
+              {internal ? "WALLFLOWER" : "RELIC LLC"}
+            </span>
+            <span className="text-muted text-xs truncate">
               {p.client_name || "—"}
               {p.company_name && <span className="italic"> · {p.company_name}</span>}
-            </p>
-            {masterName(p.master_project_id) && (
-              <span className="inline-block mt-1 text-[10px] text-accent border border-accent/40 rounded px-1.5 py-0.5 truncate max-w-full">{masterName(p.master_project_id)}</span>
-            )}
+            </span>
           </div>
-          {p.quoted_amount > 0 && <p className="text-accent text-sm font-mono shrink-0">{money(p.quoted_amount)}</p>}
         </div>
-        {(due || pi) && (
-          <div className="flex items-center justify-between gap-2 mt-2">
-            {due ? (
-              <span className={cn("text-[11px] whitespace-nowrap", due.soon ? "text-orange-400 font-medium" : "text-muted")}>Due {due.text}</span>
-            ) : <span />}
-            {pi && (pi.paid ? (
-              <span className="text-[10px] uppercase tracking-wider text-green-400 bg-green-500/15 rounded px-1.5 py-0.5 inline-flex items-center gap-1"><CheckCircle size={11} /> {pi.label}</span>
-            ) : (
-              <span className="text-[10px] uppercase tracking-wider text-muted border border-border rounded px-1.5 py-0.5">{pi.label}</span>
-            ))}
+
+        {/* stat grid */}
+        <div className="grid grid-cols-4 gap-px bg-border rounded-lg overflow-hidden">
+          {stats.map(([label, val]) => (
+            <div key={label} className="bg-card py-2 px-1 text-center">
+              <p className="text-[8px] uppercase tracking-[0.1em] text-muted">{label}</p>
+              <p className={cn("text-xs font-mono mt-0.5 truncate", val === "—" ? "text-muted/50" : label === "QUOTED" ? "text-accent" : "text-foreground")}>{val}</p>
+            </div>
+          ))}
+        </div>
+
+        {/* count chips + due */}
+        {(chips.length > 0 || due) && (
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <div className="flex items-center gap-1.5 flex-wrap">
+              {chips.map((c, i) => (
+                <span key={i} className="text-[10px] text-muted bg-muted/10 rounded px-1.5 py-0.5 inline-flex items-center gap-1 whitespace-nowrap">
+                  <span className="w-1.5 h-1.5 rounded-full" style={{ background: c.dot }} />
+                  {c.n}{c.label && <span className="text-muted/80"> {c.label}</span>}
+                </span>
+              ))}
+            </div>
+            {due && (
+              <span className={cn("text-[10px] whitespace-nowrap", due.soon ? "text-orange-400 font-medium" : "text-muted")}>Due {due.text}</span>
+            )}
           </div>
         )}
       </div>
     );
   };
 
-  return (
-    <div className="flex flex-col md:flex-row md:gap-6 md:h-[calc(100vh-8rem)]">
-      {/* Left — collapsed rail (desktop only): expand it, start a new project,
-          with a vertical label. Shown in place of the full list when collapsed. */}
-      <div className={cn("w-12 flex-shrink-0 flex-col items-center gap-4 pt-1", panelCollapsed ? "hidden md:flex" : "hidden")}>
-        <button
-          onClick={() => setPanelCollapsed(false)}
-          className="w-8 h-8 border border-border rounded-lg text-muted hover:text-foreground hover:border-accent/50 flex items-center justify-center transition-colors"
-          title="Expand project list"
-          aria-label="Expand project list"
-        >
-          <ChevronRight size={16} />
-        </button>
-        <Button size="sm" onClick={() => setShowCreate(true)} className="!px-0 !w-8 !h-8" title="Start a Relic">
-          <Plus size={14} />
-        </Button>
-        <span className="[writing-mode:vertical-rl] text-[11px] uppercase tracking-[0.2em] text-muted mt-1 select-none">
-          Relics · {activeProjects.length}
-        </span>
-      </div>
-
-      {/* Left — list (hidden on mobile once a project is open; collapsible on
-          desktop). Active/Archive tabs on top; the Active tab stacks Active
-          Projects over Pipeline. */}
-      <div className={cn("w-full md:w-80 flex-shrink-0 flex-col", selected ? "hidden" : "flex", panelCollapsed ? "md:hidden" : "md:flex")}>
-        <div className="flex items-center justify-between mb-4 gap-2">
-          <div>
-            <h1 className="text-2xl font-heading font-bold">Relics</h1>
-            <p className="text-muted text-sm mt-0.5">{activeProjects.length} active</p>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <Button onClick={() => setShowCreate(true)} size="sm">
-              <Plus size={14} className="mr-1" /> Start a Relic
-            </Button>
-            <button
-              onClick={() => setPanelCollapsed(true)}
-              className="w-8 h-8 border border-border rounded-lg text-muted hover:text-foreground hover:border-accent/50 items-center justify-center transition-colors flex-shrink-0 hidden md:flex"
-              title="Collapse list"
-              aria-label="Collapse project list"
-            >
-              <ChevronLeft size={16} />
-            </button>
-          </div>
-        </div>
-
-        {/* Wallflower builds live in the Hub; surface them here on demand. */}
-        {projects.some(isWallflowerBuild) && (
-          <label className="flex items-center gap-2 mb-2 text-[11px] text-muted cursor-pointer select-none">
-            <input
-              type="checkbox"
-              checked={showWallflower}
-              onChange={(e) => setShowWallflower(e.target.checked)}
-              className="accent-accent"
-            />
-            Show Wallflower Hub builds
-          </label>
-        )}
-
-        {/* Active / Archive tabs */}
-        <div className="flex border-b border-border mb-3 text-[11px] uppercase tracking-wider">
+  // ── Folder detail (a single Relic opened full-width) ──────────
+  if (selected && !showProposal) {
+    return (
+      <div className="md:h-[calc(100vh-8rem)] md:overflow-y-auto">
+        <div className="flex items-center justify-between gap-3 mb-4">
           <button
-            onClick={() => setProjectsTab("active")}
-            className={cn(
-              "flex-1 py-2 transition-colors",
-              projectsTab === "active" ? "text-foreground border-b-2 border-accent -mb-px" : "text-muted hover:text-foreground"
-            )}
+            onClick={() => { setSelected(null); load(); }}
+            className="text-muted hover:text-foreground flex items-center gap-1.5 text-sm shrink-0"
           >
-            Active <span className="text-muted ml-1">({activeProjects.length})</span>
+            <ChevronLeft size={18} /> All Relics
           </button>
-          {isSuperAdmin && (
-            <button
-              onClick={() => setProjectsTab("archive")}
-              className={cn(
-                "flex-1 py-2 transition-colors",
-                projectsTab === "archive" ? "text-foreground border-b-2 border-accent -mb-px" : "text-muted hover:text-foreground"
-              )}
-            >
-              Archive <span className="text-muted ml-1">({archivedProjects.length})</span>
-            </button>
-          )}
-        </div>
-
-        <div className="flex-1 md:overflow-y-auto space-y-6 pb-4">
-          {projectsTab === "active" && (
-            <>
-              <section className="space-y-2">
-                <div className="flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full" style={{ background: "#a3a3a3" }} />
-                  <h2 className="text-xs uppercase tracking-wider text-foreground font-semibold">Leads</h2>
-                  <span className="text-xs text-muted">{leadProjects.length}</span>
-                </div>
-                {leadProjects.length === 0 ? (
-                  <p className="text-muted text-xs px-1">No open leads. <span className="text-foreground font-medium">Start a Relic</span> to begin one.</p>
-                ) : (
-                  sortByDue(leadProjects).map((p) => renderCard(p, "#a3a3a3"))
-                )}
-              </section>
-
-              <section className="space-y-2">
-                <div className="flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full" style={{ background: "#c98b4b" }} />
-                  <h2 className="text-xs uppercase tracking-wider text-foreground font-semibold">Quoting</h2>
-                  <span className="text-xs text-muted">{quotingProjects.length}</span>
-                </div>
-                {quotingProjects.length === 0 ? (
-                  <p className="text-muted text-xs px-1">Nothing being quoted right now.</p>
-                ) : (
-                  sortByDue(quotingProjects).map((p) => renderCard(p, "#c98b4b"))
-                )}
-              </section>
-
-              <section className="space-y-2">
-                <div className="flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full" style={{ background: "#3b82f6" }} />
-                  <h2 className="text-xs uppercase tracking-wider text-foreground font-semibold">Active Projects</h2>
-                  <span className="text-xs text-muted">{inProgressProjects.length}</span>
-                </div>
-                {inProgressProjects.length === 0 ? (
-                  <p className="text-muted text-xs px-1">No active projects yet — open a Pipeline project and hit <span className="text-foreground font-medium">Make Active</span> when the build starts.</p>
-                ) : (
-                  sortByDue(inProgressProjects).map((p) => renderCard(p, "#3b82f6"))
-                )}
-              </section>
-
-              <section className="space-y-2">
-                <div className="flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full" style={{ background: "#2dd4bf" }} />
-                  <h2 className="text-xs uppercase tracking-wider text-foreground font-semibold">Pipeline</h2>
-                  <span className="text-xs text-muted">{pipelineProjects.length}</span>
-                </div>
-                {pipelineProjects.length === 0 ? (
-                  <p className="text-muted text-xs px-1">Nothing in the pipeline. Accepted estimates land here, ready to start.</p>
-                ) : (
-                  sortByDue(pipelineProjects).map((p) => renderCard(p, "#2dd4bf"))
-                )}
-              </section>
-            </>
-          )}
-
-          {projectsTab === "archive" && isSuperAdmin && (
-            <section className="space-y-2">
-              {archivedProjects.length === 0 ? (
-                <p className="text-muted text-xs px-1">No archived projects yet.</p>
-              ) : (
-                archivedProjects
-                  .slice()
-                  .sort((a, b) => (b.updated_at || "").localeCompare(a.updated_at || ""))
-                  .map((p) => renderCard(p, "#22c55e"))
-              )}
-            </section>
-          )}
-        </div>
-      </div>
-
-      {/* Right — detail (the preview pane). Shows the selected project; on
-          mobile it takes over full width with a Back arrow. */}
-      <div className={cn("flex-1 md:overflow-y-auto", selected && !showProposal ? "block" : "hidden md:block")}>
-        {!selected ? (
-          <div className="h-full flex items-center justify-center text-muted text-sm">
-            Select a project or create a new one
+          <div className="min-w-0 flex-1 text-right">
+            {selected.relic_number && <p className="text-[10px] font-heading tracking-[0.14em] text-accent/80">{selected.relic_number}</p>}
+            <h2 className="text-lg md:text-xl font-heading font-bold truncate">{selected.project_name}</h2>
           </div>
-        ) : !showProposal ? (
-          <div>
-            <div className="flex items-center justify-between gap-3 mb-4">
-              <button
-                onClick={() => { setSelected(null); load(); }}
-                className="text-muted hover:text-foreground flex items-center gap-1.5 text-sm md:hidden"
-              >
-                <ChevronLeft size={18} /> Back
-              </button>
-              <h2 className="text-xl font-heading font-bold truncate flex-1">{selected.project_name}</h2>
-              <button
-                onClick={() => { setSelected(null); load(); }}
-                className="text-muted hover:text-foreground hidden md:block"
-                title="Close"
-              >
-                <X size={20} />
-              </button>
-            </div>
-            <MasterProjectHeader
+        </div>
+        <MasterProjectHeader
               project={selected}
               projects={projects}
               estimates={estimates}
@@ -827,13 +742,102 @@ export default function ProjectsPage() {
               onMakeActive={() => moveProject(selected.id, "in_progress")}
               userEmail={userEmail}
             />
-          </div>
-        ) : null}
       </div>
+    );
+  }
+
+  // ── Board — the Relics folder grid (the mockup view) ──────────
+  const chipDefs: { key: typeof boardFilter; label: string }[] = [
+    { key: "all", label: "All" },
+    { key: "active", label: "Active" },
+    { key: "quoting", label: "Quoting" },
+    { key: "leads", label: "Leads" },
+    ...(isSuperAdmin ? [{ key: "complete" as typeof boardFilter, label: "Complete" }] : []),
+    { key: "relic", label: "Relic LLC" },
+    { key: "wallflower", label: "Wallflower" },
+  ];
+
+  return (
+    <div className="md:h-[calc(100vh-8rem)] md:overflow-y-auto pb-8">
+      {/* One folder per Relic — workflow banner */}
+      {showBanner && (
+        <div className="relative border-l-2 border-accent bg-accent/[0.04] rounded-r-lg p-4 mb-6">
+          <button
+            onClick={dismissBanner}
+            className="absolute top-2.5 right-2.5 text-muted hover:text-foreground"
+            title="Dismiss"
+            aria-label="Dismiss"
+          >
+            <X size={15} />
+          </button>
+          <p className="text-[10px] uppercase tracking-[0.2em] text-accent font-semibold mb-2.5">One folder per Relic</p>
+          <div className="flex flex-wrap items-center gap-x-1.5 gap-y-2 text-xs">
+            {[
+              "Start a Relic (Lead)",
+              "Estimate inside it",
+              "Accept = Relic goes Active",
+              "POs · Materials · Time · Notes · Invoice",
+              "Close out",
+            ].map((step, i, arr) => (
+              <span key={i} className="flex items-center gap-1.5">
+                <span className="bg-card border border-border rounded px-2 py-1 text-foreground/90 whitespace-nowrap">{step}</span>
+                {i < arr.length - 1 && <ChevronRight size={13} className="text-muted shrink-0" />}
+              </span>
+            ))}
+          </div>
+          <p className="text-muted text-xs mt-2.5 max-w-3xl">
+            Everything that belongs to a piece of work lives in its Relic — no more hopping between the Estimator, Purchase Orders, Notes and Time to piece one job together.
+          </p>
+        </div>
+      )}
+
+      {/* Header */}
+      <div className="flex items-start justify-between gap-3 mb-4">
+        <div>
+          <h1 className="text-2xl font-heading font-bold">Relics</h1>
+          <p className="text-muted text-sm mt-0.5">Every build and work order, as a Relic you open.</p>
+        </div>
+        <Button onClick={() => setShowCreate(true)}>
+          <Plus size={15} className="mr-1.5" /> Start a Relic
+        </Button>
+      </div>
+
+      {/* Filter chips */}
+      <div className="flex flex-wrap gap-1.5 mb-5">
+        {chipDefs.map((c) => (
+          <button
+            key={c.key}
+            onClick={() => setBoardFilter(c.key)}
+            className={cn(
+              "text-xs rounded-full px-3 py-1 border transition-colors",
+              boardFilter === c.key
+                ? "bg-accent/15 border-accent/60 text-accent font-medium"
+                : "border-border text-muted hover:text-foreground hover:border-accent/40"
+            )}
+          >
+            {c.label}
+          </button>
+        ))}
+      </div>
+
+      {/* Grid */}
+      {boardProjects.length === 0 ? (
+        <div className="border border-dashed border-border rounded-xl py-16 text-center">
+          <p className="text-muted text-sm">
+            {boardFilter === "all"
+              ? <>No Relics yet. <span className="text-foreground font-medium">Start a Relic</span> to open your first folder.</>
+              : "Nothing here under this filter."}
+          </p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+          {boardProjects.map((p) => renderRelicCard(p))}
+        </div>
+      )}
 
       {/* Create modal */}
       {showCreate && (
-        <Modal title="New Project" onClose={() => setShowCreate(false)}>
+        <Modal title="Start a Relic" onClose={() => setShowCreate(false)}>
           <CreateProjectForm onSubmit={createProject} onCancel={() => setShowCreate(false)} />
         </Modal>
       )}
