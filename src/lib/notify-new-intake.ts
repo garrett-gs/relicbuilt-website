@@ -1,10 +1,13 @@
 // New-intake notifier. Any new estimate request or Wallflower work order that
-// lands in Axiom should (1) fire an immediate email to the owner and (2) get
-// added to the daily reminders until it's handled. We implement (2) by creating
-// a high-priority task assigned to the owner — the existing daily-task-digest
-// cron (see src/app/api/cron/daily-task-digest/route.ts) then emails that task
-// every morning until its status flips to "done". One intake → one task, so the
-// reminder stops the moment the owner marks it complete.
+// lands in Axiom fires an immediate email to the owner so nothing inbound is
+// missed. Work orders also land on the Wallflower Hub; website requests surface
+// through this alert (and, going forward, as Lead Relics).
+//
+// NOTE: this used to also create a high-priority task per intake so the
+// daily-task-digest cron would nag until it was marked done. That machinery
+// (the deprecated Tracker) was retired — it piled up ~120 never-cleared tasks
+// and a daily email — so task creation and the digest cron are both gone. Only
+// the instant owner alert remains.
 //
 // Best-effort by contract: callers wrap nothing — every failure here is caught
 // and logged, and never blocks the intake it was triggered from.
@@ -46,30 +49,24 @@ const LABEL: Record<IntakeKind, string> = {
  * Resolves its own service-role client and settings — callers just describe
  * what came in. Returns a small result for logging; never throws.
  */
-export async function notifyNewIntake(input: NewIntakeInput): Promise<{ emailed: boolean; task_id: string | null }> {
-  const result: { emailed: boolean; task_id: string | null } = { emailed: false, task_id: null };
+export async function notifyNewIntake(input: NewIntakeInput): Promise<{ emailed: boolean }> {
+  const result: { emailed: boolean } = { emailed: false };
   try {
     const supabase = axiomAdmin();
 
-    // Resolve the owner's team-member name so the assignee matches exactly what
-    // the daily digest resolves back to an email (it matches on name). Falling
-    // back to a literal keeps this working even before settings are populated.
     const { data: settings } = await supabase
       .from("settings")
-      .select("biz_name,team_members")
+      .select("biz_name")
       .limit(1)
       .single();
     const bizName = settings?.biz_name || "Wallflower RELIC";
-    const team = (settings?.team_members || []) as Array<{ name?: string; email?: string }>;
-    const owner = team.find((m) => m.email?.toLowerCase() === ALERT_EMAIL.toLowerCase());
-    const assignee = owner?.name || "Garrett Schmidt";
 
     const label = LABEL[input.kind];
     const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://relicbuilt.com";
     // Where the owner goes to act on it. Work orders live on the Wallflower
-    // board; estimate requests surface through the reminder task list (the
-    // Tracker's Tasks tab — /axiom/my-tasks does not exist).
-    const actionPath = input.kind === "work_order" ? "/axiom/wallflower" : "/axiom/tracker?tab=tasks";
+    // Hub; website estimate requests don't have a home record yet (Stage 2
+    // turns them into Lead Relics), so they point at the Relics board.
+    const actionPath = input.kind === "work_order" ? "/axiom/wallflower" : "/axiom/projects";
     const actionUrl = `${siteUrl}${actionPath}`;
 
     const contactBits = [
@@ -78,35 +75,7 @@ export async function notifyNewIntake(input: NewIntakeInput): Promise<{ emailed:
       input.clientPhone ? `Phone: ${input.clientPhone}` : "",
     ].filter(Boolean);
 
-    // ── (1) Create the daily-reminder task ───────────────────────────────
-    // Priority high + due today so it reads as "act now" in the digest, and
-    // stays in every morning's reminder until marked done.
-    try {
-      const today = new Date().toISOString().split("T")[0];
-      const descLines = [
-        `New ${label.toLowerCase()} received in Axiom.`,
-        ...contactBits,
-        input.summary ? `\n${input.summary}` : "",
-        `\nStays on your daily reminders until you mark this task done.`,
-      ].filter(Boolean);
-      const { data: task } = await supabase
-        .from("tasks")
-        .insert({
-          title: `New ${label}: ${input.title}`.slice(0, 180),
-          description: descLines.join("\n"),
-          status: "todo",
-          priority: "high",
-          assignee,
-          due_date: today,
-        })
-        .select("id")
-        .single();
-      if (task?.id) result.task_id = task.id;
-    } catch (e) {
-      console.error("[notify-new-intake] task create failed:", e);
-    }
-
-    // ── (2) Immediate owner alert email ──────────────────────────────────
+    // Immediate owner alert email — the one notification per intake.
     const resendKey = process.env.RESEND_API_KEY;
     if (resendKey) {
       const contactRows = contactBits
@@ -125,7 +94,7 @@ export async function notifyNewIntake(input: NewIntakeInput): Promise<{ emailed:
     <h2 style="margin:0 0 16px;font-size:20px;color:#111;">${esc(input.title)}</h2>
     ${contactRows ? `<table style="width:100%;border-collapse:collapse;margin-bottom:16px;">${contactRows}</table>` : ""}
     ${input.summary ? `<p style="margin:0 0 20px;font-size:14px;line-height:1.6;color:#333;white-space:pre-wrap;">${esc(input.summary)}</p>` : ""}
-    <p style="margin:0 0 20px;font-size:13px;color:#777;">This has been added to your daily reminders and will keep showing up until it's completed.</p>
+    <p style="margin:0 0 20px;font-size:13px;color:#777;">Open Axiom to start a Relic for this${input.kind === "work_order" ? " from the Wallflower Hub" : ""}.</p>
     <a href="${actionUrl}" style="display:inline-block;background:#5b642e;color:#0a0a0a;padding:12px 24px;text-decoration:none;font-weight:bold;letter-spacing:0.06em;font-size:13px;text-transform:uppercase;">
       Open in Axiom →
     </a>

@@ -357,11 +357,10 @@ export default function ProjectsPage() {
   const [boardFilter, setBoardFilter] = useState<"all" | "active" | "quoting" | "leads" | "complete" | "relic" | "wallflower">("all");
   const { isSuperAdmin } = useAxiomRole(); // Archive is super-admin only
   const { entity } = useEntity();
-  // Wallflower (internal-client) builds run on the project engine; on the Relics
-  // board they show with a WALLFLOWER badge and are reachable via the Wallflower
-  // chip. Stage 1 identifies them by the system-applied "Wallflower — " name
-  // prefix (set in createEstimateFromQuoteRequest); Stage 2 swaps this for an
-  // explicit internal flag during the numbering work.
+  // Wallflower RELIC (internal-client) builds run on the project engine; on the
+  // Relics board they show with a WR badge and are reachable via the WR chip.
+  // Stage 1 identifies them by the system-applied "WR — " name prefix (legacy
+  // rows use "Wallflower — "); Stage 2 swaps this for an explicit internal flag.
 
   const load = useCallback(async () => {
     const { data } = await axiom.from("custom_work").select("*").eq("entity", entity).order("created_at", { ascending: false });
@@ -542,7 +541,12 @@ export default function ProjectsPage() {
     if (w) { w.document.write(html); w.document.close(); }
   }
 
-  const isWallflowerBuild = (p: CustomWork) => (p.project_name || "").startsWith("Wallflower — ");
+  // Internal (Wallflower RELIC) builds are named "WR — <item>" (legacy rows use
+  // the old "Wallflower — " prefix, so match both). Shown with the WR badge.
+  const isWallflowerBuild = (p: CustomWork) => {
+    const n = p.project_name || "";
+    return n.startsWith("WR — ") || n.startsWith("Wallflower — ");
+  };
   // Every Relic in this entity feeds the board; the filter chips (including
   // Relic LLC / Wallflower) narrow it. Lifecycle over the status enum:
   // Lead (new/in_review) → Quoting (quoted) → Active (accepted = pipeline,
@@ -659,7 +663,7 @@ export default function ProjectsPage() {
                 internal ? "text-sky-300 border-sky-400/40 bg-sky-400/10" : "text-accent border-accent/40 bg-accent/10"
               )}
             >
-              {internal ? "WALLFLOWER" : "RELIC LLC"}
+              {internal ? "WR" : "RELIC LLC"}
             </span>
             <span className="text-muted text-xs truncate">
               {p.client_name || "—"}
@@ -754,7 +758,7 @@ export default function ProjectsPage() {
     { key: "leads", label: "Leads" },
     ...(isSuperAdmin ? [{ key: "complete" as typeof boardFilter, label: "Complete" }] : []),
     { key: "relic", label: "Relic LLC" },
-    { key: "wallflower", label: "Wallflower" },
+    { key: "wallflower", label: "WR" },
   ];
 
   return (

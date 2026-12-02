@@ -70,7 +70,7 @@ export async function createEstimateFromQuoteRequest(
     .insert({
       entity: ctx.entity,
       estimate_number,
-      project_name: `Wallflower — ${wo.item_name}`,
+      project_name: `WR — ${wo.item_name}`,
       client_name: clientName,
       client_email: clientEmail,
       client_phone: clientPhone,
