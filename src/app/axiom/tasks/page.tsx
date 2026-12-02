@@ -1,9 +1,8 @@
 import { redirect } from "next/navigation";
 
-// /axiom/tasks used to host both the task Kanban and the Notes side panel.
-// Both moved into /axiom/tracker (Tasks tab + Notes tab respectively).
-// Anyone landing here from a bookmark or activity-log link gets pushed
-// to the Tracker's Tasks tab automatically.
+// The Tracker (tasks/notes/shopping/projects tabs) was retired — its task
+// machinery (auto-intake tasks + the daily digest email) created clutter and
+// is gone. Any old /axiom/tasks link lands on the Dashboard.
 export default function TasksRedirect() {
-  redirect("/axiom/tracker?tab=tasks");
+  redirect("/axiom/dashboard");
 }
