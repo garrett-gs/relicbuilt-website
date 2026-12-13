@@ -419,8 +419,30 @@ function InvoiceDetail({ invoice: init, onDelete, onPreview, onUpdate, userEmail
   const balance = total - paid;
 
   async function save() {
+    // Optimistic concurrency: only write if nobody else has updated this
+    // invoice since we loaded it. Without this, a tab that was open before a
+    // server-side update (SQL fix, another device, the master-proposal flow)
+    // can autosave its stale local snapshot and silently revert the change.
+    const expectedUpdatedAt = inv.updated_at;
     const updated: Invoice = { ...inv, subtotal, updated_at: new Date().toISOString() };
-    await axiom.from("invoices").update(updated).eq("id", inv.id);
+    const { data: rows, error } = await axiom
+      .from("invoices")
+      .update(updated)
+      .eq("id", inv.id)
+      .eq("updated_at", expectedUpdatedAt)
+      .select("id");
+    if (error) { console.error("[invoice save] error:", error); return; }
+    if (!rows || rows.length === 0) {
+      const { data: fresh } = await axiom.from("invoices").select("*").eq("id", inv.id).single();
+      if (fresh) {
+        setInv(fresh as Invoice); setDirty(false); setSaved(false);
+        onUpdate(fresh as Invoice);
+        if (typeof window !== "undefined") {
+          window.alert("This invoice was changed elsewhere since you opened it. We reloaded the latest version — please reapply your edit if needed.");
+        }
+      }
+      return;
+    }
     // Newest price wins: sync any changed material prices to inventory.
     await syncInventoryUnitCost(inv.line_items || []);
     setInv(updated); setDirty(false); setSaved(true); onUpdate(updated);
