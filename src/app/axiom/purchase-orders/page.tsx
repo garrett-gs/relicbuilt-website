@@ -514,19 +514,19 @@ function OrdersTab() {
                   </div>
                   {po.approved_by && <p className="text-xs text-muted mt-1">Approved by {po.approved_by} on {formatDate(po.approved_at)}</p>}
                 </div>
-                <div className="flex gap-2 flex-shrink-0 items-center">
-                  <button onClick={() => setPrintPO(po)} className="text-muted hover:text-foreground" title="Print"><Printer size={14} /></button>
-                  <button onClick={() => setSendPO(po)} className="text-muted hover:text-accent" title="Send"><Send size={14} /></button>
-                  <button onClick={() => setEditPO(po)} className="text-muted hover:text-foreground" title="Edit"><Pencil size={14} /></button>
+                <div className="flex gap-3 flex-shrink-0 items-center">
+                  <button onClick={() => setPrintPO(po)} className="p-1.5 text-muted hover:text-foreground" title="Print"><Printer size={18} /></button>
+                  <button onClick={() => setSendPO(po)} className="p-1.5 text-muted hover:text-accent" title="Send"><Send size={18} /></button>
+                  <button onClick={() => setEditPO(po)} className="p-1.5 text-muted hover:text-foreground" title="Edit"><Pencil size={18} /></button>
                   {hasExpandable && (
-                    <button onClick={() => setExpandedId(expanded ? null : po.id)} className="text-muted hover:text-foreground">
-                      {expanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                    <button onClick={() => setExpandedId(expanded ? null : po.id)} className="p-1.5 text-muted hover:text-foreground">
+                      {expanded ? <ChevronUp size={20} /> : <ChevronDown size={20} />}
                     </button>
                   )}
                   {po.status === "pending" && (
                     <>
-                      <button onClick={() => setApproveId(po.id)} className="text-green-500 hover:text-green-400" title="Approve"><Check size={16} /></button>
-                      <button onClick={() => rejectPO(po.id)} className="text-red-500 hover:text-red-400" title="Reject"><XCircle size={16} /></button>
+                      <button onClick={() => setApproveId(po.id)} className="p-1.5 text-green-500 hover:text-green-400" title="Approve"><Check size={20} /></button>
+                      <button onClick={() => rejectPO(po.id)} className="p-1.5 text-red-500 hover:text-red-400" title="Reject"><XCircle size={20} /></button>
                     </>
                   )}
                   {po.status === "approved" && po.line_items && po.line_items.length > 0 && (
