@@ -19,9 +19,17 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ invo
 
     const supabase = axiomAdmin();
 
+    // Include payments, deposit_amount, invoice_type, and line_items so the
+    // client Pay page can show the correct amount due. Without these it
+    // displays the full project total even when a deposit has already been
+    // paid, telling the client to pay an amount that doesn't match what
+    // Stripe actually charges (amountDueNow in /api/pay-invoice already
+    // computes the real balance). Returning the computed deposit/payment
+    // metadata does not leak anything the client-facing invoice PDF or
+    // email doesn't already show them.
     const { data, error } = await supabase
       .from("invoices")
-      .select("id,invoice_number,client_name,client_email,description,subtotal,delivery_fee,discount,tax_rate,status,entity")
+      .select("id,invoice_number,client_name,client_email,description,subtotal,delivery_fee,discount,tax_rate,status,entity,line_items,payments,deposit_amount,invoice_type")
       .eq("id", invoiceId)
       .maybeSingle();
 

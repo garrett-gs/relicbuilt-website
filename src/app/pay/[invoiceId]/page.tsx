@@ -3,6 +3,20 @@
 import { useParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import qrcode from "qrcode-generator";
+import { amountDueNow, calcTotal, calcPaid } from "@/lib/invoice-balance";
+
+interface PaymentRow {
+  amount?: number;
+  method?: string;
+  date?: string;
+  note?: string;
+}
+
+interface LineItemRow {
+  quantity?: number;
+  unit_price?: number;
+  description?: string;
+}
 
 interface Invoice {
   id: string;
@@ -15,6 +29,13 @@ interface Invoice {
   discount: number;
   tax_rate: number;
   status: string;
+  // Added so the Pay page can honor prior payments (the deposit that was
+  // already collected) instead of billing the client the full project total
+  // again. /api/pay-invoice uses amountDueNow with the same fields.
+  line_items?: LineItemRow[];
+  payments?: PaymentRow[];
+  deposit_amount?: number | null;
+  invoice_type?: string | null;
 }
 
 interface Brand {
@@ -97,15 +118,22 @@ export default function PayInvoicePage() {
       });
   }, [invoiceId]);
 
-  const invoiceTotal = invoice
-    ? invoice.subtotal + invoice.delivery_fee - invoice.discount + (invoice.subtotal * invoice.tax_rate) / 100
-    : 0;
-  const cardFee = calcCardFee(invoiceTotal);
-  const achFee = calcAchFee(invoiceTotal);
+  // projectTotal = the full invoice amount (what the whole job costs).
+  // amountDue = what's actually owed right now — the deposit first if the
+  // deposit hasn't been covered, then the balance. On an invoice with no
+  // prior payment this equals projectTotal; on one with a deposit already
+  // paid this equals the remaining balance. Fees + the Pay button must bill
+  // the second figure, not the first — /api/pay-invoice already does.
+  const projectTotal = invoice ? calcTotal(invoice) : 0;
+  const amountDue = invoice ? amountDueNow(invoice) : 0;
+  const paidSoFar = invoice ? calcPaid(invoice) : 0;
+  const cardFee = calcCardFee(amountDue);
+  const achFee = calcAchFee(amountDue);
   // Venmo is paid directly (no Stripe), so there's no processing fee to add.
   const fee = method === "venmo" ? 0 : method === "ach" ? achFee : cardFee;
-  const totalCharged = invoiceTotal + fee;
+  const totalCharged = amountDue + fee;
   const venmoOffered = !!brand.venmoUsername;
+  const hasPriorPayments = (invoice?.payments?.length ?? 0) > 0;
 
   // QR of the Venmo profile link — lets a desktop payer jump to the app on
   // their phone. Generated client-side (no external image calls).
@@ -293,10 +321,43 @@ export default function PayInvoicePage() {
             <p style={{ margin: "0 0 14px", fontSize: 14, color: "#666" }}>
               {invoice.client_name}
             </p>
-            <p style={{ margin: 0, fontSize: 13, color: "#888" }}>Amount Due</p>
-            <p style={{ margin: "4px 0 0", fontSize: 28, fontWeight: 700, color: accent, fontFamily: "monospace" }}>
-              {money(invoiceTotal)}
-            </p>
+            {hasPriorPayments ? (
+              <>
+                <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6, fontSize: 13, color: "#666" }}>
+                  <span>Project total</span>
+                  <span style={{ fontFamily: "monospace" }}>{money(projectTotal)}</span>
+                </div>
+                {(invoice.payments || []).map((p, i) => (
+                  <div key={i} style={{ display: "flex", justifyContent: "space-between", marginBottom: 4, fontSize: 13, color: "#2e7d32" }}>
+                    <span>
+                      ✓ {p.method || "Payment"} received{p.date ? ` ${new Date(p.date + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}` : ""}
+                    </span>
+                    <span style={{ fontFamily: "monospace" }}>−{money(Number(p.amount) || 0)}</span>
+                  </div>
+                ))}
+                <div style={{ borderTop: "1px solid #e5e0d8", margin: "10px 0 8px" }} />
+                <p style={{ margin: 0, fontSize: 13, color: "#888" }}>
+                  {amountDue + 0.005 < projectTotal - paidSoFar ? "Remaining deposit due" : "Balance due"}
+                </p>
+                <p style={{ margin: "4px 0 0", fontSize: 28, fontWeight: 700, color: accent, fontFamily: "monospace" }}>
+                  {money(amountDue)}
+                </p>
+              </>
+            ) : (
+              <>
+                <p style={{ margin: 0, fontSize: 13, color: "#888" }}>
+                  {invoice.deposit_amount != null && amountDue + 0.005 < projectTotal ? "Deposit due now" : "Amount Due"}
+                </p>
+                <p style={{ margin: "4px 0 0", fontSize: 28, fontWeight: 700, color: accent, fontFamily: "monospace" }}>
+                  {money(amountDue)}
+                </p>
+                {invoice.deposit_amount != null && amountDue + 0.005 < projectTotal && (
+                  <p style={{ margin: "6px 0 0", fontSize: 12, color: "#888" }}>
+                    of a {money(projectTotal)} project total. Balance due on completion.
+                  </p>
+                )}
+              </>
+            )}
           </div>
 
           {/* Payment Section */}
@@ -380,7 +441,7 @@ export default function PayInvoicePage() {
                   @{brand.venmoUsername}
                 </p>
                 <p style={{ margin: "0 0 16px", fontSize: 13, color: "#666", lineHeight: 1.55 }}>
-                  Pay <strong>{money(invoiceTotal)}</strong> to this Venmo — no processing fee.
+                  Pay <strong>{money(amountDue)}</strong> to this Venmo — no processing fee.
                 </p>
                 {venmoQr && (
                   <img
@@ -432,7 +493,7 @@ export default function PayInvoicePage() {
                 }}>
                   <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 8, color: "#555" }}>
                     <span>Base amount</span>
-                    <span style={{ fontFamily: "monospace" }}>{money(invoiceTotal)}</span>
+                    <span style={{ fontFamily: "monospace" }}>{money(amountDue)}</span>
                   </div>
                   <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 12, color: "#888", fontSize: 13 }}>
                     <span>
