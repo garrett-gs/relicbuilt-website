@@ -500,6 +500,18 @@ function InvoiceDetail({ invoice: init, onDelete, onPreview, onUpdate, userEmail
         <div><label className={lbl}>Due Date</label><DateField value={inv.due_date || ""} onChange={(v) => mark({ due_date: v })} inputClassName={`${inp} hover:border-accent transition-colors text-left`} /></div>
       </div>
       <div><label className={lbl}>Description / Project Name</label><input value={inv.description || ""} onChange={(e) => mark({ description: e.target.value })} className={inp} /></div>
+      {/* Attach-to-Relic: lets a one-off or legacy invoice be retroactively
+          tied to the Relic it's for, so it shows up on the Lifecycle spine. */}
+      {inv.entity && (
+        <RelicPicker
+          entity={inv.entity}
+          value={inv.custom_work_id || null}
+          onChange={(id) => mark({ custom_work_id: id || undefined })}
+          allowNone
+          noneLabel="No Relic — standalone invoice"
+          label="Attached Relic"
+        />
+      )}
       <div>
         <label className={lbl}>Payment Terms / Notes</label>
         <textarea
