@@ -212,8 +212,8 @@ export default function RelicsBoard({
       ) : (
         visible.map((g) => (
           <section key={g.key} className="mt-6" aria-label={g.title}>
-            <div className="flex items-baseline justify-between gap-3 border-b border-border pb-1.5">
-              <h2 className="font-blueprint font-bold text-base">{g.title}</h2>
+            <div className="flex items-baseline justify-between gap-3 border-b border-accent pb-1.5">
+              <h2 className="font-blueprint font-bold text-base text-accent">{g.title}</h2>
               <p className="text-sm text-muted">
                 {g.rows.length} {g.rows.length === 1 ? "Relic" : "Relics"} · <span className="font-mono text-foreground">{money(g.rows.reduce((s, r) => s + (r.p.quoted_amount || 0), 0))}</span>
               </p>
