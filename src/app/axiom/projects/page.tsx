@@ -907,7 +907,7 @@ function Modal({ title, onClose, children, wide }: { title: string; onClose: () 
   return (
     <>
       <div className="fixed inset-0 bg-black/60 z-50" onClick={onClose} />
-      <div className={cn("fixed top-4 bottom-4 right-4 z-50 bg-background border border-border overflow-y-auto", wide ? "left-4 md:left-[20%]" : "left-4 md:left-[30%]")}>
+      <div className={cn("fixed top-4 bottom-4 right-4 z-50 bg-background border border-border overflow-y-auto", wide ? "left-4 md:left-[20%]" : "left-4 md:left-[42%]")}>
         <div className="sticky top-0 bg-background border-b border-border px-6 py-4 flex items-center justify-between z-10">
           <h2 className="text-lg font-heading font-bold">{title}</h2>
           <button onClick={onClose} className="text-muted hover:text-foreground"><X size={20} /></button>
