@@ -171,11 +171,11 @@ export default function RelicsBoard({
               aria-selected={tab === t.key}
               onClick={() => setTab(t.key)}
               className={cn(
-                "shrink-0 border-b-4 px-4 pb-2 pt-3 font-blueprint text-[13px] transition-colors",
+                "shrink-0 border-b-4 px-7 pb-2 pt-3 font-blueprint text-[13px] transition-colors",
                 tab === t.key ? "border-accent font-bold text-foreground" : "border-transparent text-muted hover:text-foreground"
               )}
             >
-              {t.label} <span className="font-sans font-normal text-muted">{t.count}</span>
+              {t.label} <span className="ml-1.5 font-sans font-normal text-muted">{t.count}</span>
             </button>
           ))}
         </div>
