@@ -11,7 +11,6 @@ import { useAutosave } from "@/components/axiom/useAutosave";
 import { CustomWork, Material, LaborEntry, Customer, Company, ProposalHighlight, ProposalScope, ProposalCostSection, ProposalCostItem, BuildComment, ApprovalRequest, ProjectChecklist, Invoice, InventoryItem, TeamMember, EstimateLineItem, EstimateLaborItem, MasterProject, Estimate } from "@/types/axiom";
 import MasterProjectHeader from "@/components/axiom/MasterProjectHeader";
 import type { ExpenseLite } from "@/lib/master-pnl";
-import ChecklistPanel from "@/components/axiom/ChecklistPanel";
 import ProjectPartsSection from "@/components/axiom/ProjectPartsSection";
 import Button from "@/components/ui/Button";
 import SaveButton from "@/components/ui/SaveButton";
@@ -2645,8 +2644,6 @@ function ProjectDetail({ project, onUpdate, onDelete, onTogglePortal, onGenerate
       <EstimatePanel projectId={project.id} />
 
       <ChangeOrdersPanel projectId={project.id} />
-
-      <ChecklistPanel projectId={project.id} initial={project.checklist || { sections: [] }} />
 
       <div id="project-parts" className="bg-card border border-border p-4 scroll-mt-16">
         <ProjectPartsSection customWorkId={project.id} userEmail={userEmail} />
