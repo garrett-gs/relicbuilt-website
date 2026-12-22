@@ -1980,6 +1980,75 @@ function ProjectDetail({ project, onUpdate, onDelete, onTogglePortal, onGenerate
         />
       )}
 
+      {/* Quick add: everything created here lands pre-linked to this Relic
+          via custom_work_id, so the Lifecycle spine fills itself without a
+          hunt. Estimate opens the drawer in-page; the rest mint a bare record
+          and open its detail. */}
+      {isRelic && (
+        <div className="bg-card border border-border p-3 flex items-center gap-2 flex-wrap">
+          <span className="text-[10px] uppercase tracking-[0.18em] text-muted mr-2">Add to Relic</span>
+          <Button size="sm" variant="outline" onClick={() => setEstimateDrawerOpen(true)}>
+            <Plus size={12} className="mr-1" /> Estimate
+          </Button>
+          <Button size="sm" variant="outline" onClick={async () => {
+            const { data } = await axiom.from("invoices").insert({
+              entity: project.entity,
+              invoice_number: `INV-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`,
+              client_name: project.client_name,
+              client_email: project.client_email,
+              client_phone: project.client_phone,
+              description: project.project_name,
+              custom_work_id: project.id,
+              subtotal: 0, delivery_fee: 0, discount: 0, tax_rate: 8.75,
+              line_items: [], payments: [],
+              status: "unpaid",
+            }).select().single();
+            if (data) {
+              await logActivity({ action: "created", entity: "invoice", entity_id: data.id, label: `Created invoice ${data.invoice_number} on Relic ${project.relic_number || project.project_name}`, user_name: userEmail });
+              router.push(`/axiom/invoices?id=${data.id}`);
+            }
+          }}>
+            <Plus size={12} className="mr-1" /> Invoice
+          </Button>
+          <Button size="sm" variant="outline" onClick={async () => {
+            const { data } = await axiom.from("purchase_orders").insert({
+              entity: project.entity,
+              po_number: "PO-TEMP",
+              vendor_name: "",
+              quantity: 0,
+              unit_price: 0,
+              line_items: [],
+              custom_work_id: project.id,
+              status: "pending",
+            }).select().single();
+            if (data) {
+              const poNum = `PO-${new Date().getFullYear()}-${String(data.id).slice(0, 4).toUpperCase()}`;
+              await axiom.from("purchase_orders").update({ po_number: poNum }).eq("id", data.id);
+              await logActivity({ action: "created", entity: "purchase_order", entity_id: data.id, label: `Created PO on Relic ${project.relic_number || project.project_name}`, user_name: userEmail });
+              router.push(`/axiom/purchase-orders?id=${data.id}`);
+            }
+          }}>
+            <Plus size={12} className="mr-1" /> Purchase Order
+          </Button>
+          <Button size="sm" variant="outline" onClick={async () => {
+            const today = new Date().toISOString().split("T")[0];
+            const { data } = await axiom.from("expenses").insert({
+              entity: project.entity,
+              date: today,
+              description: "",
+              amount: 0,
+              custom_work_id: project.id,
+            }).select().single();
+            if (data) {
+              await logActivity({ action: "created", entity: "expense", entity_id: data.id, label: `Created expense on Relic ${project.relic_number || project.project_name}`, user_name: userEmail });
+              router.push(`/axiom/expenses?id=${data.id}`);
+            }
+          }}>
+            <Plus size={12} className="mr-1" /> Expense
+          </Button>
+        </div>
+      )}
+
       {/* Payment status. RELIC: from the Axiom invoice (updates itself when
           paid). Wallflower: shown once paid in Nexus. */}
       {showPay && (
