@@ -439,7 +439,6 @@ export default function ProjectsPage() {
       customer_id: form.customer_id || null,
       company_id: form.company_id || null,
       company_name: form.company_name || null,
-      start_date: form.start_date || null,
       due_date: form.due_date || null,
       // A Relic starts as a Lead — the estimate comes once the details are
       // figured out. Accepting that estimate later moves it to Active.
@@ -1089,7 +1088,7 @@ function CreateProjectForm({ entity, onSubmit, onCancel }: {
   const [form, setForm] = useState({
     project_name: "", client_name: "", client_email: "", client_phone: "",
     project_description: "", budget_range: "", customer_id: "", company_id: "", company_name: "",
-    start_date: "", due_date: "",
+    due_date: "",
   });
   const set = (k: string, v: string) => setForm((f) => ({ ...f, [k]: v }));
 
@@ -1175,15 +1174,9 @@ function CreateProjectForm({ entity, onSubmit, onCancel }: {
             {BUDGET_RANGES.map((b) => <option key={b} value={b}>{b}</option>)}
           </select>
         </div>
-        <div className="grid grid-cols-2 gap-4">
-          <div>
-            <label className="text-xs uppercase tracking-wider text-muted block mb-1.5">Start Date</label>
-            <DateField value={form.start_date} onChange={(v) => set("start_date", v)} inputClassName="w-full bg-card border border-border px-4 py-3 text-foreground text-left hover:border-accent transition-colors focus:outline-none focus:border-accent" />
-          </div>
-          <div>
-            <label className="text-xs uppercase tracking-wider text-muted block mb-1.5">Due Date</label>
-            <DateField value={form.due_date} onChange={(v) => set("due_date", v)} inputClassName="w-full bg-card border border-border px-4 py-3 text-foreground text-left hover:border-accent transition-colors focus:outline-none focus:border-accent" />
-          </div>
+        <div>
+          <label className="text-xs uppercase tracking-wider text-muted block mb-1.5">Due Date</label>
+          <DateField value={form.due_date} onChange={(v) => set("due_date", v)} inputClassName="w-full bg-card border border-border px-4 py-3 text-foreground text-left hover:border-accent transition-colors focus:outline-none focus:border-accent" />
         </div>
       </div>
 
