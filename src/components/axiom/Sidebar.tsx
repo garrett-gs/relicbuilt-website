@@ -112,6 +112,8 @@ export default function Sidebar() {
   const [isAdminOrManager, setIsAdminOrManager] = useState(false);
   const [isStaff, setIsStaff] = useState(false);
   const [wfPendingCount, setWfPendingCount] = useState(0);
+  // The RELIC skin (bronze on black, Relic Blueprint) only on the Relic entity
+  const isRelic = entity === "relic";
 
   useEffect(() => {
     if (!userEmail) return;
@@ -156,6 +158,23 @@ export default function Sidebar() {
     <>
       {/* Product brand — Axiom by Relicon. Consistent across every tenant; a
           tenant's own brand/logo lives on client-facing documents, not here. */}
+      {isRelic ? (
+      <div className="px-5 py-5 border-b border-border">
+        <Link href="/axiom/dashboard" className="flex items-center gap-3" aria-label="RELIC Axiom, dashboard">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/brand/relic/shield-bronze.png"
+            alt=""
+            className="h-[46px] w-[46px] shrink-0 rounded-full object-cover ring-1 ring-foreground"
+          />
+          <span className="flex flex-col min-w-0">
+            <span className="font-blueprint font-bold text-[22px] leading-none text-foreground">RELIC</span>
+            <span className="my-1.5 h-0.5 w-full bg-[var(--accent-lit)]" aria-hidden="true" />
+            <span className="font-blueprint text-xs leading-none text-foreground">Axiom</span>
+          </span>
+        </Link>
+      </div>
+      ) : (
       <div className="px-5 py-6 border-b border-border">
         <Link href="/axiom/dashboard" className="flex items-center gap-2.5">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -176,6 +195,7 @@ export default function Sidebar() {
           </span>
         </Link>
       </div>
+      )}
 
       {/* Business entity switcher — only for members granted Relic access, and
           never on a deployment pinned to a single entity. */}
@@ -218,7 +238,10 @@ export default function Sidebar() {
           if (items.length === 0) return null;
           return (
           <div key={section.label} className="mb-5">
-            <p className="px-3 mb-1.5 text-[10px] uppercase tracking-widest text-muted/60 font-medium">
+            <p className={cn("px-3 mb-1.5",
+              isRelic
+                ? "text-[13px] font-medium text-[var(--accent-lit)]"
+                : "text-[10px] uppercase tracking-widest text-muted/60 font-medium")}>
               {section.label}
             </p>
             {items
@@ -252,15 +275,23 @@ export default function Sidebar() {
                   onClick={() => setMobileOpen(false)}
                   className={cn(
                     "flex items-center gap-3 px-3 py-2 rounded text-sm transition-colors",
+                    isRelic && "font-blueprint text-[13px]",
                     active
-                      ? "bg-accent/15 text-accent font-medium"
-                      : "text-muted hover:text-foreground hover:bg-card"
+                      ? isRelic
+                        ? "bg-accent text-[var(--on-accent)] font-bold"
+                        : "bg-accent/15 text-accent font-medium"
+                      : isRelic
+                        ? "text-foreground/85 hover:text-foreground hover:bg-[var(--raised)]"
+                        : "text-muted hover:text-foreground hover:bg-card"
                   )}
                 >
-                  <item.icon size={16} />
+                  <item.icon size={16} className={cn(isRelic && "md:hidden")} />
                   <span className="flex-1">{item.label}</span>
                   {badge > 0 && (
-                    <span className="bg-red-500 text-white text-[10px] font-bold min-w-[18px] h-[18px] flex items-center justify-center rounded-full px-1">
+                    <span className={cn(
+                      "text-white text-[10px] font-bold min-w-[18px] h-[18px] flex items-center justify-center rounded-full px-1",
+                      isRelic ? "bg-[var(--alert)] font-sans" : "bg-red-500"
+                    )}>
                       {badge}
                     </span>
                   )}
@@ -297,7 +328,7 @@ export default function Sidebar() {
   return (
     <>
       {/* Desktop sidebar */}
-      <aside className="hidden md:flex flex-col w-56 h-screen bg-card border-r border-border fixed left-0 top-0 z-40">
+      <aside className={cn("hidden md:flex flex-col w-56 h-screen border-r border-border fixed left-0 top-0 z-40", isRelic ? "bg-[var(--rail)]" : "bg-card")}>
         {nav}
       </aside>
 
@@ -318,7 +349,7 @@ export default function Sidebar() {
             onClick={() => setMobileOpen(false)}
           />
           <aside
-            className="fixed left-0 top-0 h-full w-64 bg-card border-r border-border z-50 flex flex-col md:hidden overflow-y-auto"
+            className={cn("fixed left-0 top-0 h-full w-64 border-r border-border z-50 flex flex-col md:hidden overflow-y-auto", isRelic ? "bg-[var(--rail)]" : "bg-card")}
             style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}
           >
             <button

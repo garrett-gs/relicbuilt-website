@@ -711,7 +711,7 @@ export default function SettingsPage() {
                     <p className="text-sm text-green-500">Login created for {nu.email}.</p>
                     <div>
                       <label className="text-[10px] uppercase tracking-wider text-muted block mb-1">Temporary password — share it with them</label>
-                      <input readOnly value={nu.password} onFocus={(e) => e.target.select()} className="w-full bg-background border border-border px-3 py-2 text-sm text-foreground font-mono" />
+                      <input readOnly value={nu.password} onFocus={(e) => e.target.select()} className="w-full bg-background border border-border px-3 py-2 text-sm text-foreground font-mono case-text" />
                     </div>
                     <p className="text-xs text-muted">They sign in at relicbuilt.com/axiom with this email and password. Have them change it after first login.</p>
                     <Button onClick={() => setShowAddUser(false)}>Done</Button>
@@ -723,7 +723,7 @@ export default function SettingsPage() {
                     <div>
                       <label className="text-[10px] uppercase tracking-wider text-muted block mb-1">Temporary Password</label>
                       <div className="flex gap-2">
-                        <input value={nu.password} onChange={(e) => setNu((s) => ({ ...s, password: e.target.value }))} placeholder="at least 8 characters" className="flex-1 bg-background border border-border px-3 py-2 text-sm text-foreground font-mono" />
+                        <input value={nu.password} onChange={(e) => setNu((s) => ({ ...s, password: e.target.value }))} placeholder="at least 8 characters" className="flex-1 bg-background border border-border px-3 py-2 text-sm text-foreground font-mono case-text" />
                         <Button variant="outline" size="sm" onClick={genPassword}>Generate</Button>
                       </div>
                     </div>
@@ -927,7 +927,7 @@ function VenmoPreview({ handle, accent }: { handle: string; accent: string }) {
           </div>
         </div>
       </div>
-      <p className="text-[11px] text-muted mt-1.5 font-mono">venmo.com/u/{links.username}</p>
+      <p className="text-[11px] text-muted mt-1.5 font-mono case-text">venmo.com/u/{links.username}</p>
     </div>
   );
 }

@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { AuthProvider, useAuth } from "@/components/axiom/AuthProvider";
 import { EntityProvider, useEntity } from "@/components/axiom/EntityProvider";
 import { useAxiomRole } from "@/components/axiom/useAxiomRole";
+import RelicSkin from "@/components/axiom/relic/RelicSkin";
 import Sidebar from "@/components/axiom/Sidebar";
 import AxiomLogin from "@/components/axiom/AxiomLogin";
 import Assistant from "@/components/axiom/Assistant";
@@ -44,7 +45,7 @@ function AxiomShell({ children }: { children: React.ReactNode }) {
         </div>
       );
     }
-    return session ? <>{children}</> : <AxiomLogin />;
+    return session ? <><RelicSkin />{children}</> : <AxiomLogin />;
   }
 
   if (loading) {
@@ -95,6 +96,7 @@ function AxiomShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex min-h-screen bg-background">
+      <RelicSkin />
       <Sidebar />
       <main className="flex-1 md:ml-56 px-6 pb-6 md:px-8 md:pb-8 pt-[calc(env(safe-area-inset-top)_+_1.5rem)] md:pt-8 overflow-x-hidden">
         <BillingBanner />

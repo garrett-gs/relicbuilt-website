@@ -154,6 +154,8 @@ export function EntityProvider({ children }: { children: ReactNode }) {
     if (entity === "relic") el.setAttribute("data-entity", "relic");
     else el.removeAttribute("data-entity");
     el.style.setProperty("--accent", accent);
+    // Kept beside --accent so client previews can show it under the RELIC skin
+    el.style.setProperty("--settings-accent", accent);
     return () => el.removeAttribute("data-entity");
   }, [entity, accent]);
 

@@ -91,7 +91,7 @@ export default function BuildCalendarPage() {
               <div>
                 <p className="text-[11px] uppercase tracking-wider text-muted mb-1">Web view (open in a browser)</p>
                 <div className="flex flex-wrap items-center gap-2">
-                  <input readOnly value={shareUrl} className="flex-1 min-w-[240px] bg-background border border-border px-3 py-2 text-sm text-foreground font-mono" onFocus={(e) => e.target.select()} />
+                  <input readOnly value={shareUrl} className="flex-1 min-w-[240px] bg-background border border-border px-3 py-2 text-sm text-foreground font-mono case-text" onFocus={(e) => e.target.select()} />
                   <button onClick={() => copy(shareUrl)} className="flex items-center gap-1.5 bg-accent text-white px-3 py-2 text-sm hover:opacity-90">
                     {copied === shareUrl ? <><Check size={14} /> Copied</> : <><Copy size={14} /> Copy</>}
                   </button>
@@ -103,7 +103,7 @@ export default function BuildCalendarPage() {
                   <a href={webcalUrl} className="flex items-center gap-1.5 bg-accent text-white px-3 py-2 text-sm hover:opacity-90">
                     <CalIcon size={14} /> Add to Apple Calendar
                   </a>
-                  <input readOnly value={feedUrl} className="flex-1 min-w-[240px] bg-background border border-border px-3 py-2 text-sm text-foreground font-mono" onFocus={(e) => e.target.select()} />
+                  <input readOnly value={feedUrl} className="flex-1 min-w-[240px] bg-background border border-border px-3 py-2 text-sm text-foreground font-mono case-text" onFocus={(e) => e.target.select()} />
                   <button onClick={() => copy(feedUrl)} className="flex items-center gap-1.5 border border-border px-3 py-2 text-sm text-muted hover:text-foreground">
                     {copied === feedUrl ? <><Check size={14} /> Copied</> : <><Copy size={14} /> Copy feed URL</>}
                   </button>

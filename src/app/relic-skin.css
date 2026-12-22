@@ -1,0 +1,178 @@
+/* RELIC skin: the internal Axiom app on the Relic entity only.
+   Switched on by <RelicSkin/>, which stamps data-relic-ui on <html>.
+   Client-facing pages and the Wallflower entity never get the attribute. */
+:root[data-relic-ui] {
+  --accent: #906a3a !important; /* beats the inline value EntityProvider sets */
+  --accent-lit: #cb9c5e;        /* bronze for TEXT and thin lines on dark */
+  --on-accent: #ffffff;
+  --background: #121310;
+  --rail: #0b0c09;
+  --card: #1b1c19;
+  --raised: #262723;
+  --border: #3b3c36;
+  --hairline: #2e2f2a;
+  --muted: #aba9a0;
+  --foreground: #ede6d6;
+  --alert: #a63d2a;
+  --radius: 0px;
+  --font-sans: var(--font-barlow);
+  --font-heading: "Relic Blueprint";
+}
+
+/* Relic Bronze is too dark for text on black (3.7:1). Anything that uses the
+   accent as TEXT gets the lit bronze (about 7:1). Setting the variable on the
+   element, not the color, keeps existing hover: utilities working. */
+[data-relic-ui] :is(.text-accent, [class*="text-accent/"], .hover\:text-accent:hover, .group:hover .group-hover\:text-accent):not([data-skin-off] *) { --accent: var(--accent-lit); }
+
+/* Solid bronze carries white lettering. */
+[data-relic-ui] .bg-accent.text-background:not([data-skin-off] *) { color: var(--on-accent); }
+
+[data-relic-ui] .axiom-btn:not([data-skin-off] *) { font-family: "Relic Blueprint", monospace; font-weight: 700; font-size: 13px; }
+
+/* Square corners. rounded-full stays, for dots and toggles. */
+[data-relic-ui] :is(.rounded, .rounded-sm, .rounded-md, .rounded-lg, .rounded-xl, .rounded-r, .rounded-r-lg):not([data-skin-off] *) { border-radius: 0; }
+
+/* Numbers in Blueprint (its digits are all one width, so columns line up). */
+[data-relic-ui] .font-mono:not([data-skin-off] *) {
+  font-family: "Relic Blueprint", ui-monospace, monospace;
+  font-size: 0.93em;
+  font-feature-settings: "frac" 1;
+}
+
+/* Small tracked-out capitals become plain Barlow labels, 12px minimum. */
+[data-relic-ui] .uppercase:not([data-skin-off] *) { text-transform: none; letter-spacing: normal; }
+[data-relic-ui] :is(.text-\[8px\], .text-\[9px\], .text-\[10px\], .text-\[11px\]):not([data-skin-off] *) { font-size: 12px; }
+
+[data-relic-ui] :is(a, button, input, select, textarea):focus-visible {
+  outline: 2px solid var(--accent-lit);
+  outline-offset: 2px;
+}
+
+/* Client previews inside the app (proposal, invoice, PO, email) must look
+   exactly as the client sees them: mark their root data-skin-off. This puts
+   back the stock theme and the Settings accent (EntityProvider copies it to
+   --settings-accent). */
+[data-relic-ui] [data-skin-off] {
+  --accent: var(--settings-accent, #b8963c);
+  --background: #0a0a0a;
+  --foreground: #ededed;
+  --muted: #a3a3a3;
+  --border: #262626;
+  --card: #141414;
+  --radius: initial;
+  --font-sans: var(--font-geist-sans);
+  --font-heading: var(--font-raleway);
+  font-family: var(--font-geist-sans), sans-serif;
+}
+
+/* Status colors: screens hard-code Tailwind greens, blues, ambers and reds.
+   On the RELIC side they become the bronze palette:
+   green = done (bronze), blue = in motion (pale bronze),
+   amber/orange = needs you (cream), red = alert (rust).
+   Generated from the classes in src/app/axiom and src/components/axiom. */
+[data-relic-ui] .bg-amber-400:not([data-skin-off] *) { background-color: var(--foreground); color: #14170f; }
+[data-relic-ui] .bg-amber-400\/10:not([data-skin-off] *) { background-color: color-mix(in srgb, var(--foreground) 10%, transparent); }
+[data-relic-ui] .bg-amber-400\/15:not([data-skin-off] *) { background-color: color-mix(in srgb, var(--foreground) 15%, transparent); }
+[data-relic-ui] .bg-amber-400\/20:not([data-skin-off] *) { background-color: color-mix(in srgb, var(--foreground) 20%, transparent); }
+[data-relic-ui] .bg-amber-500\/10:not([data-skin-off] *) { background-color: color-mix(in srgb, var(--foreground) 10%, transparent); }
+[data-relic-ui] .bg-amber-500\/5:not([data-skin-off] *) { background-color: color-mix(in srgb, var(--foreground) 5%, transparent); }
+[data-relic-ui] .bg-amber-600:not([data-skin-off] *) { background-color: var(--foreground); color: #14170f; }
+[data-relic-ui] .bg-amber-950\/20:not([data-skin-off] *) { background-color: color-mix(in srgb, var(--raised) 20%, transparent); }
+[data-relic-ui] .bg-blue-400\/10:not([data-skin-off] *) { background-color: color-mix(in srgb, var(--accent-lit) 10%, transparent); }
+[data-relic-ui] .bg-blue-400\/15:not([data-skin-off] *) { background-color: color-mix(in srgb, var(--accent-lit) 15%, transparent); }
+[data-relic-ui] .bg-blue-400\/20:not([data-skin-off] *) { background-color: color-mix(in srgb, var(--accent-lit) 20%, transparent); }
+[data-relic-ui] .bg-blue-500\/15:not([data-skin-off] *) { background-color: color-mix(in srgb, var(--accent-lit) 15%, transparent); }
+[data-relic-ui] .bg-blue-600:not([data-skin-off] *) { background-color: var(--accent-lit); }
+[data-relic-ui] .bg-green-500:not([data-skin-off] *) { background-color: var(--accent); }
+[data-relic-ui] .bg-green-500\/10:not([data-skin-off] *) { background-color: color-mix(in srgb, var(--accent) 10%, transparent); }
+[data-relic-ui] .bg-green-500\/15:not([data-skin-off] *) { background-color: color-mix(in srgb, var(--accent) 15%, transparent); }
+[data-relic-ui] .bg-green-500\/20:not([data-skin-off] *) { background-color: color-mix(in srgb, var(--accent) 20%, transparent); }
+[data-relic-ui] .bg-green-500\/5:not([data-skin-off] *) { background-color: color-mix(in srgb, var(--accent) 5%, transparent); }
+[data-relic-ui] .bg-green-600:not([data-skin-off] *) { background-color: var(--accent); }
+[data-relic-ui] .bg-green-600\/20:not([data-skin-off] *) { background-color: color-mix(in srgb, var(--accent) 20%, transparent); }
+[data-relic-ui] .bg-purple-400\/10:not([data-skin-off] *) { background-color: color-mix(in srgb, var(--accent-lit) 10%, transparent); }
+[data-relic-ui] .bg-red-500:not([data-skin-off] *) { background-color: var(--alert); }
+[data-relic-ui] .bg-red-500\/10:not([data-skin-off] *) { background-color: color-mix(in srgb, var(--alert) 10%, transparent); }
+[data-relic-ui] .bg-red-500\/15:not([data-skin-off] *) { background-color: color-mix(in srgb, var(--alert) 15%, transparent); }
+[data-relic-ui] .bg-red-500\/20:not([data-skin-off] *) { background-color: color-mix(in srgb, var(--alert) 20%, transparent); }
+[data-relic-ui] .bg-red-500\/5:not([data-skin-off] *) { background-color: color-mix(in srgb, var(--alert) 5%, transparent); }
+[data-relic-ui] .bg-sky-400\/10:not([data-skin-off] *) { background-color: color-mix(in srgb, var(--accent-lit) 10%, transparent); }
+[data-relic-ui] .bg-yellow-500\/15:not([data-skin-off] *) { background-color: color-mix(in srgb, var(--foreground) 15%, transparent); }
+[data-relic-ui] .bg-yellow-500\/20:not([data-skin-off] *) { background-color: color-mix(in srgb, var(--foreground) 20%, transparent); }
+[data-relic-ui] .border-amber-400:not([data-skin-off] *) { border-color: var(--foreground); }
+[data-relic-ui] .border-amber-400\/40:not([data-skin-off] *) { border-color: color-mix(in srgb, var(--foreground) 40%, transparent); }
+[data-relic-ui] .border-amber-400\/50:not([data-skin-off] *) { border-color: color-mix(in srgb, var(--foreground) 50%, transparent); }
+[data-relic-ui] .border-amber-500\/30:not([data-skin-off] *) { border-color: color-mix(in srgb, var(--foreground) 30%, transparent); }
+[data-relic-ui] .border-amber-500\/40:not([data-skin-off] *) { border-color: color-mix(in srgb, var(--foreground) 40%, transparent); }
+[data-relic-ui] .border-amber-500\/50:not([data-skin-off] *) { border-color: color-mix(in srgb, var(--foreground) 50%, transparent); }
+[data-relic-ui] .border-amber-800\/30:not([data-skin-off] *) { border-color: color-mix(in srgb, var(--foreground) 30%, transparent); }
+[data-relic-ui] .border-blue-400:not([data-skin-off] *) { border-color: #d8c9a8; }
+[data-relic-ui] .border-blue-400\/40:not([data-skin-off] *) { border-color: color-mix(in srgb, #d8c9a8 40%, transparent); }
+[data-relic-ui] .border-blue-500\/50:not([data-skin-off] *) { border-color: color-mix(in srgb, #d8c9a8 50%, transparent); }
+[data-relic-ui] .border-green-500:not([data-skin-off] *) { border-color: var(--accent-lit); }
+[data-relic-ui] .border-green-500\/30:not([data-skin-off] *) { border-color: color-mix(in srgb, var(--accent-lit) 30%, transparent); }
+[data-relic-ui] .border-green-500\/40:not([data-skin-off] *) { border-color: color-mix(in srgb, var(--accent-lit) 40%, transparent); }
+[data-relic-ui] .border-green-500\/50:not([data-skin-off] *) { border-color: color-mix(in srgb, var(--accent-lit) 50%, transparent); }
+[data-relic-ui] .border-green-500\/60:not([data-skin-off] *) { border-color: color-mix(in srgb, var(--accent-lit) 60%, transparent); }
+[data-relic-ui] .border-green-600\/40:not([data-skin-off] *) { border-color: color-mix(in srgb, var(--accent-lit) 40%, transparent); }
+[data-relic-ui] .border-orange-400:not([data-skin-off] *) { border-color: var(--foreground); }
+[data-relic-ui] .border-purple-400\/40:not([data-skin-off] *) { border-color: color-mix(in srgb, #d8c9a8 40%, transparent); }
+[data-relic-ui] .border-red-400:not([data-skin-off] *) { border-color: #e07a63; }
+[data-relic-ui] .border-red-400\/50:not([data-skin-off] *) { border-color: color-mix(in srgb, #e07a63 50%, transparent); }
+[data-relic-ui] .border-red-500:not([data-skin-off] *) { border-color: #e07a63; }
+[data-relic-ui] .border-red-500\/30:not([data-skin-off] *) { border-color: color-mix(in srgb, #e07a63 30%, transparent); }
+[data-relic-ui] .border-red-500\/40:not([data-skin-off] *) { border-color: color-mix(in srgb, #e07a63 40%, transparent); }
+[data-relic-ui] .border-sky-400\/40:not([data-skin-off] *) { border-color: color-mix(in srgb, #d8c9a8 40%, transparent); }
+[data-relic-ui] .fill-amber-400:not([data-skin-off] *) { fill: var(--foreground); }
+[data-relic-ui] .hover\:bg-amber-400\/20:hover:not([data-skin-off] *) { background-color: color-mix(in srgb, var(--foreground) 20%, transparent); }
+[data-relic-ui] .hover\:bg-blue-500\/10:hover:not([data-skin-off] *) { background-color: color-mix(in srgb, var(--accent-lit) 10%, transparent); }
+[data-relic-ui] .hover\:bg-blue-700:hover:not([data-skin-off] *) { background-color: var(--accent-lit); }
+[data-relic-ui] .hover\:bg-green-500:hover:not([data-skin-off] *) { background-color: var(--accent); }
+[data-relic-ui] .hover\:bg-green-500\/10:hover:not([data-skin-off] *) { background-color: color-mix(in srgb, var(--accent) 10%, transparent); }
+[data-relic-ui] .hover\:bg-green-500\/20:hover:not([data-skin-off] *) { background-color: color-mix(in srgb, var(--accent) 20%, transparent); }
+[data-relic-ui] .hover\:bg-green-700:hover:not([data-skin-off] *) { background-color: var(--accent); }
+[data-relic-ui] .hover\:bg-purple-400\/20:hover:not([data-skin-off] *) { background-color: color-mix(in srgb, var(--accent-lit) 20%, transparent); }
+[data-relic-ui] .hover\:bg-red-400\/10:hover:not([data-skin-off] *) { background-color: color-mix(in srgb, var(--alert) 10%, transparent); }
+[data-relic-ui] .hover\:bg-red-50\/10:hover:not([data-skin-off] *) { background-color: color-mix(in srgb, var(--alert) 10%, transparent); }
+[data-relic-ui] .hover\:bg-red-500\/10:hover:not([data-skin-off] *) { background-color: color-mix(in srgb, var(--alert) 10%, transparent); }
+[data-relic-ui] .hover\:bg-red-500\/20:hover:not([data-skin-off] *) { background-color: color-mix(in srgb, var(--alert) 20%, transparent); }
+[data-relic-ui] .hover\:bg-red-600:hover:not([data-skin-off] *) { background-color: var(--alert); }
+[data-relic-ui] .hover\:border-amber-400\/50:hover:not([data-skin-off] *) { border-color: color-mix(in srgb, var(--foreground) 50%, transparent); }
+[data-relic-ui] .hover\:border-blue-400:hover:not([data-skin-off] *) { border-color: #d8c9a8; }
+[data-relic-ui] .hover\:border-green-500:hover:not([data-skin-off] *) { border-color: var(--accent-lit); }
+[data-relic-ui] .hover\:text-amber-400:hover:not([data-skin-off] *) { color: var(--foreground); }
+[data-relic-ui] .hover\:text-blue-300:hover:not([data-skin-off] *) { color: #d8c9a8; }
+[data-relic-ui] .hover\:text-blue-400:hover:not([data-skin-off] *) { color: #d8c9a8; }
+[data-relic-ui] .hover\:text-green-400:hover:not([data-skin-off] *) { color: var(--accent-lit); }
+[data-relic-ui] .hover\:text-red-300:hover:not([data-skin-off] *) { color: #e07a63; }
+[data-relic-ui] .hover\:text-red-400:hover:not([data-skin-off] *) { color: #e07a63; }
+[data-relic-ui] .hover\:text-red-500:hover:not([data-skin-off] *) { color: #e07a63; }
+[data-relic-ui] .text-amber-300:not([data-skin-off] *) { color: var(--foreground); }
+[data-relic-ui] .text-amber-400:not([data-skin-off] *) { color: var(--foreground); }
+[data-relic-ui] .text-amber-400\/80:not([data-skin-off] *) { color: color-mix(in srgb, var(--foreground) 80%, transparent); }
+[data-relic-ui] .text-amber-400\/90:not([data-skin-off] *) { color: color-mix(in srgb, var(--foreground) 90%, transparent); }
+[data-relic-ui] .text-amber-500:not([data-skin-off] *) { color: var(--foreground); }
+[data-relic-ui] .text-blue-400:not([data-skin-off] *) { color: #d8c9a8; }
+[data-relic-ui] .text-blue-400\/60:not([data-skin-off] *) { color: color-mix(in srgb, #d8c9a8 60%, transparent); }
+[data-relic-ui] .text-green-400:not([data-skin-off] *) { color: var(--accent-lit); }
+[data-relic-ui] .text-green-400\/70:not([data-skin-off] *) { color: color-mix(in srgb, var(--accent-lit) 70%, transparent); }
+[data-relic-ui] .text-green-500:not([data-skin-off] *) { color: var(--accent-lit); }
+[data-relic-ui] .text-green-500\/80:not([data-skin-off] *) { color: color-mix(in srgb, var(--accent-lit) 80%, transparent); }
+[data-relic-ui] .text-green-600:not([data-skin-off] *) { color: var(--accent-lit); }
+[data-relic-ui] .text-orange-400:not([data-skin-off] *) { color: var(--foreground); }
+[data-relic-ui] .text-purple-200:not([data-skin-off] *) { color: #d8c9a8; }
+[data-relic-ui] .text-purple-300:not([data-skin-off] *) { color: #d8c9a8; }
+[data-relic-ui] .text-red-300:not([data-skin-off] *) { color: #e07a63; }
+[data-relic-ui] .text-red-400:not([data-skin-off] *) { color: #e07a63; }
+[data-relic-ui] .text-red-400\/80:not([data-skin-off] *) { color: color-mix(in srgb, #e07a63 80%, transparent); }
+[data-relic-ui] .text-red-500:not([data-skin-off] *) { color: #e07a63; }
+[data-relic-ui] .text-sky-300:not([data-skin-off] *) { color: #d8c9a8; }
+[data-relic-ui] .text-yellow-400:not([data-skin-off] *) { color: var(--foreground); }
+
+/* Relic Blueprint is capitals only. Passwords, links and handles keep a real
+   mixed-case monospace (mark them font-mono case-text). */
+[data-relic-ui] .font-mono.case-text:not([data-skin-off] *) {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: inherit;
+  font-feature-settings: normal;
+}

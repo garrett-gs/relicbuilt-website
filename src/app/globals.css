@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./relic-skin.css";
 
 :root {
   --background: #0a0a0a;

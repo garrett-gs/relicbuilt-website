@@ -7,6 +7,7 @@ import { logActivity } from "@/lib/activity";
 import { useAuth } from "@/components/axiom/AuthProvider";
 import { useAxiomRole } from "@/components/axiom/useAxiomRole";
 import { useEntity } from "@/components/axiom/EntityProvider";
+import StatusChip, { type StatusTone } from "@/components/axiom/relic/StatusChip";
 import { useAutosave } from "@/components/axiom/useAutosave";
 import { CustomWork, Material, LaborEntry, Customer, Company, ProposalHighlight, ProposalScope, ProposalCostSection, ProposalCostItem, BuildComment, ApprovalRequest, ProjectChecklist, Invoice, InventoryItem, TeamMember, EstimateLineItem, EstimateLaborItem, MasterProject, Estimate } from "@/types/axiom";
 import MasterProjectHeader from "@/components/axiom/MasterProjectHeader";
@@ -108,12 +109,12 @@ function ChangeOrdersPanel({ projectId }: { projectId: string }) {
     return Math.round((m + l) * (1 + (o.markup_percent || 0) / 100) * 100) / 100;
   }
 
-  function statusBadge(o: typeof orders[number]) {
-    if (o.deposit_paid_at) return { text: "Paid", color: "bg-green-500/20 text-green-400" };
-    if (o.proposal_status === "approved") return { text: "Approved", color: "bg-accent/20 text-accent" };
-    if (o.status === "sent" || o.proposal_status === "sent") return { text: "Sent", color: "bg-blue-400/20 text-blue-400" };
-    if (o.status === "rejected") return { text: "Rejected", color: "bg-red-500/20 text-red-400" };
-    return { text: "Draft", color: "bg-muted/30 text-muted" };
+  function statusBadge(o: typeof orders[number]): { text: string; color: string; tone: StatusTone } {
+    if (o.deposit_paid_at) return { text: "Paid", color: "bg-green-500/20 text-green-400", tone: "done" };
+    if (o.proposal_status === "approved") return { text: "Approved", color: "bg-accent/20 text-accent", tone: "done" };
+    if (o.status === "sent" || o.proposal_status === "sent") return { text: "Sent", color: "bg-blue-400/20 text-blue-400", tone: "sent" };
+    if (o.status === "rejected") return { text: "Rejected", color: "bg-red-500/20 text-red-400", tone: "alert" };
+    return { text: "Draft", color: "bg-muted/30 text-muted", tone: "draft" };
   }
 
   return (
@@ -146,7 +147,7 @@ function ChangeOrdersPanel({ projectId }: { projectId: string }) {
               >
                 <span className="font-mono text-xs text-muted">{o.estimate_number}</span>
                 <span className="flex-1 text-left text-foreground truncate">{o.project_name || "Change Order"}</span>
-                <span className={cn("text-xs px-2 py-0.5 font-medium", badge.color)}>{badge.text}</span>
+                <StatusChip tone={badge.tone} fallback={<span className={cn("text-xs px-2 py-0.5 font-medium", badge.color)}>{badge.text}</span>}>{badge.text}</StatusChip>
                 <span className="font-mono text-sm text-accent w-24 text-right">{money(total)}</span>
               </button>
             );
@@ -585,14 +586,14 @@ export default function ProjectsPage() {
 
   // Stage label + dot color for a Relic, from its status. Wallflower (internal)
   // builds get an "· INTERNAL" suffix on the stage, matching the mockup.
-  const relicStage = (p: CustomWork): { label: string; dot: string } => {
+  const relicStage = (p: CustomWork): { label: string; dot: string; tone: StatusTone } => {
     const internal = isWallflowerBuild(p);
-    const base =
-      p.status === "complete" ? { label: "COMPLETE", dot: "#22c55e" } :
-      p.status === "in_progress" ? { label: "ACTIVE", dot: "#6b8f4e" } :
-      p.status === "accepted" ? { label: "PIPELINE", dot: "#2dd4bf" } :
-      p.status === "quoted" ? { label: "QUOTING", dot: "#c98b4b" } :
-      { label: "LEAD", dot: "#a3a3a3" };
+    const base: { label: string; dot: string; tone: StatusTone } =
+      p.status === "complete" ? { label: "COMPLETE", dot: "#22c55e", tone: "done" } :
+      p.status === "in_progress" ? { label: "ACTIVE", dot: "#6b8f4e", tone: "done" } :
+      p.status === "accepted" ? { label: "PIPELINE", dot: "#2dd4bf", tone: "done" } :
+      p.status === "quoted" ? { label: "QUOTING", dot: "#c98b4b", tone: "sent" } :
+      { label: "LEAD", dot: "#a3a3a3", tone: "draft" };
     return internal && (p.status === "in_progress" || p.status === "accepted")
       ? { ...base, label: `${base.label} · INTERNAL` }
       : base;
@@ -650,12 +651,19 @@ export default function ProjectsPage() {
         {/* REL number + stage */}
         <div className="flex items-start justify-between gap-2">
           <p className="text-[10px] font-heading tracking-[0.14em] text-accent/80">{p.relic_number || "—"}</p>
-          <span
-            className="text-[9px] uppercase tracking-[0.1em] font-semibold rounded px-1.5 py-0.5 inline-flex items-center gap-1 whitespace-nowrap"
-            style={{ color: stage.dot, background: `${stage.dot}22` }}
+          <StatusChip
+            tone={stage.tone}
+            fallback={
+              <span
+                className="text-[9px] uppercase tracking-[0.1em] font-semibold rounded px-1.5 py-0.5 inline-flex items-center gap-1 whitespace-nowrap"
+                style={{ color: stage.dot, background: `${stage.dot}22` }}
+              >
+                {stage.label}
+              </span>
+            }
           >
-            {stage.label}
-          </span>
+            {stage.label.charAt(0) + stage.label.slice(1).toLowerCase()}
+          </StatusChip>
         </div>
 
         {/* title + business badge + client */}
@@ -2417,7 +2425,7 @@ function ProjectDetail({ project, onUpdate, onDelete, onTogglePortal, onGenerate
         {project.portal_enabled && (
           <>
             <div className="flex items-center gap-2 mb-3">
-              <input value={portalUrl} readOnly className="flex-1 bg-background border border-border px-3 py-2 text-xs text-muted font-mono" />
+              <input value={portalUrl} readOnly className="flex-1 bg-background border border-border px-3 py-2 text-xs text-muted font-mono case-text" />
               <button onClick={() => navigator.clipboard.writeText(portalUrl)} className="text-muted hover:text-accent"><Copy size={14} /></button>
               <a href={portalUrl} target="_blank" rel="noopener noreferrer" className="text-muted hover:text-accent"><ExternalLink size={14} /></a>
             </div>
@@ -2736,7 +2744,7 @@ function ProposalPreview({ project, onClose, userEmail }: {
   const stripeColor = "#454d23";
 
   return (
-    <div className="fixed inset-0 bg-gray-100 z-[100] overflow-auto">
+    <div data-skin-off className="fixed inset-0 bg-gray-100 z-[100] overflow-auto">
 
       {/* Toolbar */}
       <div className="print:hidden sticky top-0 z-10 bg-white border-b border-gray-200 px-4 py-2.5 flex items-center gap-3 flex-wrap">

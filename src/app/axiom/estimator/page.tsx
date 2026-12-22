@@ -6,6 +6,7 @@ import { logActivity } from "@/lib/activity";
 import { useAuth } from "@/components/axiom/AuthProvider";
 import { useAxiomRole } from "@/components/axiom/useAxiomRole";
 import { useEntity } from "@/components/axiom/EntityProvider";
+import StatusChip, { toneFor } from "@/components/axiom/relic/StatusChip";
 import { proposalBiz } from "@/lib/entity-profile";
 import { useAutosave } from "@/components/axiom/useAutosave";
 import { persistEstimate, deleteEstimateById } from "@/lib/estimate-actions";
@@ -444,9 +445,16 @@ export default function EstimatorPage() {
           </div>
           <div className="text-right flex-shrink-0">
             <p className="text-accent text-sm font-mono">{money(total)}</p>
-            <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 border ${STATUS_STYLES[est.status].text} ${STATUS_STYLES[est.status].bg} ${STATUS_STYLES[est.status].border}`}>
-              {est.status}
-            </span>
+            <StatusChip
+              tone={toneFor(est.status).tone}
+              fallback={
+                <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 border ${STATUS_STYLES[est.status].text} ${STATUS_STYLES[est.status].bg} ${STATUS_STYLES[est.status].border}`}>
+                  {est.status}
+                </span>
+              }
+            >
+              {toneFor(est.status).label}
+            </StatusChip>
           </div>
         </div>
       </div>
@@ -3769,7 +3777,7 @@ Keep it concise with bullet points. This is for troubleshooting later.` },
               {/* Live preview of the client-facing email */}
               <div>
                 <label className="text-xs uppercase tracking-wider text-muted block mb-1.5">Preview</label>
-                <div className="border border-border bg-white text-[#222] text-sm">
+                <div data-skin-off className="border border-border bg-white text-[#222] text-sm">
                   <div className="px-4 py-3 border-b-[3px]" style={{ borderColor: "var(--accent)" }}>
                     <span className="font-bold text-[#111]">{estimate.entity === "relic" ? "RELIC" : "Wallflower RELIC"}</span>
                   </div>

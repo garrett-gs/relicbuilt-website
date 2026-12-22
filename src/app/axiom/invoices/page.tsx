@@ -6,6 +6,7 @@ import { logActivity } from "@/lib/activity";
 import { syncInventoryUnitCost } from "@/lib/inventory-price-sync";
 import { useAuth } from "@/components/axiom/AuthProvider";
 import { useEntity } from "@/components/axiom/EntityProvider";
+import StatusChip, { toneFor } from "@/components/axiom/relic/StatusChip";
 import { useAutosave } from "@/components/axiom/useAutosave";
 import { Invoice, InvoiceLineItem, Payment, Settings } from "@/types/axiom";
 import { calcTotal, calcPaid, deriveStatus as calcStatus, lateFee, daysOverdue, amountDueWithLateFee } from "@/lib/invoice-balance";
@@ -162,7 +163,7 @@ export default function InvoicesPage() {
                   <td className="px-4 py-3 text-right font-mono">{money(total)}</td>
                   <td className="px-4 py-3 text-right font-mono">{money(total - paid)}</td>
                   <td className="px-4 py-3">
-                    <span className="text-xs px-2 py-0.5 rounded-full" style={{ background: statusColors[status] + "20", color: statusColors[status] }}>{status}</span>
+                    <StatusChip tone={toneFor(status).tone} fallback={<span className="text-xs px-2 py-0.5 rounded-full" style={{ background: statusColors[status] + "20", color: statusColors[status] }}>{status}</span>}>{toneFor(status).label}</StatusChip>
                   </td>
                 </tr>
               );
@@ -781,7 +782,7 @@ function InvoicePreview({ invoice, onClose, userEmail }: { invoice: Invoice; onC
   const addressLine2 = [profile.city, profile.state, profile.zip].filter(Boolean).join(", ");
 
   return (
-    <div className="fixed inset-0 bg-gray-100 z-[100] overflow-auto">
+    <div data-skin-off className="fixed inset-0 bg-gray-100 z-[100] overflow-auto">
 
       {/* Toolbar */}
       <div className="print:hidden sticky top-0 z-10 bg-white border-b border-gray-200 px-4 py-2.5 flex items-center gap-3">

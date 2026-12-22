@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Raleway, Geist } from "next/font/google";
+import { Raleway, Geist, Barlow } from "next/font/google";
 import "./globals.css";
 import SiteShell from "@/components/layout/SiteShell";
 import { CartProvider } from "@/components/shop/CartProvider";
@@ -35,6 +35,13 @@ const raleway = Raleway({
 const geistSans = Geist({
   variable: "--font-geist-sans",
   subsets: ["latin"],
+});
+
+// Body face for the RELIC skin (src/app/relic-skin.css).
+const barlow = Barlow({
+  variable: "--font-barlow",
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
 });
 
 export const metadata: Metadata = {
@@ -104,7 +111,7 @@ export default function RootLayout({
   return (
     <html
       lang="en-US"
-      className={`${raleway.variable} ${geistSans.variable} h-full antialiased`}
+      className={`${raleway.variable} ${geistSans.variable} ${barlow.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
         <CartProvider>

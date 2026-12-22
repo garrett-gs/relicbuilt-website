@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { axiom } from "@/lib/axiom-supabase";
 import { useEntity } from "@/components/axiom/EntityProvider";
+import StatusChip, { toneFor } from "@/components/axiom/relic/StatusChip";
 import { CustomWork, Invoice, PurchaseOrder, ActivityEntry } from "@/types/axiom";
 
 const statusColors: Record<string, string> = {
@@ -175,15 +176,22 @@ export default function DashboardPage() {
                     <tr key={p.id} className="border-b border-border/50">
                       <td className="py-2 pr-4">{p.project_name}</td>
                       <td className="py-2 pr-4">
-                        <span
-                          className="text-xs px-2 py-0.5 rounded-full"
-                          style={{
-                            background: statusColors[p.status] + "20",
-                            color: statusColors[p.status],
-                          }}
+                        <StatusChip
+                          tone={toneFor(p.status).tone}
+                          fallback={
+                            <span
+                              className="text-xs px-2 py-0.5 rounded-full"
+                              style={{
+                                background: statusColors[p.status] + "20",
+                                color: statusColors[p.status],
+                              }}
+                            >
+                              {statusLabels[p.status]}
+                            </span>
+                          }
                         >
                           {statusLabels[p.status]}
-                        </span>
+                        </StatusChip>
                       </td>
                       <td className="py-2 pr-4 text-right font-mono">
                         {p.quoted_amount ? money(p.quoted_amount) : "—"}
