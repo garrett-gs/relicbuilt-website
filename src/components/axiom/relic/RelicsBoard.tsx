@@ -1,0 +1,280 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { Plus, Search } from "lucide-react";
+import Button from "@/components/ui/Button";
+import StatusChip, { type StatusTone } from "./StatusChip";
+import { relicNext, type NextStep } from "@/lib/relic-next";
+import { cn, formatDueDate } from "@/lib/utils";
+import type { CustomWork, Estimate } from "@/types/axiom";
+
+type InvoiceLite = {
+  custom_work_id: string | null;
+  subtotal?: number | null; delivery_fee?: number | null; discount?: number | null; tax_rate?: number | null;
+  payments?: { amount?: number | null }[] | null;
+};
+
+const money = (n: number) =>
+  new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n || 0);
+
+type Tab = "open" | "in_build" | "quoting" | "leads" | "complete";
+type Business = "all" | "relic" | "wr";
+
+const STAGE: Record<CustomWork["status"], { label: string; tone: StatusTone }> = {
+  new: { label: "Lead", tone: "draft" },
+  in_review: { label: "Lead", tone: "draft" },
+  quoted: { label: "Quoting", tone: "sent" },
+  accepted: { label: "Approved", tone: "done" },
+  in_progress: { label: "In build", tone: "done" },
+  complete: { label: "Complete", tone: "done" },
+};
+
+interface Row { p: CustomWork; next: NextStep; wr: boolean }
+
+/** The Relics list on the RELIC side: header strip, stage tabs, one table per stage. */
+export default function RelicsBoard({
+  projects, estimates, invoices, poRows, isSuperAdmin, isWallflowerBuild, onOpen, onStart,
+}: {
+  projects: CustomWork[];
+  estimates: Estimate[];
+  invoices: InvoiceLite[];
+  poRows: { custom_work_id: string | null }[];
+  isSuperAdmin: boolean;
+  isWallflowerBuild: (p: CustomWork) => boolean;
+  onOpen: (p: CustomWork) => void;
+  onStart: () => void;
+}) {
+  const [tab, setTab] = useState<Tab>("open");
+  const [business, setBusiness] = useState<Business>("all");
+  const [query, setQuery] = useState("");
+
+  const rows: Row[] = useMemo(() => {
+    const money = new Map<string, { count: number; balance: number }>();
+    for (const i of invoices) {
+      if (!i.custom_work_id) continue;
+      const m = money.get(i.custom_work_id) || { count: 0, balance: 0 };
+      const taxable = (i.subtotal || 0) + (i.delivery_fee || 0) - (i.discount || 0);
+      const paid = (i.payments || []).reduce((s, p) => s + (p?.amount || 0), 0);
+      m.count += 1;
+      m.balance += taxable * (1 + (i.tax_rate || 0) / 100) - paid;
+      money.set(i.custom_work_id, m);
+    }
+    const pos = new Map<string, number>();
+    for (const p of poRows) if (p.custom_work_id) pos.set(p.custom_work_id, (pos.get(p.custom_work_id) || 0) + 1);
+    const mainEstimate = new Map<string, Estimate>();
+    for (const e of [...estimates].sort((a, b) => (a.created_at || "").localeCompare(b.created_at || ""))) {
+      if (!e.custom_work_id || e.change_order_for_id || mainEstimate.has(e.custom_work_id)) continue;
+      mainEstimate.set(e.custom_work_id, e);
+    }
+    return projects.map((p) => {
+      const wr = isWallflowerBuild(p);
+      const m = money.get(p.id) || { count: 0, balance: 0 };
+      const e = mainEstimate.get(p.id);
+      const next = relicNext({
+        status: p.status,
+        dueDate: p.due_date,
+        relicWork: !wr,
+        invoiceCount: m.count,
+        invoiceBalance: m.balance,
+        estimate: e ? { status: e.status, proposalStatus: e.proposal_status, sentAt: e.proposal_sent_at, approvedAt: e.proposal_approved_at } : null,
+        poCount: pos.get(p.id) || 0,
+      });
+      return { p, next, wr };
+    });
+  }, [projects, estimates, invoices, poRows, isWallflowerBuild]);
+
+  // Search and business filter apply everywhere
+  const q = query.trim().toLowerCase();
+  const filtered = rows.filter(({ p, wr }) => {
+    if (business === "relic" && wr) return false;
+    if (business === "wr" && !wr) return false;
+    if (!q) return true;
+    return [p.project_name, p.client_name, p.company_name, p.relic_number].some((v) => (v || "").toLowerCase().includes(q));
+  });
+
+  const isOpen = (r: Row) => r.p.status !== "complete" || r.next.collect;
+  const byDue = (a: Row, b: Row) => {
+    const ad = a.p.due_date || ""; const bd = b.p.due_date || "";
+    if (!ad && !bd) return (b.p.updated_at || "").localeCompare(a.p.updated_at || "");
+    if (!ad) return 1; if (!bd) return -1;
+    return ad.localeCompare(bd);
+  };
+  const groupsAll: { key: string; title: string; rows: Row[] }[] = [
+    { key: "in_build", title: "In build", rows: filtered.filter((r) => r.p.status === "in_progress") },
+    { key: "approved", title: "Approved, not started", rows: filtered.filter((r) => r.p.status === "accepted") },
+    { key: "quoting", title: "Quoting", rows: filtered.filter((r) => r.p.status === "quoted") },
+    { key: "leads", title: "Leads", rows: filtered.filter((r) => r.p.status === "new" || r.p.status === "in_review") },
+    { key: "collect", title: "Finished, money to collect", rows: filtered.filter((r) => r.p.status === "complete" && r.next.collect) },
+  ].map((g) => ({ ...g, rows: g.rows.sort(byDue) }));
+  const groups =
+    tab === "open" ? groupsAll :
+    tab === "in_build" ? groupsAll.filter((g) => g.key === "in_build") :
+    tab === "quoting" ? groupsAll.filter((g) => g.key === "quoting") :
+    tab === "leads" ? groupsAll.filter((g) => g.key === "leads") :
+    [{ key: "complete", title: "Complete", rows: filtered.filter((r) => r.p.status === "complete").sort(byDue) }];
+  const visible = groups.filter((g) => g.rows.length > 0);
+
+  // Header strip numbers: over all of this business's Relics, ignoring search
+  const scope = rows.filter(({ wr }) => business === "all" || (business === "wr") === wr);
+  const openCount = scope.filter(isOpen).length;
+  const approvedWork = scope.filter((r) => r.p.status === "accepted" || r.p.status === "in_progress").reduce((s, r) => s + (r.p.quoted_amount || 0), 0);
+  const needYou = scope.filter((r) => isOpen(r) && r.next.needsYou).length;
+
+  const tabs: { key: Tab; label: string; count: number }[] = [
+    { key: "open", label: "Open", count: scope.filter(isOpen).length },
+    { key: "in_build", label: "In build", count: scope.filter((r) => r.p.status === "in_progress").length },
+    { key: "quoting", label: "Quoting", count: scope.filter((r) => r.p.status === "quoted").length },
+    { key: "leads", label: "Leads", count: scope.filter((r) => r.p.status === "new" || r.p.status === "in_review").length },
+    ...(isSuperAdmin ? [{ key: "complete" as Tab, label: "Complete", count: scope.filter((r) => r.p.status === "complete").length }] : []),
+  ];
+
+  const today = new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" });
+
+  const nextChip = (n: NextStep) =>
+    n.needsYou
+      ? <StatusChip tone={n.label === "Overdue" ? "alert" : "needs"} fallback={n.label}>{n.label}</StatusChip>
+      : <span className="text-muted">{n.label}</span>;
+  const dueCell = (p: CustomWork) => {
+    if (!p.due_date) return <span className="text-muted">—</span>;
+    const d = formatDueDate(p.due_date);
+    return <span className={cn("whitespace-nowrap", d.soon && p.status !== "complete" && "text-foreground font-semibold")}>{d.text}</span>;
+  };
+
+  return (
+    <div>
+      {/* Header strip */}
+      <header className="border-b-2 border-accent">
+        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 pb-3">
+          <div>
+            <p className="text-sm text-muted">{today}</p>
+            <h1 className="font-blueprint font-bold text-[32px] leading-tight">Relics</h1>
+          </div>
+          <dl className="flex flex-wrap gap-x-8 gap-y-2">
+            <div><dt className="text-sm text-muted">Open</dt><dd className="font-blueprint font-bold text-2xl">{openCount}</dd></div>
+            <div><dt className="text-sm text-muted">Approved work</dt><dd className="font-blueprint font-bold text-2xl">{money(approvedWork)}</dd></div>
+            <div>
+              <dt className="text-sm text-muted">Need you</dt>
+              <dd className={cn("font-blueprint font-bold text-2xl", needYou > 0 && "text-[var(--accent-lit)]")}>{needYou}</dd>
+            </div>
+          </dl>
+          <Button onClick={onStart}><Plus size={15} className="mr-1.5" /> Start a Relic</Button>
+        </div>
+      </header>
+
+      {/* Tabs, business filter, search */}
+      <div className="flex flex-wrap items-end gap-x-6 gap-y-3 border-b border-border">
+        <div role="tablist" aria-label="Relic stages" className="flex overflow-x-auto">
+          {tabs.map((t) => (
+            <button
+              key={t.key}
+              role="tab"
+              aria-selected={tab === t.key}
+              onClick={() => setTab(t.key)}
+              className={cn(
+                "shrink-0 border-b-4 px-4 pb-2 pt-3 font-blueprint text-[13px] transition-colors",
+                tab === t.key ? "border-accent font-bold text-foreground" : "border-transparent text-muted hover:text-foreground"
+              )}
+            >
+              {t.label} <span className="font-sans font-normal text-muted">{t.count}</span>
+            </button>
+          ))}
+        </div>
+        <div className="mb-2 ml-auto flex flex-wrap items-center gap-3">
+          <div className="flex border border-border" role="group" aria-label="Business">
+            {([["all", "All"], ["relic", "Relic LLC"], ["wr", "WR"]] as [Business, string][]).map(([k, label]) => (
+              <button
+                key={k}
+                aria-pressed={business === k}
+                onClick={() => setBusiness(k)}
+                className={cn("px-3 py-1 text-sm", business === k ? "bg-accent text-[var(--on-accent)] font-semibold" : "text-muted hover:text-foreground")}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <label className="flex items-center gap-2 border border-border bg-card px-2.5 py-1 focus-within:border-[var(--accent-lit)]">
+            <Search size={14} className="text-muted" aria-hidden="true" />
+            <span className="sr-only">Search Relics</span>
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Name, client or number"
+              className="w-48 bg-transparent text-sm outline-none placeholder:text-muted"
+            />
+          </label>
+        </div>
+      </div>
+
+      {visible.length === 0 ? (
+        <p className="py-16 text-center text-muted">
+          {q ? "No Relics match that search." : rows.length === 0 ? "No Relics yet. Start a Relic to open your first folder." : "Nothing here right now."}
+        </p>
+      ) : (
+        visible.map((g) => (
+          <section key={g.key} className="mt-6" aria-label={g.title}>
+            <div className="flex items-baseline justify-between gap-3 border-b border-border pb-1.5">
+              <h2 className="font-blueprint font-bold text-base">{g.title}</h2>
+              <p className="text-sm text-muted">
+                {g.rows.length} {g.rows.length === 1 ? "Relic" : "Relics"} · <span className="font-mono text-foreground">{money(g.rows.reduce((s, r) => s + (r.p.quoted_amount || 0), 0))}</span>
+              </p>
+            </div>
+
+            {/* Desktop: table */}
+            <table className="hidden w-full text-[15px] md:table">
+              <thead>
+                <tr className="text-left text-sm text-muted">
+                  <th className="py-2 pr-3 font-normal">Number</th>
+                  <th className="py-2 pr-3 font-normal">Relic</th>
+                  <th className="py-2 pr-3 font-normal">Client</th>
+                  <th className="py-2 pr-3 font-normal">Next</th>
+                  <th className="py-2 pr-3 font-normal">Due</th>
+                  <th className="py-2 text-right font-normal">Quoted</th>
+                </tr>
+              </thead>
+              <tbody>
+                {g.rows.map(({ p, next, wr }) => (
+                  <tr key={p.id} onClick={() => onOpen(p)} className="cursor-pointer border-t border-[var(--hairline)] hover:bg-[var(--raised)]">
+                    <td className="py-2.5 pr-3 font-mono whitespace-nowrap">{p.relic_number || "—"}</td>
+                    <td className="py-2.5 pr-3">
+                      <button onClick={(e) => { e.stopPropagation(); onOpen(p); }} className="text-left font-semibold hover:text-[var(--accent-lit)]">
+                        {p.project_name}
+                      </button>
+                      {wr && <span className="ml-2 text-sm text-muted">WR</span>}
+                    </td>
+                    <td className="py-2.5 pr-3 max-w-[220px] truncate">{p.company_name || p.client_name || "—"}</td>
+                    <td className="py-2.5 pr-3">{nextChip(next)}</td>
+                    <td className="py-2.5 pr-3">{dueCell(p)}</td>
+                    <td className="py-2.5 text-right font-mono whitespace-nowrap">{p.quoted_amount ? money(p.quoted_amount) : "—"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+
+            {/* Phones: cards */}
+            <ul className="mt-3 space-y-3 md:hidden">
+              {g.rows.map(({ p, next, wr }) => (
+                <li key={p.id}>
+                  <button onClick={() => onOpen(p)} className="block w-full border border-border bg-card p-4 text-left hover:border-[var(--accent-lit)]">
+                    <span className="flex items-start justify-between gap-2">
+                      <span className="font-mono text-sm text-[var(--accent-lit)]">{p.relic_number || "—"}</span>
+                      <StatusChip tone={STAGE[p.status].tone} fallback={STAGE[p.status].label}>{STAGE[p.status].label}</StatusChip>
+                    </span>
+                    <span className="mt-2 block font-semibold leading-snug">{p.project_name}</span>
+                    <span className="mt-0.5 block text-sm text-muted">{wr ? "WR · " : ""}{p.company_name || p.client_name || "No client yet"}</span>
+                    <span className="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm">
+                      {nextChip(next)}
+                      <span className="flex items-center gap-3">
+                        {p.due_date && <span>Due {dueCell(p)}</span>}
+                        {p.quoted_amount ? <span className="font-mono">{money(p.quoted_amount)}</span> : null}
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))
+      )}
+    </div>
+  );
+}

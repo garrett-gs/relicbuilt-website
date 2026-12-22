@@ -17,6 +17,7 @@ import {
   type RelicOpeners,
 } from "@/components/axiom/relic/RelicPanels";
 import { EstimateEditor } from "@/components/axiom/EstimateDrawer";
+import RelicsBoard from "@/components/axiom/relic/RelicsBoard";
 import { useAutosave } from "@/components/axiom/useAutosave";
 import { CustomWork, Material, LaborEntry, Customer, Company, ProposalHighlight, ProposalScope, ProposalCostSection, ProposalCostItem, BuildComment, ApprovalRequest, ProjectChecklist, Invoice, InventoryItem, TeamMember, EstimateLineItem, EstimateLaborItem, MasterProject, Estimate } from "@/types/axiom";
 import MasterProjectHeader from "@/components/axiom/MasterProjectHeader";
@@ -825,6 +826,18 @@ export default function ProjectsPage() {
         </div>
       )}
 
+      {entity === "relic" ? (
+        <RelicsBoard
+          projects={visibleProjects}
+          estimates={estimates}
+          invoices={invoiceStatuses}
+          poRows={poRows}
+          isSuperAdmin={isSuperAdmin}
+          isWallflowerBuild={isWallflowerBuild}
+          onOpen={(p) => setSelected(p)}
+          onStart={() => setShowCreate(true)}
+        />
+      ) : (<>
       {/* Header */}
       <div className="flex items-start justify-between gap-3 mb-4">
         <div>
@@ -868,6 +881,7 @@ export default function ProjectsPage() {
           {boardProjects.map((p) => renderRelicCard(p))}
         </div>
       )}
+      </>)}
 
       {/* Create modal */}
       {showCreate && (
