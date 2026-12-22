@@ -9,6 +9,7 @@ import { useEntity } from "@/components/axiom/EntityProvider";
 import { resolveEntityProfile, EntityProfile } from "@/lib/entity-profile";
 import { useAutosave } from "@/components/axiom/useAutosave";
 import { PurchaseOrder, POLineItem, Vendor, CatalogItem } from "@/types/axiom";
+import RelicPicker from "@/components/axiom/RelicPicker";
 import DateField from "@/components/ui/DateField";
 import Button from "@/components/ui/Button";
 import SaveButton from "@/components/ui/SaveButton";
@@ -264,9 +265,9 @@ function OrdersTab() {
 
   const grandTotal = filtered.reduce((s, p) => s + poTotal(p), 0);
 
-  async function createPO(vendorId: string, vendorName: string, lineItems: POLineItem[], notes: string, needByDate: string, deliveryMethod: string, deliveryDate: string, shipToAddress: string, sidemark: string, workOrderId?: string) {
+  async function createPO(vendorId: string, vendorName: string, lineItems: POLineItem[], notes: string, needByDate: string, deliveryMethod: string, deliveryDate: string, shipToAddress: string, sidemark: string, workOrderId?: string, explicitCustomWorkId?: string | null) {
     const total = lineItems.reduce((s, li) => s + li.quantity * li.unit_price, 0);
-    const customWorkId = workOrderId ? await projectFromWorkOrder(workOrderId) : null;
+    const customWorkId = explicitCustomWorkId ?? (workOrderId ? await projectFromWorkOrder(workOrderId) : null);
     const { data } = await axiom.from("purchase_orders").insert({
       entity,
       po_number: "PO-TEMP",
@@ -316,9 +317,9 @@ function OrdersTab() {
     load();
   }
 
-  async function updatePO(id: string, vendorId: string, vendorName: string, lineItems: POLineItem[], notes: string, needByDate: string, deliveryMethod: string, deliveryDate: string, shipToAddress: string, sidemark: string, workOrderId?: string) {
+  async function updatePO(id: string, vendorId: string, vendorName: string, lineItems: POLineItem[], notes: string, needByDate: string, deliveryMethod: string, deliveryDate: string, shipToAddress: string, sidemark: string, workOrderId?: string, explicitCustomWorkId?: string | null) {
     const total = lineItems.reduce((s, li) => s + li.quantity * li.unit_price, 0);
-    const customWorkId = workOrderId ? await projectFromWorkOrder(workOrderId) : null;
+    const customWorkId = explicitCustomWorkId ?? (workOrderId ? await projectFromWorkOrder(workOrderId) : null);
     await axiom.from("purchase_orders").update({
       vendor_id: vendorId || null,
       vendor_name: vendorName,
@@ -726,8 +727,8 @@ function OrdersTab() {
           po={editPO}
           vendors={vendors}
           workOrders={workOrders}
-          onSubmit={(vendorId, vendorName, lineItems, notes, needByDate, deliveryMethod, deliveryDate, shipToAddress, sidemark, workOrderId) =>
-            updatePO(editPO.id, vendorId, vendorName, lineItems, notes, needByDate, deliveryMethod, deliveryDate, shipToAddress, sidemark, workOrderId)
+          onSubmit={(vendorId, vendorName, lineItems, notes, needByDate, deliveryMethod, deliveryDate, shipToAddress, sidemark, workOrderId, customWorkId) =>
+            updatePO(editPO.id, vendorId, vendorName, lineItems, notes, needByDate, deliveryMethod, deliveryDate, shipToAddress, sidemark, workOrderId, customWorkId)
           }
           onClose={() => setEditPO(null)}
         />
@@ -805,10 +806,10 @@ function OrdersTab() {
 function CreatePOModal({ vendors, workOrders, onSubmit, onClose }: {
   vendors: Vendor[];
   workOrders: SimpleWorkOrder[];
-  onSubmit: (vendorId: string, vendorName: string, lineItems: POLineItem[], notes: string, needByDate: string, deliveryMethod: string, deliveryDate: string, shipToAddress: string, sidemark: string, workOrderId?: string) => void;
+  onSubmit: (vendorId: string, vendorName: string, lineItems: POLineItem[], notes: string, needByDate: string, deliveryMethod: string, deliveryDate: string, shipToAddress: string, sidemark: string, workOrderId?: string, customWorkId?: string | null) => void;
   onClose: () => void;
 }) {
-  const { nexusConnected } = useEntity();
+  const { entity, nexusConnected } = useEntity();
   const [vendorId, setVendorId] = useState("");
   const [vendorName, setVendorName] = useState("");
   const [catalog, setCatalog] = useState<CatalogItem[]>([]);
@@ -821,6 +822,12 @@ function CreatePOModal({ vendors, workOrders, onSubmit, onClose }: {
   const [deliveryDate, setDeliveryDate] = useState("");
   const [shipToAddress, setShipToAddress] = useState("");
   const [workOrderId, setWorkOrderId] = useState("");
+  // null means the user hasn't chosen yet (relic entity flow requires it);
+  // picking "Shop / non-project" in the picker sets customWorkId to the
+  // sentinel empty-string "" so we know the user explicitly chose none.
+  const [customWorkId, setCustomWorkId] = useState<string | null>(null);
+  const [customWorkPicked, setCustomWorkPicked] = useState(false);
+  const relicRequired = entity === "relic" && !workOrderId;
 
   // Load catalog + inventory items when vendor changes
   useEffect(() => {
@@ -916,6 +923,19 @@ function CreatePOModal({ vendors, workOrders, onSubmit, onClose }: {
                   {workOrders.map((w) => <option key={w.id} value={w.id}>{w.item_name}</option>)}
                 </select>
               </div>
+              )}
+
+              {/* Relic picker — ties the PO to the project it's for. Required
+                  for Relic entity (shop fallback explicit), optional for
+                  Wallflower where a Work Order auto-links. */}
+              {!workOrderId && (
+                <RelicPicker
+                  entity={entity}
+                  value={customWorkPicked ? customWorkId : null}
+                  onChange={(id) => { setCustomWorkId(id); setCustomWorkPicked(true); }}
+                  required={relicRequired}
+                  allowNone
+                />
               )}
 
               {/* Line items table */}
@@ -1021,7 +1041,7 @@ function CreatePOModal({ vendors, workOrders, onSubmit, onClose }: {
               </div>
 
               <div className="flex gap-3">
-                <Button onClick={() => onSubmit(vendorId, vendorName, lineItems, notes, needByDate, deliveryMethod, deliveryDate, shipToAddress, sidemark, workOrderId || undefined)} disabled={!vendorName || lineItems.length === 0}>Create P.O.</Button>
+                <Button onClick={() => onSubmit(vendorId, vendorName, lineItems, notes, needByDate, deliveryMethod, deliveryDate, shipToAddress, sidemark, workOrderId || undefined, customWorkPicked ? customWorkId : undefined)} disabled={!vendorName || lineItems.length === 0 || (relicRequired && !customWorkPicked)}>Create P.O.</Button>
                 <Button variant="outline" onClick={onClose}>Cancel</Button>
               </div>
             </div>
@@ -1089,10 +1109,10 @@ function EditPOModal({ po, vendors, workOrders, onSubmit, onClose }: {
   po: PurchaseOrder;
   vendors: Vendor[];
   workOrders: SimpleWorkOrder[];
-  onSubmit: (vendorId: string, vendorName: string, lineItems: POLineItem[], notes: string, needByDate: string, deliveryMethod: string, deliveryDate: string, shipToAddress: string, sidemark: string, workOrderId?: string) => void;
+  onSubmit: (vendorId: string, vendorName: string, lineItems: POLineItem[], notes: string, needByDate: string, deliveryMethod: string, deliveryDate: string, shipToAddress: string, sidemark: string, workOrderId?: string, customWorkId?: string | null) => void;
   onClose: () => void;
 }) {
-  const { nexusConnected } = useEntity();
+  const { entity, nexusConnected } = useEntity();
   const [vendorId, setVendorId] = useState(po.vendor_id || "");
   const [vendorName, setVendorName] = useState(po.vendor_name || "");
   const [catalog, setCatalog] = useState<CatalogItem[]>([]);
@@ -1105,6 +1125,7 @@ function EditPOModal({ po, vendors, workOrders, onSubmit, onClose }: {
   const [deliveryDate, setDeliveryDate] = useState(po.delivery_date || "");
   const [shipToAddress, setShipToAddress] = useState(po.ship_to_address || "");
   const [workOrderId, setWorkOrderId] = useState(po.work_order_id || "");
+  const [customWorkId, setCustomWorkId] = useState<string | null>(po.custom_work_id || null);
   const [dirty, setDirty] = useState(false);
   const [saved, setSaved] = useState(false);
   const [rev, setRev] = useState(0);
@@ -1130,11 +1151,11 @@ function EditPOModal({ po, vendors, workOrders, onSubmit, onClose }: {
     setDirty(true);
     setSaved(false);
     setRev((r) => r + 1);
-  }, [vendorId, vendorName, lineItems, notes, sidemark, needByDate, deliveryMethod, deliveryDate, shipToAddress, workOrderId]);
+  }, [vendorId, vendorName, lineItems, notes, sidemark, needByDate, deliveryMethod, deliveryDate, shipToAddress, workOrderId, customWorkId]);
 
   async function save() {
     if (!vendorName || lineItems.length === 0) return;
-    await onSubmit(vendorId, vendorName, lineItems, notes, needByDate, deliveryMethod, deliveryDate, shipToAddress, sidemark, workOrderId || undefined);
+    await onSubmit(vendorId, vendorName, lineItems, notes, needByDate, deliveryMethod, deliveryDate, shipToAddress, sidemark, workOrderId || undefined, customWorkId);
     setDirty(false);
     setSaved(true);
   }
@@ -1201,6 +1222,18 @@ function EditPOModal({ po, vendors, workOrders, onSubmit, onClose }: {
                   {workOrders.map((w) => <option key={w.id} value={w.id}>{w.item_name}</option>)}
                 </select>
               </div>
+              )}
+
+              {/* Relic picker — reassign this PO to a different Relic, or
+                  move it to the shop bucket. Overrides the work-order-derived
+                  custom_work_id when set. */}
+              {!workOrderId && (
+                <RelicPicker
+                  entity={entity}
+                  value={customWorkId}
+                  onChange={setCustomWorkId}
+                  allowNone
+                />
               )}
 
               <div>

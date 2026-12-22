@@ -23,6 +23,8 @@ import { generateInvoiceHtml } from "@/lib/invoice-html";
 import { resolveEntityProfile, venmoLinks, termsFor } from "@/lib/entity-profile";
 import { authedFetch } from "@/lib/authed-fetch";
 import RelicLink from "@/components/axiom/RelicLink";
+import RelicPicker from "@/components/axiom/RelicPicker";
+import { BusinessEntity } from "@/types/axiom";
 
 function money(n: number) {
   return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(n);
@@ -63,6 +65,7 @@ export default function InvoicesPage() {
     client_name: string; client_email: string; client_phone: string;
     description: string; reference_number: string;
     issued_date: string; due_date: string; tax_rate: number;
+    custom_work_id: string | null;
   }) {
     const { data } = await axiom.from("invoices").insert({
       entity,
@@ -74,6 +77,7 @@ export default function InvoicesPage() {
       tax_rate: form.tax_rate || 8.75,
       issued_date: form.issued_date || new Date().toISOString().split("T")[0],
       due_date: form.due_date, line_items: [],
+      custom_work_id: form.custom_work_id,
     }).select().single();
     if (data) {
       await logActivity({ action: "created", entity: "invoice", entity_id: data.id, label: `Created invoice ${data.invoice_number} for ${data.client_name}`, user_name: userEmail });
@@ -171,7 +175,7 @@ export default function InvoicesPage() {
       {/* Create modal */}
       {showCreate && (
         <SlideModal title="New Invoice" onClose={() => setShowCreate(false)}>
-          <CreateInvoiceForm onSubmit={createInvoice} onCancel={() => setShowCreate(false)} />
+          <CreateInvoiceForm entity={entity} onSubmit={createInvoice} onCancel={() => setShowCreate(false)} />
         </SlideModal>
       )}
 
@@ -296,11 +300,14 @@ function CustomerSearch({ onSelect }: { onSelect: (c: Customer) => void }) {
 
 // ── Create form ────────────────────────────────────────────────────────────────
 
-function CreateInvoiceForm({ onSubmit, onCancel }: {
-  onSubmit: (f: { client_name: string; client_email: string; client_phone: string; description: string; reference_number: string; issued_date: string; due_date: string; tax_rate: number }) => void;
+function CreateInvoiceForm({ entity, onSubmit, onCancel }: {
+  entity: BusinessEntity;
+  onSubmit: (f: { client_name: string; client_email: string; client_phone: string; description: string; reference_number: string; issued_date: string; due_date: string; tax_rate: number; custom_work_id: string | null }) => void;
   onCancel: () => void;
 }) {
   const [form, setForm] = useState({ client_name: "", client_email: "", client_phone: "", description: "", reference_number: "", tax_rate: "8.75", issued_date: new Date().toISOString().split("T")[0], due_date: "" });
+  const [customWorkId, setCustomWorkId] = useState<string | null>(null);
+  const [customWorkPicked, setCustomWorkPicked] = useState(false);
   const set = (k: string, v: string) => setForm((f) => ({ ...f, [k]: v }));
   const inp = "w-full bg-card border border-border px-4 py-3 text-foreground text-sm focus:outline-none focus:border-accent";
   const lbl = "text-xs uppercase tracking-wider text-muted block mb-1.5";
@@ -328,9 +335,17 @@ function CreateInvoiceForm({ onSubmit, onCancel }: {
         <div><label className={lbl}>Due Date</label><DateField value={form.due_date} onChange={(v) => set("due_date", v)} inputClassName={`${inp} hover:border-accent transition-colors text-left`} /></div>
         <div><label className={lbl}>Tax Rate %</label><input type="number" value={form.tax_rate} onChange={(e) => set("tax_rate", e.target.value)} className={inp} /></div>
       </div>
+      <RelicPicker
+        entity={entity}
+        value={customWorkPicked ? customWorkId : null}
+        onChange={(id) => { setCustomWorkId(id); setCustomWorkPicked(true); }}
+        allowNone
+        noneLabel="No Relic — standalone invoice"
+        label="Attach to Relic"
+      />
       <p className="text-xs text-muted">Line items are added after creating the invoice.</p>
       <div className="flex gap-3">
-        <Button onClick={() => onSubmit({ ...form, tax_rate: Number(form.tax_rate) })} disabled={!form.client_name}>Create Invoice</Button>
+        <Button onClick={() => onSubmit({ ...form, tax_rate: Number(form.tax_rate), custom_work_id: customWorkPicked ? customWorkId : null })} disabled={!form.client_name}>Create Invoice</Button>
         <Button variant="outline" onClick={onCancel}>Cancel</Button>
       </div>
     </div>
