@@ -1,9 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useAuth } from "./AuthProvider";
 import Button from "@/components/ui/Button";
-import { SITE_ENTITY } from "@/lib/axiom-site";
 
 export default function AxiomLogin() {
   const { signIn } = useAuth();
@@ -11,17 +10,6 @@ export default function AxiomLogin() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-
-  // On the RELIC-locked deployment the sign-in screen wears the Relic skin too
-  // — AxiomShell only mounts RelicSkin once auth lands, so without this the
-  // first screen you see is the stock Axiom theme and the brand shifts under
-  // you on sign-in. Legacy / Wallflower deploys leave SITE_ENTITY unset here.
-  useEffect(() => {
-    if (SITE_ENTITY !== "relic") return;
-    const el = document.documentElement;
-    el.setAttribute("data-relic-ui", "");
-    return () => el.removeAttribute("data-relic-ui");
-  }, []);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();

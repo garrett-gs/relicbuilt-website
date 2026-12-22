@@ -8,11 +8,15 @@ import { useAxiomRole } from "@/components/axiom/useAxiomRole";
 import RelicSkin from "@/components/axiom/relic/RelicSkin";
 import Sidebar from "@/components/axiom/Sidebar";
 import AxiomLogin from "@/components/axiom/AxiomLogin";
+import RelicLogin from "@/components/axiom/relic/RelicLogin";
 import Assistant from "@/components/axiom/Assistant";
 import ClockWidget from "@/components/axiom/ClockWidget";
 import AutoUpdateOverlay from "@/components/axiom/AutoUpdateOverlay";
 import BillingBanner from "@/components/axiom/BillingBanner";
 import { SITE_ENTITY } from "@/lib/axiom-site";
+
+// The RELIC site signs in under its own brand; every other site keeps Axiom.
+const Login = SITE_ENTITY === "relic" ? RelicLogin : AxiomLogin;
 
 // Staff accounts are a Time Clock only — no other Axiom surface.
 const STAFF_HOME = "/axiom/timeclock";
@@ -45,7 +49,7 @@ function AxiomShell({ children }: { children: React.ReactNode }) {
         </div>
       );
     }
-    return session ? <><RelicSkin />{children}</> : <AxiomLogin />;
+    return session ? <><RelicSkin />{children}</> : <Login />;
   }
 
   if (loading) {
@@ -57,7 +61,7 @@ function AxiomShell({ children }: { children: React.ReactNode }) {
   }
 
   if (!session) {
-    return <AxiomLogin />;
+    return <Login />;
   }
 
   // RELIC site: hold the spinner until the Relic-access check settles, so a
