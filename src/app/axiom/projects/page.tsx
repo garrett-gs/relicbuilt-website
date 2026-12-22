@@ -439,7 +439,6 @@ export default function ProjectsPage() {
       customer_id: form.customer_id || null,
       company_id: form.company_id || null,
       company_name: form.company_name || null,
-      timeline: form.timeline || null,
       start_date: form.start_date || null,
       due_date: form.due_date || null,
       // A Relic starts as a Lead — the estimate comes once the details are
@@ -1090,7 +1089,7 @@ function CreateProjectForm({ entity, onSubmit, onCancel }: {
   const [form, setForm] = useState({
     project_name: "", client_name: "", client_email: "", client_phone: "",
     project_description: "", budget_range: "", customer_id: "", company_id: "", company_name: "",
-    timeline: "", start_date: "", due_date: "",
+    start_date: "", due_date: "",
   });
   const set = (k: string, v: string) => setForm((f) => ({ ...f, [k]: v }));
 
@@ -1169,15 +1168,12 @@ function CreateProjectForm({ entity, onSubmit, onCancel }: {
       {/* Project specifics */}
       <div className="space-y-3">
         <p className={sectionLbl}>Project Specifics</p>
-        <div className="grid grid-cols-2 gap-4">
-          <div>
-            <label className="text-xs uppercase tracking-wider text-muted block mb-1.5">Budget Range</label>
-            <select value={form.budget_range} onChange={(e) => set("budget_range", e.target.value)} className="w-full bg-card border border-border px-4 py-3 text-foreground focus:outline-none focus:border-accent">
-              <option value="">Select…</option>
-              {BUDGET_RANGES.map((b) => <option key={b} value={b}>{b}</option>)}
-            </select>
-          </div>
-          <Field label="Timeline" value={form.timeline} onChange={(v) => set("timeline", v)} />
+        <div>
+          <label className="text-xs uppercase tracking-wider text-muted block mb-1.5">Budget Range</label>
+          <select value={form.budget_range} onChange={(e) => set("budget_range", e.target.value)} className="w-full bg-card border border-border px-4 py-3 text-foreground focus:outline-none focus:border-accent">
+            <option value="">Select…</option>
+            {BUDGET_RANGES.map((b) => <option key={b} value={b}>{b}</option>)}
+          </select>
         </div>
         <div className="grid grid-cols-2 gap-4">
           <div>
