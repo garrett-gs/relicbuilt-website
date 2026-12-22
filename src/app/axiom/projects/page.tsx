@@ -28,6 +28,7 @@ import { generateProposalHtml } from "@/lib/proposal-html";
 import { resolveEntityProfile, proposalBiz } from "@/lib/entity-profile";
 import { generateProjectRecapHtml } from "@/lib/project-recap-html";
 import RecordNotesPanel from "@/components/axiom/RecordNotesPanel";
+import RelicTimeline from "@/components/axiom/RelicTimeline";
 import EstimateDrawer from "@/components/axiom/EstimateDrawer";
 import { notifyPortal } from "@/lib/notify-portal";
 import { Settings } from "@/types/axiom";
@@ -1120,6 +1121,7 @@ function ProjectDetail({ project, onUpdate, onDelete, onTogglePortal, onGenerate
   onMakeActive: () => void;
   userEmail: string;
 }) {
+  const router = useRouter();
   const [projectName, setProjectName] = useState(project.project_name || "");
   const [customerId, setCustomerId] = useState(project.customer_id || "");
   // Seed with client_name so the badge shows immediately; async lookup will refine it
@@ -1892,6 +1894,25 @@ function ProjectDetail({ project, onUpdate, onDelete, onTogglePortal, onGenerate
 
   return (
     <div className="space-y-8">
+      {/* Lifecycle spine: Estimate → Deposit → Build → Final → Complete. One
+          read of every artifact tied to this Relic — click any chip to open it. */}
+      {isRelic && (
+        <RelicTimeline
+          relic={project}
+          onOpenEstimate={(id) => router.push(`/axiom/estimator?id=${id}`)}
+          onOpenInvoice={(id) => router.push(`/axiom/invoices?id=${id}`)}
+          onOpenPurchaseOrder={(id) => router.push(`/axiom/purchase-orders?id=${id}`)}
+          onOpenTimeEntry={() => router.push(`/axiom/crew?tab=time&project=${project.id}`)}
+          onOpenExpense={() => router.push(`/axiom/expenses?project=${project.id}`)}
+          onOpenPart={() => {
+            if (typeof window !== "undefined") {
+              const el = document.getElementById("project-parts");
+              if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+            }
+          }}
+        />
+      )}
+
       {/* Payment status. RELIC: from the Axiom invoice (updates itself when
           paid). Wallflower: shown once paid in Nexus. */}
       {showPay && (
@@ -2492,7 +2513,7 @@ function ProjectDetail({ project, onUpdate, onDelete, onTogglePortal, onGenerate
 
       <ChecklistPanel projectId={project.id} initial={project.checklist || { sections: [] }} />
 
-      <div className="bg-card border border-border p-4">
+      <div id="project-parts" className="bg-card border border-border p-4 scroll-mt-16">
         <ProjectPartsSection customWorkId={project.id} userEmail={userEmail} />
       </div>
 
