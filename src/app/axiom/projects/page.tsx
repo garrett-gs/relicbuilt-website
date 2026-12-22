@@ -429,6 +429,9 @@ export default function ProjectsPage() {
       customer_id: form.customer_id || null,
       company_id: form.company_id || null,
       company_name: form.company_name || null,
+      timeline: form.timeline || null,
+      start_date: form.start_date || null,
+      due_date: form.due_date || null,
       // A Relic starts as a Lead — the estimate comes once the details are
       // figured out. Accepting that estimate later moves it to Active.
       status: "new",
@@ -845,7 +848,7 @@ export default function ProjectsPage() {
       {/* Create modal */}
       {showCreate && (
         <Modal title="Start a Relic" onClose={() => setShowCreate(false)}>
-          <CreateProjectForm onSubmit={createProject} onCancel={() => setShowCreate(false)} />
+          <CreateProjectForm entity={entity} onSubmit={createProject} onCancel={() => setShowCreate(false)} />
         </Modal>
       )}
 
@@ -1041,12 +1044,32 @@ function ContactSelect({ companyId, selectedId, value, onChange, onSelect }: {
 
 // ── Create form ──────────────────────────────────────────────
 
-function CreateProjectForm({ onSubmit, onCancel }: { onSubmit: (form: Record<string, string>) => void; onCancel: () => void }) {
+function CreateProjectForm({ entity, onSubmit, onCancel }: {
+  entity: "wallflower_relic" | "relic";
+  onSubmit: (form: Record<string, string>) => void;
+  onCancel: () => void;
+}) {
   const [form, setForm] = useState({
     project_name: "", client_name: "", client_email: "", client_phone: "",
     project_description: "", budget_range: "", customer_id: "", company_id: "", company_name: "",
+    timeline: "", start_date: "", due_date: "",
   });
   const set = (k: string, v: string) => setForm((f) => ({ ...f, [k]: v }));
+
+  // Preview the Relic # this will be assigned. Local-date pattern only —
+  // the real suffix is minted on submit, never here, so a form the user
+  // abandons never burns a number.
+  const previewDate = (() => {
+    const parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "America/Chicago", year: "numeric", month: "2-digit", day: "2-digit",
+    }).formatToParts(new Date());
+    const y = parts.find((p) => p.type === "year")?.value || "";
+    const m = parts.find((p) => p.type === "month")?.value || "";
+    const d = parts.find((p) => p.type === "day")?.value || "";
+    return `${y}${m}${d}`;
+  })();
+  const stampPrefix = entity === "wallflower_relic" ? "WR" : "REL";
+  const relicStamp = `${stampPrefix}-${previewDate}-?`;
 
   function handleCustomerSelect(r: ClientSearchResult | null) {
     if (!r) {
@@ -1058,38 +1081,80 @@ function CreateProjectForm({ onSubmit, onCancel }: { onSubmit: (form: Record<str
     }
   }
 
+  const sectionLbl = "text-[10px] font-heading uppercase tracking-[0.18em] text-accent border-l-2 border-accent pl-2";
+
   return (
-    <div className="space-y-4">
-      <Field label="Project Name" value={form.project_name} onChange={(v) => set("project_name", v)} required />
-
-      <CustomerSearch onSelect={handleCustomerSelect} />
-
-      <ContactSelect
-        companyId={form.company_id}
-        selectedId={form.customer_id}
-        value={form.client_name}
-        onChange={(v) => set("client_name", v)}
-        onSelect={(c) => setForm((f) => ({ ...f, customer_id: c.id, client_name: c.name, client_email: c.email || "", client_phone: formatPhone(c.phone || "") }))}
-      />
-
-      <div className="grid grid-cols-2 gap-4">
-        <Field label="Client Email" value={form.client_email} onChange={(v) => set("client_email", v)} type="email" />
-        <Field label="Client Phone" value={form.client_phone} onChange={(v) => set("client_phone", formatPhone(v))} />
+    <div className="space-y-6">
+      {/* Relic # preview — the actual suffix is minted on submit. */}
+      <div className="bg-card border border-border border-l-4 border-l-accent px-4 py-3 flex items-center justify-between">
+        <div>
+          <p className="text-[10px] uppercase tracking-[0.18em] text-muted">Relic #</p>
+          <p className="font-mono text-base mt-0.5">{relicStamp}</p>
+        </div>
+        <p className="text-[10px] text-muted text-right max-w-[180px] leading-snug">
+          Assigned on create.<br />Suffix is the day's ordinal (1–9).
+        </p>
       </div>
 
-      <div>
-        <label className="text-xs uppercase tracking-wider text-muted block mb-1.5">Budget Range</label>
-        <select value={form.budget_range} onChange={(e) => set("budget_range", e.target.value)} className="w-full bg-card border border-border px-4 py-3 text-foreground focus:outline-none focus:border-accent">
-          <option value="">Select...</option>
-          {BUDGET_RANGES.map((b) => <option key={b} value={b}>{b}</option>)}
-        </select>
+      {/* Description of work */}
+      <div className="space-y-3">
+        <p className={sectionLbl}>Description of Work</p>
+        <Field label="Project Name" value={form.project_name} onChange={(v) => set("project_name", v)} required />
+        <div>
+          <label className="text-xs uppercase tracking-wider text-muted block mb-1.5">What is this build?</label>
+          <textarea
+            value={form.project_description}
+            onChange={(e) => set("project_description", e.target.value)}
+            placeholder="e.g. 30' custom bank seat with back wall, oak slab top, wrought-iron trim."
+            className="w-full bg-card border border-border px-4 py-3 text-foreground focus:outline-none focus:border-accent min-h-[90px] resize-y"
+          />
+        </div>
       </div>
-      <div>
-        <label className="text-xs uppercase tracking-wider text-muted block mb-1.5">Description</label>
-        <textarea value={form.project_description} onChange={(e) => set("project_description", e.target.value)} className="w-full bg-card border border-border px-4 py-3 text-foreground focus:outline-none focus:border-accent min-h-[100px] resize-y" />
+
+      {/* Client details */}
+      <div className="space-y-3">
+        <p className={sectionLbl}>Client</p>
+        <CustomerSearch onSelect={handleCustomerSelect} />
+        <ContactSelect
+          companyId={form.company_id}
+          selectedId={form.customer_id}
+          value={form.client_name}
+          onChange={(v) => set("client_name", v)}
+          onSelect={(c) => setForm((f) => ({ ...f, customer_id: c.id, client_name: c.name, client_email: c.email || "", client_phone: formatPhone(c.phone || "") }))}
+        />
+        <div className="grid grid-cols-2 gap-4">
+          <Field label="Email" value={form.client_email} onChange={(v) => set("client_email", v)} type="email" />
+          <Field label="Phone" value={form.client_phone} onChange={(v) => set("client_phone", formatPhone(v))} />
+        </div>
       </div>
-      <div className="flex gap-3">
-        <Button onClick={() => onSubmit(form)} disabled={!form.project_name}>Start Relic</Button>
+
+      {/* Project specifics */}
+      <div className="space-y-3">
+        <p className={sectionLbl}>Project Specifics</p>
+        <div className="grid grid-cols-2 gap-4">
+          <div>
+            <label className="text-xs uppercase tracking-wider text-muted block mb-1.5">Budget Range</label>
+            <select value={form.budget_range} onChange={(e) => set("budget_range", e.target.value)} className="w-full bg-card border border-border px-4 py-3 text-foreground focus:outline-none focus:border-accent">
+              <option value="">Select…</option>
+              {BUDGET_RANGES.map((b) => <option key={b} value={b}>{b}</option>)}
+            </select>
+          </div>
+          <Field label="Timeline" value={form.timeline} onChange={(v) => set("timeline", v)} />
+        </div>
+        <div className="grid grid-cols-2 gap-4">
+          <div>
+            <label className="text-xs uppercase tracking-wider text-muted block mb-1.5">Start Date</label>
+            <DateField value={form.start_date} onChange={(v) => set("start_date", v)} inputClassName="w-full bg-card border border-border px-4 py-3 text-foreground text-left hover:border-accent transition-colors focus:outline-none focus:border-accent" />
+          </div>
+          <div>
+            <label className="text-xs uppercase tracking-wider text-muted block mb-1.5">Due Date</label>
+            <DateField value={form.due_date} onChange={(v) => set("due_date", v)} inputClassName="w-full bg-card border border-border px-4 py-3 text-foreground text-left hover:border-accent transition-colors focus:outline-none focus:border-accent" />
+          </div>
+        </div>
+      </div>
+
+      <div className="flex gap-3 pt-2 border-t border-border">
+        <Button onClick={() => onSubmit(form)} disabled={!form.project_name}>Create Relic</Button>
         <Button variant="outline" onClick={onCancel}>Cancel</Button>
       </div>
     </div>
