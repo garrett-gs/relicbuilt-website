@@ -219,16 +219,18 @@ export default function RelicsBoard({
               </p>
             </div>
 
-            {/* Desktop: table */}
-            <table className="hidden w-full text-[15px] md:table">
+            {/* Desktop: table. table-fixed + explicit column widths so every
+                section's columns land at the same x — otherwise each table
+                auto-sizes to its own content and columns drift across sections. */}
+            <table className="hidden w-full table-fixed text-[15px] md:table">
               <thead>
                 <tr className="text-left text-sm text-muted">
-                  <th className="py-2 pr-3 font-normal">Number</th>
+                  <th className="w-[150px] py-2 pr-3 font-normal">Number</th>
                   <th className="py-2 pr-3 font-normal">Relic</th>
-                  <th className="py-2 pr-3 font-normal">Client</th>
-                  <th className="py-2 pr-3 font-normal">Next</th>
-                  <th className="py-2 pr-3 font-normal">Due</th>
-                  <th className="py-2 text-right font-normal">Quoted</th>
+                  <th className="w-[200px] py-2 pr-3 font-normal">Client</th>
+                  <th className="w-[180px] py-2 pr-3 font-normal">Next</th>
+                  <th className="w-[120px] py-2 pr-3 font-normal">Due</th>
+                  <th className="w-[120px] py-2 text-right font-normal">Quoted</th>
                 </tr>
               </thead>
               <tbody>
@@ -236,12 +238,12 @@ export default function RelicsBoard({
                   <tr key={p.id} onClick={() => onOpen(p)} className="cursor-pointer border-t border-[var(--hairline)] hover:bg-[var(--raised)]">
                     <td className="py-2.5 pr-3 font-mono whitespace-nowrap">{p.relic_number || "—"}</td>
                     <td className="py-2.5 pr-3">
-                      <button onClick={(e) => { e.stopPropagation(); onOpen(p); }} className="text-left font-semibold hover:text-[var(--accent-lit)]">
+                      <button onClick={(e) => { e.stopPropagation(); onOpen(p); }} className="block w-full truncate text-left font-semibold hover:text-[var(--accent-lit)]">
                         {p.project_name}
+                        {wr && <span className="ml-2 text-sm text-muted">WR</span>}
                       </button>
-                      {wr && <span className="ml-2 text-sm text-muted">WR</span>}
                     </td>
-                    <td className="py-2.5 pr-3 max-w-[220px] truncate">{p.company_name || p.client_name || "—"}</td>
+                    <td className="truncate py-2.5 pr-3">{p.company_name || p.client_name || "—"}</td>
                     <td className="py-2.5 pr-3">{nextChip(next)}</td>
                     <td className="py-2.5 pr-3">{dueCell(p)}</td>
                     <td className="py-2.5 text-right font-mono whitespace-nowrap">{p.quoted_amount ? money(p.quoted_amount) : "—"}</td>
