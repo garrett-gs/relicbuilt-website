@@ -240,16 +240,19 @@ export default function RelicsBoard({
 
             {/* Desktop: table. table-fixed + explicit column widths so every
                 section's columns land at the same x — otherwise each table
-                auto-sizes to its own content and columns drift across sections. */}
-            <table className="hidden w-full table-fixed text-[15px] md:table">
+                auto-sizes to its own content and columns drift across sections.
+                Wrapped in overflow-x-auto so a narrow viewport scrolls the
+                table instead of pushing the whole page past the viewport. */}
+            <div className="hidden overflow-x-auto md:block">
+            <table className="w-full table-fixed text-[15px]">
               <thead>
                 <tr className="text-left text-sm text-muted">
-                  <th className="w-[230px] py-2 pr-6 font-normal">Number</th>
-                  <th className="py-2 pr-3 font-normal">Relic</th>
-                  <th className="w-[200px] py-2 pr-3 font-normal">Client</th>
-                  <th className="w-[180px] py-2 pr-3 font-normal">Next</th>
-                  <th className="w-[120px] py-2 pr-3 font-normal">Due</th>
-                  <th className="w-[120px] py-2 text-right font-normal">Quoted</th>
+                  <th className="w-[200px] py-2 pr-6 font-normal">Number</th>
+                  <th className="min-w-[180px] py-2 pr-3 font-normal">Relic</th>
+                  <th className="w-[180px] py-2 pr-3 font-normal">Client</th>
+                  <th className="w-[160px] py-2 pr-3 font-normal">Next</th>
+                  <th className="w-[110px] py-2 pr-3 font-normal">Due</th>
+                  <th className="w-[110px] py-2 text-right font-normal">Quoted</th>
                 </tr>
               </thead>
               <tbody>
@@ -270,6 +273,7 @@ export default function RelicsBoard({
                 ))}
               </tbody>
             </table>
+            </div>
 
             {/* Phones: cards */}
             <ul className="mt-3 space-y-3 md:hidden">
