@@ -149,7 +149,7 @@ export default function RelicsBoard({
             <p className="text-sm text-muted">{today}</p>
             <h1 className="font-blueprint font-bold text-[32px] leading-tight">Relics</h1>
           </div>
-          <dl className="flex flex-wrap gap-x-8 gap-y-2">
+          <dl className="flex flex-wrap gap-x-14 gap-y-2">
             <div><dt className="text-sm text-muted">Open</dt><dd className="font-blueprint font-bold text-2xl">{openCount}</dd></div>
             <div><dt className="text-sm text-muted">Approved work</dt><dd className="font-blueprint font-bold text-2xl">{money(approvedWork)}</dd></div>
             <div>
