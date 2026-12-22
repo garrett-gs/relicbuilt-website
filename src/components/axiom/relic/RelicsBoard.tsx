@@ -17,7 +17,10 @@ type InvoiceLite = {
 const money = (n: number) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n || 0);
 
-type Tab = "open" | "in_build" | "quoting" | "leads" | "complete";
+// Pipeline stages in lifecycle order. null = no filter, show every stage in
+// sequence. The headings in the table also act as these filters; clicking the
+// active stage again clears the filter.
+type Stage = "leads" | "quoting" | "build" | "complete";
 type Business = "all" | "relic" | "wr";
 
 const STAGE: Record<CustomWork["status"], { label: string; tone: StatusTone }> = {
@@ -44,7 +47,7 @@ export default function RelicsBoard({
   onOpen: (p: CustomWork) => void;
   onStart: () => void;
 }) {
-  const [tab, setTab] = useState<Tab>("open");
+  const [stage, setStage] = useState<Stage | null>(null);
   const [business, setBusiness] = useState<Business>("all");
   const [query, setQuery] = useState("");
 
@@ -92,27 +95,34 @@ export default function RelicsBoard({
     return [p.project_name, p.client_name, p.company_name, p.relic_number].some((v) => (v || "").toLowerCase().includes(q));
   });
 
-  const isOpen = (r: Row) => r.p.status !== "complete" || r.next.collect;
+  // "Open" = not complete, per the user's definition. Lifecycle sequence is
+  // Leads → Quoting → Build → Complete. "Build" merges accepted (queued) and
+  // in_progress (on the bench) into one pipeline bucket, because operationally
+  // the whole queue from "client signed" through "in progress" is one group.
+  const isOpen = (r: Row) => r.p.status !== "complete";
+  const isLead = (r: Row) => r.p.status === "new" || r.p.status === "in_review";
+  const isQuoting = (r: Row) => r.p.status === "quoted";
+  const isBuild = (r: Row) => r.p.status === "accepted" || r.p.status === "in_progress";
+  const isComplete = (r: Row) => r.p.status === "complete";
+
   const byDue = (a: Row, b: Row) => {
     const ad = a.p.due_date || ""; const bd = b.p.due_date || "";
     if (!ad && !bd) return (b.p.updated_at || "").localeCompare(a.p.updated_at || "");
     if (!ad) return 1; if (!bd) return -1;
     return ad.localeCompare(bd);
   };
-  const groupsAll: { key: string; title: string; rows: Row[] }[] = [
-    { key: "in_build", title: "In build", rows: filtered.filter((r) => r.p.status === "in_progress") },
-    { key: "approved", title: "Approved, not started", rows: filtered.filter((r) => r.p.status === "accepted") },
-    { key: "quoting", title: "Quoting", rows: filtered.filter((r) => r.p.status === "quoted") },
-    { key: "leads", title: "Leads", rows: filtered.filter((r) => r.p.status === "new" || r.p.status === "in_review") },
-    { key: "collect", title: "Finished, money to collect", rows: filtered.filter((r) => r.p.status === "complete" && r.next.collect) },
-  ].map((g) => ({ ...g, rows: g.rows.sort(byDue) }));
-  const groups =
-    tab === "open" ? groupsAll :
-    tab === "in_build" ? groupsAll.filter((g) => g.key === "in_build") :
-    tab === "quoting" ? groupsAll.filter((g) => g.key === "quoting") :
-    tab === "leads" ? groupsAll.filter((g) => g.key === "leads") :
-    [{ key: "complete", title: "Complete", rows: filtered.filter((r) => r.p.status === "complete").sort(byDue) }];
-  const visible = groups.filter((g) => g.rows.length > 0);
+  const groupsAll: { key: Stage; title: string; rows: Row[] }[] = ([
+    { key: "leads", title: "Leads", rows: filtered.filter(isLead) },
+    { key: "quoting", title: "Quoting", rows: filtered.filter(isQuoting) },
+    { key: "build", title: "Build", rows: filtered.filter(isBuild) },
+    { key: "complete", title: "Complete", rows: filtered.filter(isComplete) },
+  ] as const).map((g) => ({ ...g, rows: [...g.rows].sort(byDue) }));
+  // No stage selected = every stage shows in sequence; a selected stage filters
+  // to just that one. Complete is gated to superadmins (preserves prior rule).
+  const groups = stage ? groupsAll.filter((g) => g.key === stage) : groupsAll;
+  const visible = groups
+    .filter((g) => g.key !== "complete" || isSuperAdmin)
+    .filter((g) => g.rows.length > 0);
 
   // Header strip numbers: over all of this business's Relics, ignoring search
   const scope = rows.filter(({ wr }) => business === "all" || (business === "wr") === wr);
@@ -120,12 +130,13 @@ export default function RelicsBoard({
   const approvedWork = scope.filter((r) => r.p.status === "accepted" || r.p.status === "in_progress").reduce((s, r) => s + (r.p.quoted_amount || 0), 0);
   const needYou = scope.filter((r) => isOpen(r) && r.next.needsYou).length;
 
-  const tabs: { key: Tab; label: string; count: number }[] = [
-    { key: "open", label: "Open", count: scope.filter(isOpen).length },
-    { key: "in_build", label: "In build", count: scope.filter((r) => r.p.status === "in_progress").length },
-    { key: "quoting", label: "Quoting", count: scope.filter((r) => r.p.status === "quoted").length },
-    { key: "leads", label: "Leads", count: scope.filter((r) => r.p.status === "new" || r.p.status === "in_review").length },
-    ...(isSuperAdmin ? [{ key: "complete" as Tab, label: "Complete", count: scope.filter((r) => r.p.status === "complete").length }] : []),
+  // The four stage chips. Headings below them also act as these filters; the
+  // chip row stays visible when one is picked so you can switch without clearing.
+  const stageChips: { key: Stage; label: string; count: number }[] = [
+    { key: "leads", label: "Leads", count: scope.filter(isLead).length },
+    { key: "quoting", label: "Quoting", count: scope.filter(isQuoting).length },
+    { key: "build", label: "Build", count: scope.filter(isBuild).length },
+    ...(isSuperAdmin ? [{ key: "complete" as Stage, label: "Complete", count: scope.filter(isComplete).length }] : []),
   ];
 
   const today = new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" });
@@ -161,18 +172,19 @@ export default function RelicsBoard({
         </div>
       </header>
 
-      {/* Tabs, business filter, search */}
+      {/* Stage chips, business filter, search. A stage chip toggles its filter —
+          click again to clear and get every stage back in sequence below. */}
       <div className="flex flex-wrap items-end gap-x-6 gap-y-3 border-b border-border">
-        <div role="tablist" aria-label="Relic stages" className="flex overflow-x-auto">
-          {tabs.map((t) => (
+        <div role="tablist" aria-label="Pipeline stages" className="flex overflow-x-auto">
+          {stageChips.map((t) => (
             <button
               key={t.key}
               role="tab"
-              aria-selected={tab === t.key}
-              onClick={() => setTab(t.key)}
+              aria-selected={stage === t.key}
+              onClick={() => setStage((prev) => (prev === t.key ? null : t.key))}
               className={cn(
                 "shrink-0 border-b-4 px-7 pb-2 pt-3 font-blueprint text-[13px] transition-colors",
-                tab === t.key ? "border-accent font-bold text-foreground" : "border-transparent text-muted hover:text-foreground"
+                stage === t.key ? "border-accent font-bold text-foreground" : "border-transparent text-muted hover:text-foreground"
               )}
             >
               {t.label} <span className="ml-1.5 font-sans font-normal text-muted">{t.count}</span>
@@ -213,7 +225,14 @@ export default function RelicsBoard({
         visible.map((g) => (
           <section key={g.key} className="mt-6" aria-label={g.title}>
             <div className="flex items-baseline justify-between gap-3 border-b border-accent pb-1.5">
-              <h2 className="font-blueprint font-bold text-base text-accent">{g.title}</h2>
+              <button
+                onClick={() => setStage((prev) => (prev === g.key ? null : g.key))}
+                aria-pressed={stage === g.key}
+                title={stage === g.key ? "Show every stage" : `Show only ${g.title}`}
+                className="font-blueprint font-bold text-base text-accent hover:text-[var(--accent-lit)] transition-colors"
+              >
+                {g.title}
+              </button>
               <p className="text-sm text-muted">
                 {g.rows.length} {g.rows.length === 1 ? "Relic" : "Relics"} · <span className="font-mono text-foreground">{money(g.rows.reduce((s, r) => s + (r.p.quoted_amount || 0), 0))}</span>
               </p>
