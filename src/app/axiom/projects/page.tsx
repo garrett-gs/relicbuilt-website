@@ -409,10 +409,12 @@ export default function ProjectsPage() {
   }, [projects]);
 
   async function createProject(form: Record<string, string>) {
-    // Mint the next REL-#### number (best-effort — a Relic without one still works).
+    // Mint the next Relic number for today's date — REL-YYYYMMDD-N for Relic
+    // entity, WR-YYYYMMDD-N for Wallflower. Best-effort: a Relic without one
+    // still works, it just lacks a stamp-ready id until one is minted.
     let relic_number: string | undefined;
     try {
-      const res = await authedFetch("/api/next-relic-number");
+      const res = await authedFetch(`/api/next-relic-number?entity=${encodeURIComponent(entity)}`);
       if (res.ok) { const j = await res.json(); relic_number = j?.relic_number || undefined; }
     } catch { /* number is best-effort */ }
     const { data, error } = await axiom.from("custom_work").insert({
