@@ -64,7 +64,10 @@ const navSections = [
     label: "Relics",
     items: [
       { href: "/axiom/projects", icon: Hammer, label: "Relics" },
-      { href: "/axiom/estimator", icon: Calculator, label: "Estimator" },
+      // Estimator lives inside a Relic now (open one → Estimate tab). The
+      // standalone nav entry only shows on the Wallflower side, where estimating
+      // still starts from a work order rather than a Relic hub.
+      { href: "/axiom/estimator", icon: Calculator, label: "Estimator", hideOnRelic: true },
       { href: "/axiom/project-library", icon: Library, label: "Project Library" },
       { href: "/axiom/timeclock", icon: Clock, label: "Time Clock" },
       { href: "/axiom/calendar", icon: CalendarDays, label: "Build Calendar" },
@@ -233,6 +236,10 @@ export default function Sidebar() {
             // in the single Relic-home workspace, so it is NO LONGER hidden on
             // the Relic entity — only when this workspace has no Nexus at all.
             .filter((item) => !("wallflowerOnly" in item && item.wallflowerOnly && !nexusConnected))
+            // Estimator-shaped entries are hidden on the Relic side — open a
+            // Relic to estimate; the Estimator route itself still resolves for
+            // the drawer and any bookmarked links.
+            .filter((item) => !("hideOnRelic" in item && item.hideOnRelic && isRelic))
             // Staff accounts only ever see the Time Clock.
             .filter((item) => !isStaff || item.href === "/axiom/timeclock");
           if (items.length === 0) return null;
