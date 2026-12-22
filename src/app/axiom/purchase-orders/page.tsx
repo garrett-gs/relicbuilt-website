@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { generatePOHtml } from "@/lib/po-html";
 import { authedFetch } from "@/lib/authed-fetch";
+import RelicLink from "@/components/axiom/RelicLink";
 
 function money(n: number) {
   return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(n);
@@ -507,10 +508,7 @@ function OrdersTab() {
                       const wo = workOrders.find((w) => w.id === po.work_order_id);
                       return wo ? <span className="text-accent text-xs">Work Order: {wo.item_name}</span> : null;
                     })()}
-                    {po.custom_work_id && (() => {
-                      const proj = projects.find((p) => p.id === po.custom_work_id);
-                      return proj ? <span className="text-muted text-xs">Project: {proj.project_name}</span> : null;
-                    })()}
+                    {po.custom_work_id && <RelicLink customWorkId={po.custom_work_id} variant="inline" />}
                   </div>
                   {po.approved_by && <p className="text-xs text-muted mt-1">Approved by {po.approved_by} on {formatDate(po.approved_at)}</p>}
                 </div>

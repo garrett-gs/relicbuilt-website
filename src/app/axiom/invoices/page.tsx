@@ -22,6 +22,7 @@ interface Customer { id: string; name: string; email?: string; phone?: string; }
 import { generateInvoiceHtml } from "@/lib/invoice-html";
 import { resolveEntityProfile, venmoLinks, termsFor } from "@/lib/entity-profile";
 import { authedFetch } from "@/lib/authed-fetch";
+import RelicLink from "@/components/axiom/RelicLink";
 
 function money(n: number) {
   return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(n);
@@ -142,7 +143,16 @@ export default function InvoicesPage() {
               return (
                 <tr key={inv.id} onClick={() => setSelected(inv)} className="border-b border-border/50 cursor-pointer hover:bg-background/50">
                   <td className="px-4 py-3 font-mono">{inv.invoice_number}</td>
-                  <td className="px-4 py-3">{inv.client_name}</td>
+                  <td className="px-4 py-3">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span>{inv.client_name}</span>
+                      {inv.custom_work_id && (
+                        <span onClick={(e) => e.stopPropagation()}>
+                          <RelicLink customWorkId={inv.custom_work_id} variant="inline" />
+                        </span>
+                      )}
+                    </div>
+                  </td>
                   <td className="px-4 py-3 text-muted">{inv.issued_date || "—"}</td>
                   <td className="px-4 py-3 text-muted">{inv.due_date || "—"}</td>
                   <td className="px-4 py-3 text-right font-mono">{money(total)}</td>
