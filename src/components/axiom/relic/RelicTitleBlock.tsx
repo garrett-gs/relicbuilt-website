@@ -39,10 +39,10 @@ export default function RelicTitleBlock({
   client?: string | null;
   clientNote?: string | null;
 }) {
-  const strip = "bg-[var(--raised)] text-muted text-[13px] font-medium px-5 py-[3px]";
+  const strip = "bg-[var(--raised)] text-muted text-[13px] font-medium px-6 py-1.5";
   return (
     <header className="border-b-2 border-accent bg-background">
-      <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2 bg-accent px-5 py-2 text-[var(--on-accent)]">
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 bg-accent px-6 py-3.5 text-[var(--on-accent)]">
         <div className="flex flex-wrap items-center gap-x-3.5 gap-y-2">
           <span className="font-blueprint font-bold text-sm">Relic no.</span>
           <RelicNumber value={number} />
@@ -52,16 +52,16 @@ export default function RelicTitleBlock({
       <div className="flex flex-wrap">
         <div className="min-w-0 flex-[3_1_420px]">
           <div className={strip}>Work</div>
-          <div className="px-5 pt-3 pb-4">
+          <div className="px-6 pt-5 pb-6">
             <h1 className="font-blueprint font-bold text-[26px] md:text-[32px] leading-[1.1] break-words">{name}</h1>
-            {description && <p className="mt-1.5 text-[17px] line-clamp-2">{description}</p>}
+            {description && <p className="mt-3 max-w-[75ch] text-[17px] leading-relaxed line-clamp-2">{description}</p>}
           </div>
         </div>
         <div className="flex-[1_1_280px] border-l border-border">
           <div className={strip}>Client</div>
-          <div className="px-5 pt-3 pb-4">
+          <div className="px-6 pt-5 pb-6">
             <p className="font-blueprint font-bold text-[17px] leading-snug">{client || "No client yet"}</p>
-            {clientNote && <p className="mt-1 text-muted">{clientNote}</p>}
+            {clientNote && <p className="mt-2 text-muted">{clientNote}</p>}
           </div>
         </div>
       </div>

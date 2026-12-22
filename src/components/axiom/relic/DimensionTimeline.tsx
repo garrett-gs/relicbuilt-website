@@ -53,7 +53,7 @@ export default function DimensionTimeline({
 
   return (
     <section aria-label="Timeline" className="overflow-x-auto">
-      <ol className="flex min-w-[760px] px-2.5 pt-0.5">
+      <ol className="flex min-w-[760px] px-3 pt-2 pb-1">
         {marks.map((m, i) => {
           const last = i === marks.length - 1;
           const gap = gaps[i];
@@ -61,8 +61,8 @@ export default function DimensionTimeline({
           const ahead = m.kind === "today";
           const text = last || gap === null ? "" : ahead ? `${days(gap)} left` : current && late ? `${days(gap)} late` : current ? `${days(gap)} so far` : days(gap);
           return (
-            <li key={m.label + i} className="flex flex-col gap-2" style={last ? { flex: "0 0 110px" } : { flex: `${share(gap)} 1 0` }}>
-              <span className={cn("h-3.5 text-center font-blueprint text-[13px] leading-none",
+            <li key={m.label + i} className="flex flex-col gap-3" style={last ? { flex: "0 0 110px" } : { flex: `${share(gap)} 1 0` }}>
+              <span className={cn("h-4 text-center font-blueprint text-[13px] leading-4",
                 ahead ? "text-muted" : current && late ? "font-bold text-foreground" : "text-[var(--accent-lit)]", current && "font-bold")}>{text}</span>
               <span className="relative h-[18px]" aria-hidden="true">
                 {!last && (
@@ -75,7 +75,7 @@ export default function DimensionTimeline({
               </span>
               <span>
                 <span className="block font-blueprint font-bold text-sm">{m.label}</span>
-                <span className="block text-muted">{m.day === null ? "No date" : short(m.day)}</span>
+                <span className="mt-1 block text-muted">{m.day === null ? "No date" : short(m.day)}</span>
               </span>
             </li>
           );

@@ -40,7 +40,7 @@ export default function RelicTabs({
               aria-selected={current}
               onClick={() => onTab(t.key)}
               className={cn(
-                "shrink-0 border-b-4 px-4 pb-2 pt-3 font-blueprint text-[13px] transition-colors",
+                "shrink-0 border-b-4 px-5 pb-3 pt-4 font-blueprint text-[13px] transition-colors",
                 current ? "border-accent font-bold text-foreground" : "border-transparent text-muted hover:text-foreground"
               )}
             >
@@ -53,7 +53,7 @@ export default function RelicTabs({
         onClick={onToggleAdd}
         aria-expanded={addOpen}
         className={cn(
-          "axiom-btn mb-1.5 ml-2 inline-flex shrink-0 items-center gap-1 px-3 py-1.5",
+          "axiom-btn mb-2.5 ml-3 inline-flex shrink-0 items-center gap-1 px-4 py-2",
           addOpen ? "bg-accent text-[var(--on-accent)]" : "border border-[var(--accent-lit)] text-[var(--accent-lit)] hover:bg-accent hover:text-[var(--on-accent)]"
         )}
       >

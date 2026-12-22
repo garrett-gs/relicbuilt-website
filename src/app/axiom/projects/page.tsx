@@ -1864,7 +1864,7 @@ function ProjectDetail({ project, onUpdate, onDelete, onTogglePortal, onGenerate
   return (
     <div className="space-y-8">
       {skin && (
-        <div className="-mb-4">
+        <div>
           <RelicTitleBlock
             number={project.relic_number}
             stage={titleStage}
