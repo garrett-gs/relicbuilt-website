@@ -8,6 +8,15 @@ import { useAuth } from "@/components/axiom/AuthProvider";
 import { useAxiomRole } from "@/components/axiom/useAxiomRole";
 import { useEntity } from "@/components/axiom/EntityProvider";
 import StatusChip, { type StatusTone } from "@/components/axiom/relic/StatusChip";
+import RelicTitleBlock from "@/components/axiom/relic/RelicTitleBlock";
+import DimensionTimeline from "@/components/axiom/relic/DimensionTimeline";
+import RelicTabs, { isRelicTab, type RelicTab } from "@/components/axiom/relic/RelicTabs";
+import { useRelicRecords, primaryEstimate } from "@/components/axiom/relic/useRelicRecords";
+import {
+  CostPanel, DesignPanel, InThisRelic, Panel, designPictures, estimateCosts, relicRows, timelineStages,
+  type RelicOpeners,
+} from "@/components/axiom/relic/RelicPanels";
+import { EstimateEditor } from "@/components/axiom/EstimateDrawer";
 import { useAutosave } from "@/components/axiom/useAutosave";
 import { CustomWork, Material, LaborEntry, Customer, Company, ProposalHighlight, ProposalScope, ProposalCostSection, ProposalCostItem, BuildComment, ApprovalRequest, ProjectChecklist, Invoice, InventoryItem, TeamMember, EstimateLineItem, EstimateLaborItem, MasterProject, Estimate } from "@/types/axiom";
 import MasterProjectHeader from "@/components/axiom/MasterProjectHeader";
@@ -726,12 +735,16 @@ export default function ProjectsPage() {
           >
             <ChevronLeft size={18} /> All Relics
           </button>
+          {/* On the RELIC side the number and name live in the title block */}
+          {entity !== "relic" && (
           <div className="min-w-0 flex-1 text-right">
             {selected.relic_number && <p className="text-[10px] font-heading tracking-[0.14em] text-accent/80">{selected.relic_number}</p>}
             <h2 className="text-lg md:text-xl font-heading font-bold truncate">{selected.project_name}</h2>
           </div>
+          )}
         </div>
-        <MasterProjectHeader
+        {/* RELIC side: the master project moves into the Overview tab */}
+        {(() => { const masterHeader = (<MasterProjectHeader
               project={selected}
               projects={projects}
               estimates={estimates}
@@ -746,9 +759,12 @@ export default function ProjectsPage() {
                 const { data } = await axiom.from("custom_work").select("*").eq("id", selected.id).single();
                 if (data) setSelected(data);
               }}
-            />
+            />);
+            return (<>
+            {entity !== "relic" && masterHeader}
             <ProjectDetail
               project={selected}
+              masterHeader={entity === "relic" ? masterHeader : undefined}
               onUpdate={(updates) => updateProject(selected.id, updates)}
               onDelete={() => deleteProject(selected.id)}
               onTogglePortal={() => togglePortal(selected)}
@@ -759,6 +775,7 @@ export default function ProjectsPage() {
               onMakeActive={() => moveProject(selected.id, "in_progress")}
               userEmail={userEmail}
             />
+            </>); })()}
       </div>
     );
   }
@@ -1183,8 +1200,10 @@ function relicStageLabel(status?: string): string {
   }
 }
 
-function ProjectDetail({ project, onUpdate, onDelete, onTogglePortal, onGenerateInvoice, onGenerateProposal, onGenerateRecap, onComplete, onMakeActive, userEmail }: {
+function ProjectDetail({ project, onUpdate, onDelete, onTogglePortal, onGenerateInvoice, onGenerateProposal, onGenerateRecap, onComplete, onMakeActive, userEmail, masterHeader }: {
   project: CustomWork;
+  /** RELIC side: the master project header, shown in the Overview tab. */
+  masterHeader?: React.ReactNode;
   onUpdate: (u: Partial<CustomWork>) => void;
   onDelete: () => void;
   onTogglePortal: () => void;
@@ -1196,6 +1215,29 @@ function ProjectDetail({ project, onUpdate, onDelete, onTogglePortal, onGenerate
   userEmail: string;
 }) {
   const router = useRouter();
+  // RELIC skin: title block + tabs. Wallflower keeps the single long page.
+  const { entity: uiEntity } = useEntity();
+  const skin = uiEntity === "relic";
+  const [tab, setTabState] = useState<RelicTab>(() => {
+    if (typeof window === "undefined") return "overview";
+    const t = new URLSearchParams(window.location.search).get("tab");
+    return isRelicTab(t) ? t : "overview";
+  });
+  // Tabs are hidden, never unmounted (autosave). The inline estimate editor
+  // mounts the first time its tab opens and then stays.
+  const [visited, setVisited] = useState<Set<RelicTab>>(() => new Set([tab]));
+  const [addOpen, setAddOpen] = useState(false);
+  const setTab = (t: RelicTab) => {
+    setTabState(t);
+    setVisited((v) => (v.has(t) ? v : new Set(v).add(t)));
+    const url = new URL(window.location.href);
+    if (t === "overview") url.searchParams.delete("tab"); else url.searchParams.set("tab", t);
+    window.history.replaceState(window.history.state, "", url);
+  };
+  const records = useRelicRecords(project.id);
+  /** Wrap a section so it shows only on its tab (RELIC side only). */
+  const pane = (t: RelicTab, node: React.ReactNode) =>
+    skin ? <div role="tabpanel" aria-labelledby={`relic-tab-${t}`} hidden={tab !== t} className="space-y-8">{node}</div> : node;
   const [projectName, setProjectName] = useState(project.project_name || "");
   const [customerId, setCustomerId] = useState(project.customer_id || "");
   // Seed with client_name so the badge shows immediately; async lookup will refine it
@@ -1758,11 +1800,97 @@ function ProjectDetail({ project, onUpdate, onDelete, onTogglePortal, onGenerate
     : (nexusIsDeposit ? (nexusPaid ? "Deposit paid" : "Deposit due") : (nexusPaid ? "Paid" : "Unpaid"));
   const paySub = isRelic ? payInvoice?.invoice_number : "via Nexus";
 
+  // ── RELIC skin: title block stage, Design pictures, openers ──
+  const stageWord: Record<CustomWork["status"], string> = {
+    new: "Lead", in_review: "Lead", quoted: "Quoting", accepted: "Approved", in_progress: "In build", complete: "Complete",
+  };
+  const dueShown = dueDate || project.due_date;
+  const dueText = dueShown && project.status !== "complete"
+    ? new Date(dueShown + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" })
+    : null;
+  const pastDue = !!dueShown && project.status !== "complete" && dueShown < new Date().toISOString().slice(0, 10);
+  const titleStage = `${stageWord[project.status] || relicStageLabel(project.status)}${dueText ? `, ${pastDue ? "was due" : "due"} ${dueText}` : ""}`;
+  const mainEstimate = primaryEstimate(records.estimates);
+  const pictures = designPictures({
+    finalDrawing: mainEstimate?.proposal_final_drawing_url,
+    buildImages: fieldNotes,
+    estimateImages,
+    inspiration: project.inspiration_images || [],
+  });
+  async function addPicture(file: { url: string; name: string; type: string; size: number }) {
+    const { data, error } = await axiom.from("build_files").insert({
+      custom_work_id: project.id,
+      file_url: file.url,
+      file_name: file.name,
+      file_type: file.type || "image/jpeg",
+      label: "Picture",
+      uploaded_by: userEmail,
+    }).select().single();
+    if (error) { alert(`Could not add picture: ${error.message}`); return; }
+    if (data) setBuildFiles((prev) => [data as BuildFileRow, ...prev]);
+  }
+  function openEstimateTab() {
+    setTab("estimate");
+    if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+  const openers: RelicOpeners = {
+    estimate: (id) => router.push(`/axiom/estimator?id=${id}`),
+    invoice: (id) => router.push(`/axiom/invoices?id=${id}`),
+    purchaseOrder: (id) => router.push(`/axiom/purchase-orders?id=${id}`),
+    time: () => router.push(`/axiom/crew?tab=time&project=${project.id}`),
+    expense: () => router.push(`/axiom/expenses?project=${project.id}`),
+    part: () => {
+      setTab("design");
+      setTimeout(() => document.getElementById("project-parts")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+    },
+  };
+  const allRows = skin ? relicRows(records, openers) : [];
+  const rowsOf = (...kinds: string[]) => allRows.filter((r) => kinds.includes(r.record));
+
   return (
     <div className="space-y-8">
+      {skin && (
+        <div className="-mb-4">
+          <RelicTitleBlock
+            number={project.relic_number}
+            stage={titleStage}
+            name={projectName || project.project_name}
+            description={description}
+            client={project.company_name || clientName || project.client_name}
+            clientNote={project.company_name ? (clientName || project.client_name) : null}
+          />
+          <RelicTabs tab={tab} onTab={setTab} addOpen={addOpen} onToggleAdd={() => setAddOpen((v) => !v)} />
+        </div>
+      )}
+
+      {skin && pane("overview", <>
+        <DimensionTimeline
+          stages={timelineStages(project, records)}
+          due={project.due_date || dueDate || null}
+          complete={project.status === "complete"}
+        />
+        <div className="grid gap-6 lg:grid-cols-2">
+          <DesignPanel
+            pictures={pictures}
+            onAddPicture={addPicture}
+            onOpenDesign={() => setTab("design")}
+          />
+          <CostPanel
+            estimated={estimateCosts(primaryEstimate(records.estimates))}
+            actual={{ materials: materialTotal + receiptTotal, labor: laborTotal }}
+            quoted={quoted}
+            payment={showPay ? { label: payLabel, tone: payIsPaid ? "done" : payHasBalance ? "sent" : "needs" } : null}
+            onAskClaude={() => openEstimateTab()}
+            onEnterLines={() => openEstimateTab()}
+          />
+        </div>
+        <InThisRelic rows={relicRows(records, openers)} loading={records.loading} />
+        {masterHeader}
+      </>)}
+
       {/* Lifecycle spine: Estimate → Deposit → Build → Final → Complete. One
           read of every artifact tied to this Relic — click any chip to open it. */}
-      {isRelic && (
+      {isRelic && !skin && (
         <RelicTimeline
           relic={project}
           onOpenEstimate={(id) => router.push(`/axiom/estimator?id=${id}`)}
@@ -1783,10 +1911,10 @@ function ProjectDetail({ project, onUpdate, onDelete, onTogglePortal, onGenerate
           via custom_work_id, so the Lifecycle spine fills itself without a
           hunt. Estimate opens the drawer in-page; the rest mint a bare record
           and open its detail. */}
-      {isRelic && (
+      {isRelic && (!skin || addOpen) && (
         <div className="bg-card border border-border p-3 flex items-center gap-2 flex-wrap">
           <span className="text-[10px] uppercase tracking-[0.18em] text-muted mr-2">Add to Relic</span>
-          <Button size="sm" variant="outline" onClick={() => setEstimateDrawerOpen(true)}>
+          <Button size="sm" variant="outline" onClick={() => { if (skin) { setAddOpen(false); openEstimateTab(); } else setEstimateDrawerOpen(true); }}>
             <Plus size={12} className="mr-1" /> Estimate
           </Button>
           <Button size="sm" variant="outline" onClick={async () => {
@@ -1848,6 +1976,7 @@ function ProjectDetail({ project, onUpdate, onDelete, onTogglePortal, onGenerate
         </div>
       )}
 
+      {pane("invoices", <>
       {/* Payment status. RELIC: from the Axiom invoice (updates itself when
           paid). Wallflower: shown once paid in Nexus. */}
       {showPay && (
@@ -1861,25 +1990,42 @@ function ProjectDetail({ project, onUpdate, onDelete, onTogglePortal, onGenerate
           {paySub && <span className="text-xs opacity-70 ml-auto">{paySub}</span>}
         </div>
       )}
+      </>)}
 
+      {pane("estimate", <>
       {/* Relic identity + the estimate that lives inside this Relic. For a Lead
           with no estimate yet, this is the "start": build the estimate here and
           the Relic moves to Quoting. Once one exists, edit it in place. */}
       <div className="bg-card border border-border border-t-2 border-t-accent/30 p-4 flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
+          {skin ? (
+            <p className="font-blueprint font-bold text-sm">{linkedEstimateId ? "Estimate" : "No estimate yet"}</p>
+          ) : (<>
           {project.relic_number && <p className="text-[11px] font-heading tracking-[0.14em] text-accent">{project.relic_number}</p>}
           <p className="text-xs text-muted mt-0.5">{relicStageLabel(project.status)}{linkedEstimateId ? "" : " · no estimate yet"}</p>
+          </>)}
         </div>
         {linkedEstimateId ? (
+          skin ? null : (
           <Button size="sm" variant="outline" onClick={() => setEstimateDrawerOpen(true)}>
             <FileText size={14} className="mr-1.5" /> Edit estimate
           </Button>
+          )
         ) : (
           <Button size="sm" onClick={buildEstimate} disabled={buildingEstimate}>
             <Plus size={14} className="mr-1.5" /> {buildingEstimate ? "Creating…" : "Build the estimate"}
           </Button>
         )}
       </div>
+
+      {/* RELIC side: the full editor sits in the Estimate tab instead of a drawer */}
+      {skin && linkedEstimateId && visited.has("estimate") && (
+        <EstimateEditor
+          estimateId={linkedEstimateId}
+          onChange={() => { onUpdate({}); records.reload(); }}
+          onDeleted={() => { setLinkedEstimateId(null); records.reload(); }}
+        />
+      )}
 
       {estimateDrawerOpen && linkedEstimateId && (
         <EstimateDrawer
@@ -1888,7 +2034,9 @@ function ProjectDetail({ project, onUpdate, onDelete, onTogglePortal, onGenerate
           onChange={() => { onUpdate({}); }}
         />
       )}
+      </>)}
 
+      {pane("overview", <>
       {/* Project Details */}
       <div className="bg-card border border-border border-t-2 border-t-accent/30 p-4">
       <div className="flex items-center justify-between mb-4">
@@ -2021,7 +2169,9 @@ function ProjectDetail({ project, onUpdate, onDelete, onTogglePortal, onGenerate
       </div>
       </div>
       </div>
+      </>)}
 
+      {pane("orders", <>
       {/* Profit box */}
       <div className="bg-card border border-border border-t-2 border-t-accent/30 p-4">
         <h3 className="text-sm font-semibold text-foreground border-l-2 border-accent pl-3 mb-4">Profit Analysis</h3>
@@ -2141,7 +2291,9 @@ function ProjectDetail({ project, onUpdate, onDelete, onTogglePortal, onGenerate
           </div>
         )}
       </div>
+      </>)}
 
+      {pane("time", <>
       {/* Labor */}
       <div className="bg-card border border-border border-t-2 border-t-accent/30 p-4">
         <div className="flex items-center justify-between mb-3">
@@ -2234,17 +2386,23 @@ function ProjectDetail({ project, onUpdate, onDelete, onTogglePortal, onGenerate
           </div>
         )}
       </div>
+      </>)}
 
+      {pane("overview", <>
       {/* Notes */}
       <div>
         <label className="text-xs uppercase tracking-wider text-muted block mb-1.5">Internal Notes</label>
         <textarea value={notes} onChange={(e) => { setNotes(e.target.value); markDirty(); }} className="w-full bg-card border border-border px-4 py-3 text-foreground text-sm focus:outline-none focus:border-accent min-h-[80px] resize-y" />
       </div>
+      </>)}
 
+      {pane("notes", <>
       {/* Per-Relic notes. Simple log, newest-first. Scoped to this Relic by
           custom_work_id — nothing global, nothing cross-entity. */}
       <RelicNotesPanel relicId={project.id} entity={project.entity || "relic"} />
+      </>)}
 
+      {pane("design", <>
       {/* Documents — PDFs, Word docs, drawings, anything that isn't an
           image. Lives separate from the Dropbox / File Folder link below
           so smaller one-off files (signed proposals, spec sheets,
@@ -2329,16 +2487,22 @@ function ProjectDetail({ project, onUpdate, onDelete, onTogglePortal, onGenerate
           </div>
         )}
       </div>
+      </>)}
 
+      {pane("estimate", <>
       {/* Linked estimate — collapsible materials / labor / images for context */}
       <EstimatePanel projectId={project.id} />
 
       <ChangeOrdersPanel projectId={project.id} />
+      </>)}
 
+      {pane("design", <>
       <div id="project-parts" className="bg-card border border-border p-4 scroll-mt-16">
         <ProjectPartsSection customWorkId={project.id} userEmail={userEmail} />
       </div>
+      </>)}
 
+      {pane("invoices", <>
       {/* Proposal & Invoices */}
       <div className="bg-card border border-border border-t-2 border-t-accent/30 p-4">
         <h3 className="text-sm font-semibold text-foreground border-l-2 border-accent pl-3 mb-4">Proposal &amp; Invoices</h3>
@@ -2548,7 +2712,35 @@ function ProjectDetail({ project, onUpdate, onDelete, onTogglePortal, onGenerate
           </>
         )}
       </div>
+      </>)}
 
+      {skin && pane("design", <>
+        <Panel title="All pictures" aside={pictures.length ? `${pictures.length}` : undefined}>
+          {pictures.length === 0 ? (
+            <p className="text-muted">No pictures yet. Add one from the Design panel on Overview, or as a field note.</p>
+          ) : (
+            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+              {pictures.map((pic) => (
+                <li key={pic.url}>
+                  <a href={pic.url} target="_blank" rel="noopener noreferrer" className="block border border-border bg-background">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={pic.url} alt={pic.caption} className="h-36 w-full object-contain" />
+                  </a>
+                  <p className="mt-1 text-sm text-muted">{pic.caption}</p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
+      </>)}
+
+      {skin && pane("orders", <InThisRelic title="Purchase orders and expenses" rows={rowsOf("Purchase order", "Expense")} loading={records.loading} empty="No purchase orders or expenses yet. Use + Add to start one." />)}
+
+      {skin && pane("time", <InThisRelic title="Time entries" rows={rowsOf("Time")} loading={records.loading} empty="No time clocked to this Relic yet." />)}
+
+      {skin && pane("invoices", <InThisRelic title="Invoices on this Relic" rows={rowsOf("Invoice")} loading={records.loading} empty="No invoices yet." />)}
+
+      {pane("overview", <>
       {/* Actions */}
       <div className="flex gap-3 pt-4 border-t border-border flex-wrap">
         <SaveButton dirty={dirty} saved={saved} onClick={save} />
@@ -2587,6 +2779,7 @@ function ProjectDetail({ project, onUpdate, onDelete, onTogglePortal, onGenerate
           </button>
         )}
       </div>
+      </>)}
 
       {poItem && (
         <AddToPOModal
