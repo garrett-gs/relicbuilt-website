@@ -225,7 +225,7 @@ export default function RelicsBoard({
             <table className="hidden w-full table-fixed text-[15px] md:table">
               <thead>
                 <tr className="text-left text-sm text-muted">
-                  <th className="w-[150px] py-2 pr-3 font-normal">Number</th>
+                  <th className="w-[230px] py-2 pr-6 font-normal">Number</th>
                   <th className="py-2 pr-3 font-normal">Relic</th>
                   <th className="w-[200px] py-2 pr-3 font-normal">Client</th>
                   <th className="w-[180px] py-2 pr-3 font-normal">Next</th>
@@ -236,7 +236,7 @@ export default function RelicsBoard({
               <tbody>
                 {g.rows.map(({ p, next, wr }) => (
                   <tr key={p.id} onClick={() => onOpen(p)} className="cursor-pointer border-t border-[var(--hairline)] hover:bg-[var(--raised)]">
-                    <td className="py-2.5 pr-3 font-mono whitespace-nowrap">{p.relic_number || "—"}</td>
+                    <td className="py-2.5 pr-6 font-mono whitespace-nowrap">{p.relic_number || "—"}</td>
                     <td className="py-2.5 pr-3">
                       <button onClick={(e) => { e.stopPropagation(); onOpen(p); }} className="block w-full truncate text-left font-semibold hover:text-[var(--accent-lit)]">
                         {p.project_name}
