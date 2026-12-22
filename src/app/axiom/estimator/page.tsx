@@ -6,6 +6,8 @@ import { logActivity } from "@/lib/activity";
 import { useAuth } from "@/components/axiom/AuthProvider";
 import { useAxiomRole } from "@/components/axiom/useAxiomRole";
 import { useEntity } from "@/components/axiom/EntityProvider";
+import ClaudeEstimatePanel from "@/components/axiom/relic/ClaudeEstimatePanel";
+import { diffEstimate } from "@/lib/estimate-diff";
 import StatusChip, { toneFor } from "@/components/axiom/relic/StatusChip";
 import { proposalBiz } from "@/lib/entity-profile";
 import { useAutosave } from "@/components/axiom/useAutosave";
@@ -979,7 +981,10 @@ export function EstimateDetail({ estimate, onUpdate, onDelete, section }: {
   section?: EstimateWizardSection;
 }) {
   const { userEmail: detailUserEmail } = useAuth();
-  const { nexusConnected } = useEntity();
+  const { nexusConnected, entity: uiEntity } = useEntity();
+  // RELIC skin: Ask Claude and Price sit beside the lines on wide screens
+  // (not in the guided wizard, which shows one step at a time).
+  const skin = uiEntity === "relic" && !section;
   const [customerId, setCustomerId] = useState(estimate.customer_id || "");
   const [customerName, setCustomerName] = useState("");
   // Flips true the moment the user picks or clears the Customer by hand. Once
@@ -2360,6 +2365,24 @@ export function EstimateDetail({ estimate, onUpdate, onDelete, section }: {
     setChatMessages((prev) => [...prev, { role: "assistant", content: "✓ Estimate applied. Review the numbers and make any adjustments, then hit Save." }]);
   }
 
+  // What applying Claude's draft would change, shown before Apply.
+  const pendingDiff = pendingEstimate
+    ? diffEstimate(
+        { line_items: lineItems, labor_items: laborItems, markup_percent: markupPct, adjustment },
+        { line_items: pendingEstimate.line_items || [], labor_items: pendingEstimate.labor_items || [], markup_percent: pendingEstimate.markup_percent || 0, adjustment },
+      )
+    : null;
+
+  // The side panel never closes, so save after each reply. Messages only: the
+  // full saveChat also writes a recap into the notes every time.
+  const savedChatLen = useRef((estimate.chat_history || []).length);
+  useEffect(() => {
+    if (!skin || chatLoading || chatMessages.length === 0 || chatMessages.length === savedChatLen.current) return;
+    savedChatLen.current = chatMessages.length;
+    axiom.from("estimates").update({ chat_history: chatMessages, updated_at: new Date().toISOString() }).eq("id", estimate.id)
+      .then(({ error }) => { if (error) console.error("chat save failed:", error.message); });
+  }, [skin, chatMessages, chatLoading, estimate.id]);
+
   async function saveChat() {
     if (chatMessages.length === 0) return;
     setChatSaving(true);
@@ -2437,8 +2460,89 @@ Keep it concise with bullet points. This is for troubleshooting later.` },
     setChatOpen(false);
   }
 
+  const pricingBlock = (
+    <>
+      {/* Markup + Totals */}
+      <div className="bg-card border border-border border-t-2 border-t-accent/30 p-4" data-sec="pricing">
+        <h3 className="text-sm font-semibold text-foreground border-l-2 border-accent pl-3 mb-4">Markup &amp; Totals</h3>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm mb-4">
+          <div>
+            <span className="text-muted block text-xs mb-1">Materials</span>
+            <span className="font-mono">{money(materialTotal)}</span>
+          </div>
+          <div>
+            <span className="text-muted block text-xs mb-1">Labor</span>
+            <span className="font-mono">{money(laborTotal)}</span>
+          </div>
+          <div>
+            <span className="text-muted block text-xs mb-1">Subtotal</span>
+            <span className="font-mono">{money(subtotal)}</span>
+          </div>
+          <div>
+            <span className="text-muted block text-xs mb-1">Markup</span>
+            <div className="flex items-center gap-2">
+              <input
+                type="number"
+                value={markupPct || ""}
+                onChange={(e) => { setMarkupPct(Number(e.target.value)); markDirty(); }}
+                placeholder="0"
+                className="w-16 bg-background border border-border px-2 py-1 text-sm text-foreground focus:outline-none focus:border-accent text-right font-mono"
+              />
+              <span className="text-muted text-sm">%</span>
+            </div>
+          </div>
+          <div>
+            <span className="text-muted block text-xs mb-1">Adjustment</span>
+            <div className="flex items-center gap-2">
+              <span className="text-muted text-sm">$</span>
+              <input
+                type="number"
+                step="0.01"
+                value={adjustment || ""}
+                onChange={(e) => { setAdjustment(Number(e.target.value)); markDirty(); }}
+                placeholder="0.00"
+                title="Flat +/- to round the total to a clean number. Internal only — not shown to the client."
+                className="w-20 bg-background border border-border px-2 py-1 text-sm text-foreground focus:outline-none focus:border-accent text-right font-mono"
+              />
+            </div>
+          </div>
+        </div>
+        <div className="flex items-center justify-between border-t border-border pt-3">
+          <div className="flex items-center gap-4 text-sm text-muted">
+            {markupPct > 0 && <span>+ {money(markupAmount)} markup ({pct(markupPct)})</span>}
+            {adjustment !== 0 && <span>{adjustment > 0 ? "+ " : "− "}{money(Math.abs(adjustment))} adjustment</span>}
+            <div className="flex items-center gap-2">
+              <span className="text-xs uppercase tracking-wider text-muted"># Units</span>
+              <input
+                type="number"
+                min={1}
+                value={unitCount}
+                onChange={(e) => { setUnitCount(Math.max(1, parseInt(e.target.value) || 1)); markDirty(); }}
+                className="w-14 bg-background border border-border px-2 py-1 text-sm text-foreground focus:outline-none focus:border-accent text-center font-mono"
+              />
+            </div>
+          </div>
+          <div className="text-right">
+            <span className="text-xs uppercase tracking-wider text-muted mr-3">Grand Total</span>
+            <span className="text-2xl font-mono font-bold text-accent">{money(total)}</span>
+            {unitCount > 1 && (
+              <span className="block text-sm font-mono text-muted mt-1">
+                {money(total / unitCount)} / unit
+              </span>
+            )}
+          </div>
+        </div>
+      </div>
+    </>
+  );
+
   return (
-    <div className="space-y-6 pb-12" data-wizsec={section || "all"} data-nexus={fromNexus ? "true" : "false"}>
+    <div
+      className={cn("pb-12", skin ? "flex flex-col gap-6 xl:grid xl:grid-cols-[minmax(0,1fr)_400px] xl:items-start" : "")}
+      data-wizsec={section || "all"}
+      data-nexus={fromNexus ? "true" : "false"}
+    >
+    <div className={cn("min-w-0 space-y-6", skin && "order-2 xl:order-none")}>
       {/* Project Details */}
       <div className="bg-card border border-border border-t-2 border-t-accent/30 p-4" data-sec="info">
       <div className="flex items-center justify-between mb-4">
@@ -2957,77 +3061,7 @@ Keep it concise with bullet points. This is for troubleshooting later.` },
       </div>
       </div>
 
-      {/* Markup + Totals */}
-      <div className="bg-card border border-border border-t-2 border-t-accent/30 p-4" data-sec="pricing">
-        <h3 className="text-sm font-semibold text-foreground border-l-2 border-accent pl-3 mb-4">Markup &amp; Totals</h3>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm mb-4">
-          <div>
-            <span className="text-muted block text-xs mb-1">Materials</span>
-            <span className="font-mono">{money(materialTotal)}</span>
-          </div>
-          <div>
-            <span className="text-muted block text-xs mb-1">Labor</span>
-            <span className="font-mono">{money(laborTotal)}</span>
-          </div>
-          <div>
-            <span className="text-muted block text-xs mb-1">Subtotal</span>
-            <span className="font-mono">{money(subtotal)}</span>
-          </div>
-          <div>
-            <span className="text-muted block text-xs mb-1">Markup</span>
-            <div className="flex items-center gap-2">
-              <input
-                type="number"
-                value={markupPct || ""}
-                onChange={(e) => { setMarkupPct(Number(e.target.value)); markDirty(); }}
-                placeholder="0"
-                className="w-16 bg-background border border-border px-2 py-1 text-sm text-foreground focus:outline-none focus:border-accent text-right font-mono"
-              />
-              <span className="text-muted text-sm">%</span>
-            </div>
-          </div>
-          <div>
-            <span className="text-muted block text-xs mb-1">Adjustment</span>
-            <div className="flex items-center gap-2">
-              <span className="text-muted text-sm">$</span>
-              <input
-                type="number"
-                step="0.01"
-                value={adjustment || ""}
-                onChange={(e) => { setAdjustment(Number(e.target.value)); markDirty(); }}
-                placeholder="0.00"
-                title="Flat +/- to round the total to a clean number. Internal only — not shown to the client."
-                className="w-20 bg-background border border-border px-2 py-1 text-sm text-foreground focus:outline-none focus:border-accent text-right font-mono"
-              />
-            </div>
-          </div>
-        </div>
-        <div className="flex items-center justify-between border-t border-border pt-3">
-          <div className="flex items-center gap-4 text-sm text-muted">
-            {markupPct > 0 && <span>+ {money(markupAmount)} markup ({pct(markupPct)})</span>}
-            {adjustment !== 0 && <span>{adjustment > 0 ? "+ " : "− "}{money(Math.abs(adjustment))} adjustment</span>}
-            <div className="flex items-center gap-2">
-              <span className="text-xs uppercase tracking-wider text-muted"># Units</span>
-              <input
-                type="number"
-                min={1}
-                value={unitCount}
-                onChange={(e) => { setUnitCount(Math.max(1, parseInt(e.target.value) || 1)); markDirty(); }}
-                className="w-14 bg-background border border-border px-2 py-1 text-sm text-foreground focus:outline-none focus:border-accent text-center font-mono"
-              />
-            </div>
-          </div>
-          <div className="text-right">
-            <span className="text-xs uppercase tracking-wider text-muted mr-3">Grand Total</span>
-            <span className="text-2xl font-mono font-bold text-accent">{money(total)}</span>
-            {unitCount > 1 && (
-              <span className="block text-sm font-mono text-muted mt-1">
-                {money(total / unitCount)} / unit
-              </span>
-            )}
-          </div>
-        </div>
-      </div>
+      {!skin && pricingBlock}
 
       {/* Notes */}
       <div data-sec="info">
@@ -3147,7 +3181,7 @@ Keep it concise with bullet points. This is for troubleshooting later.` },
 
         {/* Scope */}
         <div className="mb-4">
-          <p className="text-xs uppercase tracking-wider text-muted mb-1.5">Scope of Work</p>
+          <p className="text-xs uppercase tracking-wider text-muted mb-1.5">{skin ? "Scope the client sees" : "Scope of Work"}</p>
           <textarea
             value={proposalScope.body}
             onChange={(e) => { setProposalScope({ ...proposalScope, body: e.target.value }); markDirty(); }}
@@ -3580,6 +3614,7 @@ Keep it concise with bullet points. This is for troubleshooting later.` },
           onClick={() => setChatOpen(true)}
           className={cn(
             "flex items-center gap-2 px-3 py-2 border text-sm transition-colors",
+            skin && "xl:hidden",
             (estimate.chat_history && estimate.chat_history.length > 0)
               ? "border-accent text-accent bg-accent/5 hover:bg-accent/10"
               : "border-accent/50 text-accent hover:bg-accent/10"
@@ -3811,6 +3846,24 @@ Keep it concise with bullet points. This is for troubleshooting later.` },
           </div>
         </>
       )}
+    </div>
+    {skin && (
+      <aside className="order-1 space-y-6 xl:order-none xl:sticky xl:top-4">
+        <div className="hidden xl:block">
+          <ClaudeEstimatePanel
+            messages={chatMessages}
+            input={chatInput}
+            onInput={setChatInput}
+            loading={chatLoading}
+            onSend={sendChat}
+            diff={pendingDiff}
+            onApply={applyEstimate}
+            onDiscard={() => setPendingEstimate(null)}
+          />
+        </div>
+        {pricingBlock}
+      </aside>
+    )}
     </div>
   );
 }
