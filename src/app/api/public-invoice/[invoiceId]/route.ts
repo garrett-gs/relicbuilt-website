@@ -29,7 +29,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ invo
     // email doesn't already show them.
     const { data, error } = await supabase
       .from("invoices")
-      .select("id,invoice_number,client_name,client_email,description,subtotal,delivery_fee,discount,tax_rate,status,entity,line_items,payments,deposit_amount,invoice_type")
+      .select("id,invoice_number,client_name,client_email,description,subtotal,delivery_fee,discount,tax_rate,status,entity,line_items,payments,deposit_amount,invoice_type,signed_name,signed_at,signed_amount,signed_method")
       .eq("id", invoiceId)
       .maybeSingle();
 
