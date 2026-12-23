@@ -75,11 +75,27 @@ export function generateInvoiceHtml(inv: Invoice, terms = "", forEmail = false, 
     const BORDER = "#e5e0d8";
     const CREAM = "#f8f4ea";
     const shieldUrl = `${siteBase}/brand/relic/shield-bronze-lg.png`;
-    // Pre-rendered RELIC wordmark + tagline in Relic Blueprint, so the real
-    // lettering survives email clients that strip @font-face. Generated once
-    // by scripts/render-relic-wordmark.ts.
+    // Pre-rendered Relic Blueprint lettering baked as PNGs so the real
+    // font survives email clients that strip @font-face. Regenerate with
+    // scripts/render-relic-blueprint-assets.ts.
     const wordmarkUrl = `${siteBase}/brand/relic/wordmark.png`;
+    const invoiceLabelUrl = `${siteBase}/brand/relic/invoice-label.png`;
     const invoiceChars = String(inv.invoice_number || "").split("");
+    // Phone, tel: href — digits only.
+    const telHref = (profile?.phone || "").replace(/\D+/g, "");
+    const phoneLink = (txt: string) => telHref
+      ? `<a href="tel:${telHref}" style="color:inherit;text-decoration:none;">${esc(txt)}</a>`
+      : esc(txt);
+    const emailLink = (addr: string) =>
+      `<a href="mailto:${esc(addr)}" style="color:inherit;text-decoration:none;">${esc(addr)}</a>`;
+    const webLink = (host: string) =>
+      `<a href="https://${esc(host)}" style="color:inherit;text-decoration:none;">${esc(host)}</a>`;
+    // Right-column contact: website · phone, each wrapped so the client
+    // doesn't restyle them blue/underlined.
+    const contactLinked = [
+      profile?.website ? webLink(profile.website) : "",
+      profile?.phone ? phoneLink(profile.phone) : "",
+    ].filter(Boolean).join(' <span style="color:inherit;"> · </span> ');
     const relicWrap = forEmail
       ? `style="max-width:680px;margin:0 auto;font-family:Arial,Helvetica,sans-serif;color:${INK};background:#fff;border:1px solid ${BRONZE};"`
       : `style="max-width:760px;margin:0 auto;font-family:Arial,Helvetica,sans-serif;color:${INK};background:#fff;border:1px solid ${BRONZE};"`;
@@ -87,29 +103,59 @@ export function generateInvoiceHtml(inv: Invoice, terms = "", forEmail = false, 
     // website · phone — matches the mockup, no more wrapped-comma noise.
     const streetLine = profile?.address || "";
     const cityStateLine = addressLine2;
-    const contactRight = [profile?.website, profile?.phone].filter(Boolean).join(" · ");
 
     return `
+<!-- Fight Apple Mail's data detectors (auto-linking phones/addresses/emails
+     in blue+underline). Our own styled <a>s override color/decoration. -->
+<style>
+  a[x-apple-data-detectors="true"], a[x-apple-data-detectors], u + a {
+    color: inherit !important;
+    text-decoration: none !important;
+    font-family: inherit !important;
+    font-size: inherit !important;
+    font-weight: inherit !important;
+  }
+</style>
 <div ${relicWrap}>
 
-  <!-- Title bar — bronze, "Invoice" + digit-cell number -->
-  <div style="background:${BRONZE};color:#fff;padding:14px 28px;display:flex;align-items:center;justify-content:space-between;">
-    <div style="font-family:Georgia,'Times New Roman',serif;font-weight:bold;font-size:18px;letter-spacing:0.04em;">Invoice</div>
-    <div style="display:inline-block;border:1px solid #fff;" aria-label="${esc(inv.invoice_number)}">
-      ${invoiceChars.map((c, i) => `<span style="display:inline-block;width:20px;line-height:28px;text-align:center;color:#fff;font-family:'Courier New',monospace;font-weight:bold;${i === 0 ? "" : "border-left:1px solid #fff;"}">${esc(c)}</span>`).join("")}
-    </div>
+  <!-- Title bar — bronze, "Invoice" Blueprint label + digit-cell number -->
+  <div style="background:${BRONZE};color:#fff;padding:16px 32px;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+      <tr>
+        <td style="vertical-align:middle;">
+          <img src="${invoiceLabelUrl}" alt="Invoice" width="92" height="26" style="width:92px;height:26px;display:block;" />
+        </td>
+        <td style="vertical-align:middle;text-align:right;">
+          <div style="display:inline-block;border:1px solid #fff;" aria-label="${esc(inv.invoice_number)}">
+            ${invoiceChars.map((c, i) => `<span style="display:inline-block;width:20px;line-height:28px;text-align:center;color:#fff;font-family:'Courier New',monospace;font-weight:bold;${i === 0 ? "" : "border-left:1px solid #fff;"}">${esc(c)}</span>`).join("")}
+          </div>
+        </td>
+      </tr>
+    </table>
   </div>
 
   <!-- Identity row -->
-  <div style="display:flex;align-items:center;gap:16px;padding:20px 32px;border-bottom:1px solid ${BORDER};">
-    <img src="${shieldUrl}" alt="" width="54" height="54" style="width:54px;height:54px;border-radius:50%;border:1px solid ${INK};display:block;" />
-    <img src="${wordmarkUrl}" alt="RELIC — Architectural Furnishings & Objects" width="320" height="52" style="width:320px;height:52px;display:block;" />
-    <div style="margin-left:auto;text-align:right;">
-      ${streetLine ? `<div style="font-family:'Courier New',monospace;font-size:12px;color:${MUTED};">${esc(streetLine)}</div>` : ""}
-      ${cityStateLine ? `<div style="font-family:'Courier New',monospace;font-size:12px;color:${MUTED};margin-top:2px;">${esc(cityStateLine)}</div>` : ""}
-      ${contactRight ? `<div style="font-family:'Courier New',monospace;font-size:12px;color:${MUTED};margin-top:2px;">${esc(contactRight)}</div>` : ""}
-    </div>
-  </div>
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-bottom:1px solid ${BORDER};">
+    <tr>
+      <td style="padding:20px 32px;vertical-align:middle;">
+        <table role="presentation" cellspacing="0" cellpadding="0">
+          <tr>
+            <td style="padding-right:18px;vertical-align:middle;">
+              <img src="${shieldUrl}" alt="" width="54" height="54" style="width:54px;height:54px;border-radius:50%;border:1px solid ${INK};display:block;" />
+            </td>
+            <td style="vertical-align:middle;">
+              <img src="${wordmarkUrl}" alt="RELIC — Architectural Furnishings & Objects" width="300" height="46" style="width:300px;height:46px;display:block;" />
+            </td>
+          </tr>
+        </table>
+      </td>
+      <td style="padding:20px 32px;vertical-align:middle;text-align:right;white-space:nowrap;">
+        ${streetLine ? `<div style="font-family:'Courier New',monospace;font-size:12px;color:${MUTED};">${esc(streetLine)}</div>` : ""}
+        ${cityStateLine ? `<div style="font-family:'Courier New',monospace;font-size:12px;color:${MUTED};margin-top:3px;">${esc(cityStateLine)}</div>` : ""}
+        ${contactLinked ? `<div style="font-family:'Courier New',monospace;font-size:12px;color:${MUTED};margin-top:3px;">${contactLinked}</div>` : ""}
+      </td>
+    </tr>
+  </table>
 
   <!-- Bill To + Meta -->
   <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-bottom:1px solid ${BORDER};">
@@ -117,8 +163,8 @@ export function generateInvoiceHtml(inv: Invoice, terms = "", forEmail = false, 
       <td style="width:50%;padding:24px 16px 24px 32px;vertical-align:top;">
         <div style="font-family:Georgia,'Times New Roman',serif;font-weight:bold;text-transform:uppercase;font-size:11px;letter-spacing:0.1em;color:${BRONZE};">Bill to</div>
         <div style="margin-top:8px;font-weight:600;font-size:15px;color:${INK};">${esc(inv.client_name)}</div>
-        ${inv.client_email ? `<div style="font-family:'Courier New',monospace;font-size:12px;color:${MUTED};margin-top:2px;">${esc(inv.client_email)}</div>` : ""}
-        ${inv.client_phone ? `<div style="font-family:'Courier New',monospace;font-size:12px;color:${MUTED};">${esc(inv.client_phone)}</div>` : ""}
+        ${inv.client_email ? `<div style="font-family:'Courier New',monospace;font-size:12px;color:${MUTED};margin-top:2px;"><a href="mailto:${esc(inv.client_email)}" style="color:inherit;text-decoration:none;">${esc(inv.client_email)}</a></div>` : ""}
+        ${inv.client_phone ? `<div style="font-family:'Courier New',monospace;font-size:12px;color:${MUTED};"><a href="tel:${inv.client_phone.replace(/\D+/g, "")}" style="color:inherit;text-decoration:none;">${esc(inv.client_phone)}</a></div>` : ""}
         ${inv.description ? `<div style="font-size:13px;color:${INK};margin-top:10px;line-height:1.4;">${esc(inv.description)}</div>` : ""}
       </td>
       <td style="width:50%;padding:24px 32px 24px 16px;vertical-align:top;">
@@ -127,10 +173,12 @@ export function generateInvoiceHtml(inv: Invoice, terms = "", forEmail = false, 
           ${inv.due_date ? `<tr><td style="padding:2px 12px 2px 0;text-align:right;color:${MUTED};">Payment due</td><td style="padding:2px 0;font-family:'Courier New',monospace;color:${INK};">${fmtDate(inv.due_date)}</td></tr>` : ""}
           ${inv.reference_number ? `<tr><td style="padding:2px 12px 2px 0;text-align:right;color:${MUTED};">Reference</td><td style="padding:2px 0;font-family:'Courier New',monospace;color:${INK};">${esc(inv.reference_number)}</td></tr>` : ""}
         </table>
-        <div style="margin-top:16px;background:${CREAM};border:1px solid ${BRONZE};padding:12px 14px;display:flex;justify-content:space-between;align-items:baseline;">
-          <span style="font-family:Georgia,'Times New Roman',serif;font-weight:bold;text-transform:uppercase;font-size:11px;letter-spacing:0.08em;color:${BRONZE};">Amount due</span>
-          <span style="font-family:'Courier New',monospace;font-weight:bold;font-size:18px;color:${INK};">${money(amountDue)}</span>
-        </div>
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-top:16px;background:${CREAM};border:1px solid ${BRONZE};">
+          <tr>
+            <td style="padding:14px 18px;vertical-align:middle;font-family:Georgia,'Times New Roman',serif;font-weight:bold;text-transform:uppercase;font-size:11px;letter-spacing:0.08em;color:${BRONZE};">Amount due</td>
+            <td style="padding:14px 18px 14px 24px;vertical-align:middle;text-align:right;font-family:'Courier New',monospace;font-weight:bold;font-size:18px;color:${INK};white-space:nowrap;">${money(amountDue)}</td>
+          </tr>
+        </table>
       </td>
     </tr>
   </table>
@@ -163,10 +211,12 @@ export function generateInvoiceHtml(inv: Invoice, terms = "", forEmail = false, 
           <tr><td colspan="2" style="padding:10px 0 4px;border-top:1px solid ${BORDER};"></td></tr>
           <tr><td style="padding:2px 0;font-weight:bold;color:${INK};">Total</td><td style="padding:2px 0;text-align:right;font-family:'Courier New',monospace;font-weight:bold;color:${INK};">${money(total)}</td></tr>
           <tr><td colspan="2" style="padding-top:12px;">
-            <div style="background:${CREAM};border:1px solid ${BRONZE};padding:10px 14px;display:flex;justify-content:space-between;align-items:baseline;">
-              <span style="font-family:Georgia,'Times New Roman',serif;font-weight:bold;text-transform:uppercase;font-size:11px;letter-spacing:0.08em;color:${BRONZE};">Amount due</span>
-              <span style="font-family:'Courier New',monospace;font-weight:bold;font-size:16px;color:${INK};">${money(amountDue)}</span>
-            </div>
+            <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:${CREAM};border:1px solid ${BRONZE};">
+              <tr>
+                <td style="padding:12px 18px;vertical-align:middle;font-family:Georgia,'Times New Roman',serif;font-weight:bold;text-transform:uppercase;font-size:11px;letter-spacing:0.08em;color:${BRONZE};">Amount due</td>
+                <td style="padding:12px 18px 12px 24px;vertical-align:middle;text-align:right;font-family:'Courier New',monospace;font-weight:bold;font-size:16px;color:${INK};white-space:nowrap;">${money(amountDue)}</td>
+              </tr>
+            </table>
           </td></tr>
         </table>
       </td>
