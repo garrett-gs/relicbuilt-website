@@ -166,10 +166,12 @@ export function generateProposalHtml(
           ${project.start_date ? `<tr><td style="padding:2px 12px 2px 0;text-align:right;color:${MUTED};">Est. start</td><td style="padding:2px 0;font-family:'Courier New',monospace;color:${INK};">${fmtDate(project.start_date)}</td></tr>` : ""}
           ${project.due_date ? `<tr><td style="padding:2px 12px 2px 0;text-align:right;color:${MUTED};">Est. completion</td><td style="padding:2px 0;font-family:'Courier New',monospace;color:${INK};">${fmtDate(project.due_date)}</td></tr>` : ""}
         </table>
-        <div style="margin-top:16px;background:${CREAM};border:1px solid ${BRONZE};padding:12px 14px;display:flex;justify-content:space-between;align-items:baseline;">
-          <span style="font-family:Georgia,'Times New Roman',serif;font-weight:bold;text-transform:uppercase;font-size:11px;letter-spacing:0.08em;color:${BRONZE};">Quoted amount</span>
-          <span style="font-family:'Courier New',monospace;font-weight:bold;font-size:18px;color:${INK};">${money(displayTotal)}</span>
-        </div>
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-top:16px;background:${CREAM};border:1px solid ${BRONZE};">
+          <tr>
+            <td style="padding:14px 18px;vertical-align:middle;font-family:Georgia,'Times New Roman',serif;font-weight:bold;text-transform:uppercase;font-size:11px;letter-spacing:0.08em;color:${BRONZE};">Quoted amount</td>
+            <td style="padding:14px 18px 14px 24px;vertical-align:middle;text-align:right;font-family:'Courier New',monospace;font-weight:bold;font-size:18px;color:${INK};white-space:nowrap;">${money(displayTotal)}</td>
+          </tr>
+        </table>
       </td>
     </tr>
   </table>
@@ -240,10 +242,12 @@ export function generateProposalHtml(
           <tr><td style="padding:2px 0;color:${MUTED};">Deposit due</td><td style="padding:2px 0;text-align:right;font-family:'Courier New',monospace;color:${INK};">${money(depositAmt)}</td></tr>
           <tr><td style="padding:2px 0;color:${MUTED};">Balance due at completion</td><td style="padding:2px 0;text-align:right;font-family:'Courier New',monospace;color:${MUTED};">${money(balanceAtCompletion)}</td></tr>` : ""}
           <tr><td colspan="2" style="padding-top:12px;">
-            <div style="background:${CREAM};border:1px solid ${BRONZE};padding:10px 14px;display:flex;justify-content:space-between;align-items:baseline;">
-              <span style="font-family:Georgia,'Times New Roman',serif;font-weight:bold;text-transform:uppercase;font-size:11px;letter-spacing:0.08em;color:${BRONZE};">Quoted amount</span>
-              <span style="font-family:'Courier New',monospace;font-weight:bold;font-size:16px;color:${INK};">${money(costTotal)}</span>
-            </div>
+            <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:${CREAM};border:1px solid ${BRONZE};">
+              <tr>
+                <td style="padding:12px 18px;vertical-align:middle;font-family:Georgia,'Times New Roman',serif;font-weight:bold;text-transform:uppercase;font-size:11px;letter-spacing:0.08em;color:${BRONZE};">Quoted amount</td>
+                <td style="padding:12px 18px 12px 24px;vertical-align:middle;text-align:right;font-family:'Courier New',monospace;font-weight:bold;font-size:16px;color:${INK};white-space:nowrap;">${money(costTotal)}</td>
+              </tr>
+            </table>
           </td></tr>
         </table>
       </td>
@@ -956,10 +960,12 @@ export function generateEstimateProposalHtml({
             <td style="padding:2px 0;text-align:right;font-size:14px;font-family:'Courier New',monospace;color:${INK};">${money(balanceAmt)}</td>
           </tr>` : ""}
         </table>
-        <div style="margin-top:14px;background:${CREAM};border:1px solid ${BRONZE};padding:10px 14px;display:flex;justify-content:space-between;align-items:baseline;">
-          <span style="font-family:Georgia,'Times New Roman',serif;font-weight:bold;text-transform:uppercase;font-size:11px;letter-spacing:0.08em;color:${BRONZE};">Quoted amount</span>
-          <span style="font-family:'Courier New',monospace;font-weight:bold;font-size:16px;color:${INK};">${money(totals.total)}</span>
-        </div>
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-top:14px;background:${CREAM};border:1px solid ${BRONZE};">
+          <tr>
+            <td style="padding:12px 18px;vertical-align:middle;font-family:Georgia,'Times New Roman',serif;font-weight:bold;text-transform:uppercase;font-size:11px;letter-spacing:0.08em;color:${BRONZE};">Quoted amount</td>
+            <td style="padding:12px 18px 12px 24px;vertical-align:middle;text-align:right;font-family:'Courier New',monospace;font-weight:bold;font-size:16px;color:${INK};white-space:nowrap;">${money(totals.total)}</td>
+          </tr>
+        </table>
         <p style="margin:14px 0 0;font-size:11.5px;color:${MUTED};font-style:italic;line-height:1.5;">
           This proposal is valid through <strong style="color:${INK};font-style:normal;">${expiresText}</strong>.
         </p>
@@ -1262,10 +1268,12 @@ export function generateMasterProposalHtml({
         <table style="width:100%;border-collapse:collapse;">
           <tbody>${summaryRowsRelic}</tbody>
         </table>
-        <div style="margin-top:14px;background:${CREAM};border:1px solid ${BRONZE};padding:12px 14px;display:flex;justify-content:space-between;align-items:baseline;">
-          <span style="font-family:Georgia,'Times New Roman',serif;font-weight:bold;text-transform:uppercase;font-size:11px;letter-spacing:0.08em;color:${BRONZE};">Total investment</span>
-          <span style="font-family:'Courier New',monospace;font-weight:bold;font-size:18px;color:${INK};">${money(grandTotal)}</span>
-        </div>
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-top:14px;background:${CREAM};border:1px solid ${BRONZE};">
+          <tr>
+            <td style="padding:14px 18px;vertical-align:middle;font-family:Georgia,'Times New Roman',serif;font-weight:bold;text-transform:uppercase;font-size:11px;letter-spacing:0.08em;color:${BRONZE};">Total investment</td>
+            <td style="padding:14px 18px 14px 24px;vertical-align:middle;text-align:right;font-family:'Courier New',monospace;font-weight:bold;font-size:18px;color:${INK};white-space:nowrap;">${money(grandTotal)}</td>
+          </tr>
+        </table>
         <p style="margin:16px 0 0;font-size:13px;color:${INK};line-height:1.6;">
           Each build can be approved on its own — review the details below and sign off on the ones you&rsquo;d like to move forward with.
         </p>
