@@ -735,6 +735,271 @@ export function generateEstimateProposalHtml({
   </section>
   ` : "";
 
+  // ── RELIC estimate proposal ─────────────────────────────────────────
+  // Entire bronze-on-white render. Same multi-page structure (cover +
+  // body card, acceptance block, Investment section) but reskinned to
+  // match the RELIC invoice/proposal documents. Preserves acceptance,
+  // approveUrl, hideAcceptance, forEmail and cover-page behavior.
+  if (isRelic) {
+    const BRONZE = "#906a3a";
+    const INK = "#1a1a17";
+    const MUTED = "#6b6a63";
+    const BORDER = "#e5e0d8";
+    const CREAM = "#f8f4ea";
+    const siteBase = (process.env.NEXT_PUBLIC_SITE_URL || "https://relicbuilt.com").replace(/\/+$/, "");
+    const shieldUrl = `${siteBase}/brand/relic/shield-bronze-lg.png`;
+    const numChars = String(estimate.estimate_number || "").split("");
+
+    const relicWrap = forEmail
+      ? `style="max-width:680px;margin:0 auto;font-family:Arial,Helvetica,sans-serif;color:${INK};background:#fff;"`
+      : `style="max-width:760px;margin:0 auto;font-family:Arial,Helvetica,sans-serif;color:${INK};"`;
+    const relicCardStyle = forEmail
+      ? `background:#fff;border:1px solid ${BRONZE};`
+      : `background:#fff;border:1px solid ${BRONZE};box-shadow:0 2px 12px rgba(0,0,0,0.06);`;
+
+    // Cover page (optional) — bronze title bar, shield + wordmark, project
+    // name, prepared-for line, cover image hero.
+    const relicCoverHtml = coverImage ? `
+    <section class="proposal-page proposal-cover" style="${relicCardStyle}page-break-after:always;min-height:8.25in;display:flex;flex-direction:column;">
+      <div style="background:${BRONZE};color:#fff;padding:14px 32px;display:flex;align-items:center;justify-content:space-between;">
+        <div style="font-family:Georgia,'Times New Roman',serif;font-weight:bold;font-size:18px;letter-spacing:0.04em;">Proposal</div>
+        <div style="display:inline-block;border:1px solid #fff;">
+          ${numChars.map((c, i) => `<span style="display:inline-block;width:${c === "-" ? 10 : 15}px;line-height:28px;text-align:center;color:#fff;font-family:'Courier New',monospace;font-weight:bold;${i === 0 ? "" : "border-left:1px solid #fff;"}">${esc(c)}</span>`).join("")}
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:16px;padding:24px 32px;border-bottom:1px solid ${BORDER};">
+        <img src="${shieldUrl}" alt="" width="64" height="64" style="width:64px;height:64px;border-radius:50%;border:1px solid ${INK};display:block;" />
+        <div>
+          <div style="font-family:Georgia,'Times New Roman',serif;font-weight:bold;font-size:32px;color:${INK};line-height:1;letter-spacing:0.02em;">RELIC</div>
+          <div style="font-size:12px;color:${MUTED};margin-top:4px;">Architectural Furnishings &amp; Objects</div>
+        </div>
+      </div>
+      <div style="padding:28px 32px;text-align:center;">
+        <h1 style="margin:0;font-family:Georgia,'Times New Roman',serif;font-weight:bold;font-size:28px;color:${INK};letter-spacing:0.02em;">${esc(estimate.project_name || "")}</h1>
+        <p style="margin:10px 0 0;font-size:15px;color:${MUTED};">Prepared for <strong style="color:${INK};font-weight:600;">${esc(preparedFor)}</strong></p>
+        <p style="margin:6px 0 0;font-family:'Courier New',monospace;font-size:12px;color:${MUTED};">${esc(estimate.estimate_number)} &middot; ${dateText}</p>
+      </div>
+      <div style="flex:1;display:flex;align-items:center;justify-content:center;padding:0 32px 32px;">
+        <img src="${coverImage}" alt="Project cover" style="max-width:100%;max-height:5.25in;object-fit:contain;border:1px solid ${BORDER};" />
+      </div>
+    </section>` : "";
+
+    // Section bar helper — consistent bronze header on every section.
+    const bar = (label: string) => `
+    <div style="background:${BRONZE};padding:10px 32px;">
+      <div style="font-family:Georgia,'Times New Roman',serif;font-weight:bold;text-transform:uppercase;font-size:12px;letter-spacing:0.14em;color:#fff;">${label}</div>
+    </div>`;
+
+    const relicHighlights = highlights.length > 0 ? `
+      ${bar("Project highlights")}
+      <div style="padding:20px 32px;border-bottom:1px solid ${BORDER};">
+        ${highlights.map((h) => `
+          <div style="margin-bottom:14px;padding:14px 16px;background:${CREAM};border-left:3px solid ${BRONZE};page-break-inside:avoid;">
+            ${h.title ? `<div style="font-weight:600;font-size:14.5px;color:${INK};margin-bottom:4px;">${esc(h.title)}</div>` : ""}
+            ${h.body ? `<p style="margin:0;font-size:13px;color:${INK};line-height:1.7;white-space:pre-wrap;">${esc(h.body)}</p>` : ""}
+          </div>`).join("")}
+      </div>` : "";
+
+    const relicScope = scope ? `
+      ${bar("Scope of work")}
+      <div style="padding:20px 32px;border-bottom:1px solid ${BORDER};page-break-inside:avoid;">
+        <p style="margin:0;font-size:13.5px;color:${INK};line-height:1.7;white-space:pre-wrap;">${esc(scope)}</p>
+      </div>` : "";
+
+    const relicFinalDrawing = finalDrawing ? `
+      ${bar("Final drawing")}
+      <div style="padding:16px 32px;border-bottom:1px solid ${BORDER};page-break-inside:avoid;">
+        <img src="${finalDrawing}" alt="Final drawing" style="width:100%;display:block;border:1px solid ${BORDER};" />
+      </div>` : "";
+
+    const relicProjectImages = projectImages.length > 0 ? `
+      ${bar("Project images")}
+      <div style="padding:16px 32px;border-bottom:1px solid ${BORDER};">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+          ${projectImages.reduce<string[][]>((rows, img, i) => {
+            if (i % 2 === 0) rows.push([]);
+            rows[rows.length - 1].push(img);
+            return rows;
+          }, []).map((row) => `
+          <tr>
+            ${row.map((url) => `<td style="width:50%;padding:4px;vertical-align:top;"><img src="${url}" alt="" style="width:100%;display:block;object-fit:cover;border:1px solid ${BORDER};" /></td>`).join("")}
+            ${row.length < 2 ? '<td style="width:50%;"></td>' : ""}
+          </tr>`).join("")}
+        </table>
+      </div>` : "";
+
+    const relicFieldNotes = fieldNoteImages.length > 0 ? `
+      ${bar("Reference notes")}
+      <div style="padding:16px 32px;border-bottom:1px solid ${BORDER};">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+          ${fieldNoteImages.reduce<string[][]>((rows, img, i) => {
+            if (i % 2 === 0) rows.push([]);
+            rows[rows.length - 1].push(img);
+            return rows;
+          }, []).map((row) => `
+          <tr>
+            ${row.map((url) => `<td style="width:50%;padding:4px;vertical-align:top;"><img src="${url}" alt="" style="width:100%;display:block;object-fit:cover;border:1px solid ${BORDER};" /></td>`).join("")}
+            ${row.length < 2 ? '<td style="width:50%;"></td>' : ""}
+          </tr>`).join("")}
+        </table>
+      </div>` : "";
+
+    const relicSchedule = scheduleItems.length > 0 ? `
+      ${bar("Schedule")}
+      <div style="padding:8px 32px 16px;border-bottom:1px solid ${BORDER};page-break-inside:avoid;">
+        <table style="width:100%;border-collapse:collapse;">
+          ${scheduleItems.map((s) => `
+            <tr>
+              <td style="padding:10px 0;border-bottom:1px solid ${BORDER};font-size:13.5px;font-weight:600;color:${INK};">${esc(s.phase)}</td>
+              <td style="padding:10px 0;border-bottom:1px solid ${BORDER};font-size:13px;color:${MUTED};text-align:right;font-family:'Courier New',monospace;">${esc(s.timing)}</td>
+            </tr>`).join("")}
+        </table>
+      </div>` : "";
+
+    const clipRelic = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="${BRONZE}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:6px;"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>`;
+    const relicDocuments = documents.length > 0 ? `
+      ${bar("Attachments")}
+      <div style="padding:14px 32px;border-bottom:1px solid ${BORDER};page-break-inside:avoid;">
+        ${documents.map((d) => `<a href="${d.url}" style="display:block;margin:0 0 7px;font-size:13px;color:${BRONZE};text-decoration:none;">${clipRelic}${esc(d.name || "Document")}</a>`).join("")}
+      </div>` : "";
+
+    // Investment — lump-sum Total + optional deposit/balance row; cream
+    // "Project Total" highlight block.
+    const relicCost = `
+      ${bar("Investment")}
+      <div style="padding:20px 32px;border-bottom:1px solid ${BORDER};page-break-inside:avoid;">
+        <table style="width:100%;border-collapse:collapse;">
+          <tr style="border-top:2px solid ${BRONZE};border-bottom:1px solid ${BORDER};">
+            <td style="padding:14px 0;font-size:16px;font-weight:bold;color:${INK};">Project total</td>
+            <td style="padding:14px 0;text-align:right;font-size:20px;font-family:'Courier New',monospace;font-weight:bold;color:${INK};">${money(totals.total)}</td>
+          </tr>
+          ${showSchedule ? `
+          <tr>
+            <td style="padding:12px 0 4px;font-size:13px;color:${MUTED};">Deposit (${depositPct}%) — to schedule &amp; begin work</td>
+            <td style="padding:12px 0 4px;text-align:right;font-size:14px;font-family:'Courier New',monospace;color:${INK};">${money(depositAmt)}</td>
+          </tr>
+          <tr>
+            <td style="padding:2px 0;font-size:13px;color:${MUTED};">Balance (${100 - depositPct}%) — due on completion</td>
+            <td style="padding:2px 0;text-align:right;font-size:14px;font-family:'Courier New',monospace;color:${INK};">${money(balanceAmt)}</td>
+          </tr>` : ""}
+        </table>
+        <div style="margin-top:14px;background:${CREAM};border:1px solid ${BRONZE};padding:10px 14px;display:flex;justify-content:space-between;align-items:baseline;">
+          <span style="font-family:Georgia,'Times New Roman',serif;font-weight:bold;text-transform:uppercase;font-size:11px;letter-spacing:0.08em;color:${BRONZE};">Quoted amount</span>
+          <span style="font-family:'Courier New',monospace;font-weight:bold;font-size:16px;color:${INK};">${money(totals.total)}</span>
+        </div>
+        <p style="margin:14px 0 0;font-size:11.5px;color:${MUTED};font-style:italic;line-height:1.5;">
+          This proposal is valid through <strong style="color:${INK};font-style:normal;">${expiresText}</strong>.
+        </p>
+      </div>`;
+
+    const relicTerms = biz.terms_text ? `
+      <div style="padding:20px 32px;border-bottom:1px solid ${BORDER};page-break-inside:avoid;">
+        <div style="font-family:Georgia,'Times New Roman',serif;font-weight:bold;text-transform:uppercase;font-size:11px;letter-spacing:0.1em;color:${BRONZE};margin-bottom:8px;">Terms</div>
+        <p style="margin:0;font-size:11.5px;color:${MUTED};white-space:pre-wrap;line-height:1.6;">${esc(biz.terms_text)}</p>
+      </div>` : "";
+
+    const relicAcceptance = hideAcceptance
+      ? ""
+      : approveUrl
+      ? `
+      <div style="padding:28px 32px;background:${CREAM};border-top:1px solid ${BRONZE};border-bottom:1px solid ${BRONZE};text-align:center;page-break-inside:avoid;">
+        <div style="font-family:Georgia,'Times New Roman',serif;font-weight:bold;font-size:15px;color:${INK};margin-bottom:6px;">Ready to move forward?</div>
+        <p style="margin:0 0 16px;font-size:13px;color:${MUTED};line-height:1.6;">${esc(acceptanceStatement)}</p>
+        <a href="${approveUrl}" style="display:inline-block;background:${BRONZE};color:#fff;text-decoration:none;padding:14px 36px;font-size:15px;font-weight:bold;letter-spacing:0.04em;font-family:Georgia,'Times New Roman',serif;">Review &amp; Sign &rarr;</a>
+        <p style="margin:12px 0 0;font-size:11px;color:${MUTED};">By approving, you agree to the scope and pricing of this proposal.</p>
+      </div>`
+      : `
+      <div style="padding:28px 32px;border-top:1px solid ${BORDER};page-break-inside:avoid;">
+        <div style="font-family:Georgia,'Times New Roman',serif;font-weight:bold;text-transform:uppercase;font-size:11px;letter-spacing:0.1em;color:${BRONZE};margin-bottom:10px;">Acceptance</div>
+        <p style="margin:0 0 24px;font-size:12.5px;color:${INK};line-height:1.6;">${esc(acceptanceStatement)}</p>
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+          <tr>
+            <td style="width:70%;padding-right:24px;vertical-align:bottom;">
+              <div style="border-bottom:1px solid ${INK};height:36px;"></div>
+              <p style="margin:6px 0 0;font-size:11px;color:${MUTED};text-transform:uppercase;letter-spacing:0.1em;">Client signature</p>
+            </td>
+            <td style="width:30%;vertical-align:bottom;">
+              <div style="border-bottom:1px solid ${INK};height:36px;"></div>
+              <p style="margin:6px 0 0;font-size:11px;color:${MUTED};text-transform:uppercase;letter-spacing:0.1em;">Date</p>
+            </td>
+          </tr>
+        </table>
+      </div>`;
+
+    return `
+<style>
+  @media print {
+    .proposal-page { box-shadow: none !important; border: none !important; }
+    .proposal-page-gap { display: none !important; }
+  }
+</style>
+<div ${relicWrap}>
+
+  ${relicCoverHtml}
+  ${coverImage ? pageGapHtml : ""}
+
+  <section class="proposal-page proposal-body" style="${relicCardStyle}">
+
+    <!-- Title bar -->
+    <div style="background:${BRONZE};color:#fff;padding:14px 32px;display:flex;align-items:center;justify-content:space-between;">
+      <div style="font-family:Georgia,'Times New Roman',serif;font-weight:bold;font-size:18px;letter-spacing:0.04em;">Proposal</div>
+      <div style="display:inline-block;border:1px solid #fff;">
+        ${numChars.map((c, i) => `<span style="display:inline-block;width:${c === "-" ? 10 : 15}px;line-height:28px;text-align:center;color:#fff;font-family:'Courier New',monospace;font-weight:bold;${i === 0 ? "" : "border-left:1px solid #fff;"}">${esc(c)}</span>`).join("")}
+      </div>
+    </div>
+
+    <!-- Identity row -->
+    <div style="display:flex;align-items:center;gap:16px;padding:20px 32px;border-bottom:1px solid ${BORDER};">
+      <img src="${shieldUrl}" alt="" width="54" height="54" style="width:54px;height:54px;border-radius:50%;border:1px solid ${INK};display:block;" />
+      <div>
+        <div style="font-family:Georgia,'Times New Roman',serif;font-weight:bold;font-size:28px;color:${INK};line-height:1;letter-spacing:0.02em;">RELIC</div>
+        <div style="font-size:12px;color:${MUTED};margin-top:4px;">Architectural Furnishings &amp; Objects</div>
+      </div>
+      <div style="margin-left:auto;text-align:right;">
+        ${biz.biz_address ? `<div style="font-family:'Courier New',monospace;font-size:12px;color:${MUTED};">${esc(biz.biz_address)}${addressLine2 ? ` · ${esc(addressLine2)}` : ""}</div>` : ""}
+        ${biz.biz_phone ? `<div style="font-family:'Courier New',monospace;font-size:12px;color:${MUTED};margin-top:2px;">${esc(biz.biz_phone)}</div>` : ""}
+      </div>
+    </div>
+
+    <!-- Prepared For + Meta -->
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-bottom:1px solid ${BORDER};">
+      <tr>
+        <td style="width:50%;padding:22px 16px 22px 32px;vertical-align:top;">
+          <div style="font-family:Georgia,'Times New Roman',serif;font-weight:bold;text-transform:uppercase;font-size:11px;letter-spacing:0.1em;color:${BRONZE};">Prepared for</div>
+          <div style="margin-top:8px;font-weight:600;font-size:15px;color:${INK};">${esc(preparedFor)}</div>
+          ${showClientAddress ? `<div style="font-size:12.5px;color:${MUTED};margin-top:4px;">${esc(clientAddress!)}</div>` : ""}
+        </td>
+        <td style="width:50%;padding:22px 32px 22px 16px;vertical-align:top;">
+          <div style="font-family:Georgia,'Times New Roman',serif;font-weight:bold;text-transform:uppercase;font-size:11px;letter-spacing:0.1em;color:${BRONZE};">Project</div>
+          <div style="margin-top:8px;font-weight:600;font-size:15px;color:${INK};">${esc(estimate.project_name || "—")}</div>
+          ${showProjectAddress ? `<div style="font-size:12.5px;color:${MUTED};margin-top:4px;">${esc(projectAddress!)}</div>` : ""}
+          <div style="margin-top:10px;font-family:'Courier New',monospace;font-size:12px;color:${MUTED};">${esc(estimate.estimate_number)} &middot; ${dateText}</div>
+        </td>
+      </tr>
+    </table>
+
+    ${relicHighlights}
+    ${relicScope}
+    ${relicFinalDrawing}
+    ${relicProjectImages}
+    ${relicFieldNotes}
+    ${relicSchedule}
+    ${relicDocuments}
+    ${relicCost}
+    ${relicTerms}
+    ${relicAcceptance}
+
+    <!-- Footer -->
+    <div style="background:${CREAM};border-top:1px solid ${BORDER};padding:14px 32px;display:flex;justify-content:space-between;align-items:center;font-size:12px;color:${MUTED};">
+      <div>Thank you &mdash; RELIC</div>
+      <div style="font-family:'Courier New',monospace;">${esc(biz.website || "relicbuilt.com")}</div>
+    </div>
+
+  </section>
+
+</div>`;
+  }
+
   return `
 <style>
   /* On screen: each "page" is a sheet of paper with shadow + gap.
@@ -854,6 +1119,136 @@ export function generateMasterProposalHtml({
     : "";
   const wrapMax = forEmail ? 680 : 760;
   const shield = logoUrl || biz.logo_url || "";
+
+  // ── RELIC master proposal ──────────────────────────────────────────
+  // Bronze-on-white render when the master's first (and all) builds are a
+  // RELIC estimate. Keeps cover + per-build section structure; per-build
+  // sections are services-only (no per-line pricing) with a cream total.
+  const isRelicMaster = (first?.entity || activeBuilds[0]?.estimate?.entity) === "relic";
+  if (isRelicMaster) {
+    const BRONZE = "#906a3a";
+    const INK = "#1a1a17";
+    const MUTED = "#6b6a63";
+    const BORDER = "#e5e0d8";
+    const CREAM = "#f8f4ea";
+    const siteBase = (process.env.NEXT_PUBLIC_SITE_URL || "https://relicbuilt.com").replace(/\/+$/, "");
+    const shieldUrl = `${siteBase}/brand/relic/shield-bronze-lg.png`;
+
+    const wrapAttr = forEmail
+      ? `style="max-width:${wrapMax}px;margin:0 auto;font-family:Arial,Helvetica,sans-serif;color:${INK};background:#fff;"`
+      : `style="max-width:${wrapMax}px;margin:0 auto;font-family:Arial,Helvetica,sans-serif;color:${INK};"`;
+    const cardStyle = forEmail
+      ? `background:#fff;border:1px solid ${BRONZE};`
+      : `background:#fff;border:1px solid ${BRONZE};box-shadow:0 2px 12px rgba(0,0,0,0.06);margin-bottom:24px;`;
+
+    const summaryRowsRelic = activeBuilds.map((b, i) => `
+      <tr>
+        <td style="padding:12px 0;${i === activeBuilds.length - 1 ? "" : `border-bottom:1px solid ${BORDER};`}font-size:14px;color:${INK};">${esc(b.estimate.project_name || b.estimate.estimate_number)}</td>
+        <td style="padding:12px 0;${i === activeBuilds.length - 1 ? "" : `border-bottom:1px solid ${BORDER};`}font-size:14px;color:${INK};font-family:'Courier New',monospace;text-align:right;white-space:nowrap;font-weight:600;">${money(b.totals.total)}</td>
+      </tr>`).join("");
+
+    const coverRelic = `
+    <section style="${cardStyle}">
+      <!-- Title bar -->
+      <div style="background:${BRONZE};color:#fff;padding:14px 32px;display:flex;align-items:center;justify-content:space-between;">
+        <div style="font-family:Georgia,'Times New Roman',serif;font-weight:bold;font-size:18px;letter-spacing:0.04em;">Combined proposal</div>
+        <div style="font-family:'Courier New',monospace;font-size:12px;letter-spacing:0.04em;">${esc(dateText)}</div>
+      </div>
+
+      <!-- Identity row -->
+      <div style="display:flex;align-items:center;gap:16px;padding:20px 32px;border-bottom:1px solid ${BORDER};">
+        <img src="${shieldUrl}" alt="" width="54" height="54" style="width:54px;height:54px;border-radius:50%;border:1px solid ${INK};display:block;" />
+        <div>
+          <div style="font-family:Georgia,'Times New Roman',serif;font-weight:bold;font-size:28px;color:${INK};line-height:1;letter-spacing:0.02em;">RELIC</div>
+          <div style="font-size:12px;color:${MUTED};margin-top:4px;">Architectural Furnishings &amp; Objects</div>
+        </div>
+      </div>
+
+      <!-- Masthead -->
+      <div style="padding:24px 32px;border-bottom:1px solid ${BORDER};">
+        <h1 style="margin:0;font-family:Georgia,'Times New Roman',serif;font-weight:bold;font-size:24px;color:${INK};letter-spacing:0.02em;">${esc(masterName)}</h1>
+        <p style="margin:8px 0 0;font-size:14px;color:${MUTED};">Prepared for <strong style="color:${INK};font-weight:600;">${esc(preparedFor)}</strong>${clientAddress ? ` &middot; ${esc(clientAddress)}` : ""}</p>
+      </div>
+
+      <!-- What's included -->
+      <div style="background:${BRONZE};padding:10px 32px;">
+        <div style="font-family:Georgia,'Times New Roman',serif;font-weight:bold;text-transform:uppercase;font-size:12px;letter-spacing:0.14em;color:#fff;">What&rsquo;s included (${activeBuilds.length} ${activeBuilds.length === 1 ? "build" : "builds"})</div>
+      </div>
+      <div style="padding:8px 32px 20px;">
+        <table style="width:100%;border-collapse:collapse;">
+          <tbody>${summaryRowsRelic}</tbody>
+        </table>
+        <div style="margin-top:14px;background:${CREAM};border:1px solid ${BRONZE};padding:12px 14px;display:flex;justify-content:space-between;align-items:baseline;">
+          <span style="font-family:Georgia,'Times New Roman',serif;font-weight:bold;text-transform:uppercase;font-size:11px;letter-spacing:0.08em;color:${BRONZE};">Total investment</span>
+          <span style="font-family:'Courier New',monospace;font-weight:bold;font-size:18px;color:${INK};">${money(grandTotal)}</span>
+        </div>
+        <p style="margin:16px 0 0;font-size:13px;color:${INK};line-height:1.6;">
+          Each build can be approved on its own — review the details below and sign off on the ones you&rsquo;d like to move forward with.
+        </p>
+        ${expiresText ? `<p style="margin:10px 0 0;font-size:12px;color:${MUTED};">This proposal is valid through <strong style="color:${INK};">${esc(expiresText)}</strong>.</p>` : ""}
+      </div>
+    </section>`;
+
+    const buildSectionsRelic = activeBuilds.map((b) => {
+      const e = b.estimate;
+      const scopeLocal = e.proposal_scope?.included !== false ? (e.proposal_scope?.body || "") : "";
+      const includeImagesLocal = e.proposal_images_included !== false;
+      const coverLocal = e.proposal_cover_image_url || "";
+      const galleryLocal = includeImagesLocal ? [coverLocal, ...((e.proposal_images || []).filter((u) => u !== coverLocal))].filter(Boolean) : [];
+      const docsLocal = (e.proposal_documents || []) as { name?: string; url?: string }[];
+
+      const scopeH = scopeLocal ? `
+        <div style="padding:16px 32px;border-bottom:1px solid ${BORDER};page-break-inside:avoid;">
+          <div style="font-family:Georgia,'Times New Roman',serif;font-weight:bold;text-transform:uppercase;font-size:11px;letter-spacing:0.1em;color:${BRONZE};margin-bottom:8px;">What&rsquo;s included</div>
+          <p style="margin:0;font-size:13.5px;color:${INK};line-height:1.7;white-space:pre-wrap;">${esc(scopeLocal)}</p>
+        </div>` : "";
+
+      const galleryH = galleryLocal.length ? `
+        <div style="padding:16px 32px;border-bottom:1px solid ${BORDER};">
+          <div style="font-family:Georgia,'Times New Roman',serif;font-weight:bold;text-transform:uppercase;font-size:11px;letter-spacing:0.1em;color:${BRONZE};margin-bottom:10px;">Visuals</div>
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+            ${galleryLocal.reduce<string[][]>((rows, img, i) => {
+              if (i % 2 === 0) rows.push([]);
+              rows[rows.length - 1].push(img);
+              return rows;
+            }, []).map((row) => `
+            <tr>
+              ${row.map((url) => `<td style="width:50%;padding:4px;vertical-align:top;"><img src="${url}" alt="" style="width:100%;display:block;object-fit:cover;border:1px solid ${BORDER};" /></td>`).join("")}
+              ${row.length < 2 ? '<td style="width:50%;"></td>' : ""}
+            </tr>`).join("")}
+          </table>
+        </div>` : "";
+
+      const docsH = docsLocal.length ? `
+        <div style="padding:16px 32px;border-bottom:1px solid ${BORDER};page-break-inside:avoid;">
+          <div style="font-family:Georgia,'Times New Roman',serif;font-weight:bold;text-transform:uppercase;font-size:11px;letter-spacing:0.1em;color:${BRONZE};margin-bottom:8px;">Attachments</div>
+          ${docsLocal.map((d) => {
+            const label = esc(d.name || "Document");
+            return forEmail && d.url
+              ? `<a href="${d.url}" style="display:inline-block;margin:0 8px 8px 0;padding:8px 12px;border:1px solid ${BORDER};font-size:13px;color:${BRONZE};text-decoration:none;">${label}</a>`
+              : `<span style="display:inline-block;margin:0 8px 8px 0;padding:8px 12px;border:1px solid ${BORDER};font-size:13px;color:${INK};">${label}</span>`;
+          }).join("")}
+        </div>` : "";
+
+      return `
+    <section style="${cardStyle}page-break-inside:avoid;">
+      <!-- Build header: bronze bar with project name + total -->
+      <div style="background:${BRONZE};color:#fff;padding:12px 32px;display:flex;align-items:center;justify-content:space-between;gap:12px;">
+        <div style="font-family:Georgia,'Times New Roman',serif;font-weight:bold;font-size:16px;letter-spacing:0.02em;">${esc(e.project_name || e.estimate_number)}</div>
+        <div style="font-family:'Courier New',monospace;font-weight:bold;font-size:16px;white-space:nowrap;">${money(b.totals.total)}</div>
+      </div>
+      ${scopeH}
+      ${galleryH}
+      ${docsH}
+    </section>`;
+    }).join("");
+
+    return `
+<div ${wrapAttr}>
+  ${coverRelic}
+  ${buildSectionsRelic}
+</div>`;
+  }
 
   const summaryRows = activeBuilds.map((b) => `
     <tr>
