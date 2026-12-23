@@ -279,25 +279,44 @@ function ReceiptsMain({ memberName }: { memberName: string }) {
   return (
     <div className="min-h-screen bg-background">
       <ReceiptsHeader />
-      <div className="max-w-lg mx-auto px-4 py-6">
-        <div className="mb-6">
-          <h1 className="font-blueprint font-bold text-2xl text-foreground">Receipts</h1>
-          <p className="text-muted text-sm mt-1">Saving as <span className="text-foreground font-medium">{memberName}</span></p>
-        </div>
+      <div className="max-w-lg mx-auto px-4 pt-5 pb-8">
 
       {step === "capture" && (
-        <div>
+        <div className="flex flex-col gap-4">
           <input ref={fileInputRef} type="file" accept="image/*" capture="environment" className="hidden"
             onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFile(f); }} />
-          <button onClick={() => fileInputRef.current?.click()}
-            className="w-full border-2 border-dashed border-border hover:border-accent transition-colors p-12 flex flex-col items-center gap-4 text-muted hover:text-accent">
-            <Camera size={52} strokeWidth={1.2} />
-            <div className="text-center">
-              <p className="font-medium text-foreground text-lg">Photograph a Receipt</p>
-              <p className="text-sm mt-1">Tap to open camera · or choose from library</p>
+
+          {/* Hero camera tile — fills most of the phone viewport and
+              dominates the page like an Expensify "SmartScan" tile. */}
+          <button
+            onClick={() => fileInputRef.current?.click()}
+            className="w-full bg-accent text-background hover:opacity-95 active:scale-[0.99] transition-all flex flex-col items-center justify-center gap-5 py-20 sm:py-24 shadow-sm"
+            style={{ minHeight: "min(60vh, 440px)" }}
+          >
+            <Camera size={88} strokeWidth={1.5} />
+            <div className="text-center px-6">
+              <p className="font-blueprint font-bold text-2xl tracking-[0.1em]">SCAN RECEIPT</p>
+              <p className="text-sm mt-2 opacity-80">Tap to open camera</p>
             </div>
           </button>
-          {error && <p className="mt-3 text-sm text-red-500">{error}</p>}
+
+          {/* Secondary action — lets you skip the photo and type manually. */}
+          <button
+            onClick={() => {
+              setItems([{ description: "", qty: 1, unit_price: 0, total: 0 }]);
+              setStep("review");
+            }}
+            className="w-full bg-card border border-border hover:border-accent transition-colors py-4 flex items-center justify-center gap-2 text-foreground"
+          >
+            <Plus size={16} />
+            <span className="font-medium text-sm">Add manually</span>
+          </button>
+
+          <p className="text-center text-xs text-muted mt-1">
+            Saving as <span className="text-foreground font-medium">{memberName}</span>
+          </p>
+
+          {error && <p className="mt-2 text-sm text-red-500 text-center">{error}</p>}
         </div>
       )}
 
