@@ -20,19 +20,26 @@ import { SITE_ENTITY } from "@/lib/axiom-site";
 
 // ── RELIC masthead ───────────────────────────────────────────
 // Branded RELIC (not the Wallflower marketing nav), with a way back into Axiom.
+// Uses the new bronze shield + Relic Blueprint wordmark the rest of the RELIC
+// surfaces share. Relic skin tokens (bronze accent, warmer card/border) are
+// turned on via data-relic-ui below, since /receipts is a BARE route and does
+// not get the Axiom layout's <RelicSkin/>.
 
 function ReceiptsHeader() {
   return (
     <div className="border-b border-border bg-background/80 backdrop-blur-md sticky top-0 z-40">
       <div className="max-w-lg mx-auto px-4 h-14 flex items-center justify-between">
-        <div className="flex items-center gap-2 min-w-0">
+        <div className="flex items-center gap-2.5 min-w-0">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/relic-shield-gold.png" alt="RELIC" className="h-7 w-7 object-contain shrink-0" />
-          <span className="font-heading font-bold tracking-[0.18em] text-sm whitespace-nowrap">RELIC RECEIPTS</span>
+          <img src="/brand/relic/shield-bronze-lg.png" alt="RELIC" className="h-8 w-8 object-contain shrink-0" />
+          <div className="flex flex-col leading-none">
+            <span className="font-blueprint font-bold text-base text-foreground">RELIC</span>
+            <span className="font-blueprint text-[10px] mt-0.5 tracking-[0.18em] text-muted">RECEIPTS</span>
+          </div>
         </div>
         <Link
           href="/axiom/receipts"
-          className="flex items-center gap-1.5 text-xs uppercase tracking-wider font-bold text-muted hover:text-accent transition-colors whitespace-nowrap"
+          className="flex items-center gap-1.5 text-xs font-blueprint font-bold tracking-wider text-muted hover:text-accent transition-colors whitespace-nowrap"
         >
           <ArrowLeft size={13} /> Back to Axiom
         </Link>
@@ -80,6 +87,15 @@ export default function ReceiptsApp() {
   const [authLoading, setAuthLoading] = useState(true);
   const [memberName, setMemberName] = useState("");
 
+  // Turn the RELIC skin on for this route. /receipts is a BARE route and
+  // doesn't get the Axiom layout's <RelicSkin/>, so set the attribute
+  // directly. Covers bronze accent, warmer card/border, and squared corners.
+  useEffect(() => {
+    const el = document.documentElement;
+    el.setAttribute("data-relic-ui", "");
+    return () => el.removeAttribute("data-relic-ui");
+  }, []);
+
   // Share the Axiom auth session (same browser session as the main app).
   useEffect(() => {
     axiom.auth.getSession().then(({ data }) => {
@@ -116,19 +132,18 @@ export default function ReceiptsApp() {
     return (
       <div className="min-h-screen bg-background flex flex-col">
         <ReceiptsHeader />
-        <div className="flex-1 flex flex-col items-center justify-center px-6 gap-5 text-center">
-          <div className="w-12 h-12 rounded-full bg-accent/20 flex items-center justify-center">
-            <Camera size={22} className="text-accent" />
-          </div>
+        <div className="flex-1 flex flex-col items-center justify-center px-6 gap-6 text-center">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/brand/relic/shield-bronze-lg.png" alt="" className="w-16 h-16 object-contain" />
           <div>
-            <h1 className="text-xl font-heading font-bold">RELIC Receipts</h1>
-            <p className="text-muted text-sm mt-1 max-w-xs">
+            <h1 className="font-blueprint font-bold text-2xl text-foreground">RELIC Receipts</h1>
+            <p className="text-muted text-sm mt-2 max-w-xs">
               Sign in to Axiom to add receipts — each one is saved under your name.
             </p>
           </div>
           <Link
             href="/axiom/receipts"
-            className="bg-accent text-background px-5 py-2.5 text-sm font-medium hover:bg-accent/90 transition-colors"
+            className="bg-accent text-background font-blueprint font-bold px-5 py-2.5 text-sm hover:opacity-90 transition-opacity"
           >
             Go to Axiom to sign in
           </Link>
@@ -266,8 +281,8 @@ function ReceiptsMain({ memberName }: { memberName: string }) {
       <ReceiptsHeader />
       <div className="max-w-lg mx-auto px-4 py-6">
         <div className="mb-6">
-          <h1 className="text-2xl font-heading font-bold">Receipts</h1>
-          <p className="text-muted text-sm">Saving as <span className="text-foreground font-medium">{memberName}</span></p>
+          <h1 className="font-blueprint font-bold text-2xl text-foreground">Receipts</h1>
+          <p className="text-muted text-sm mt-1">Saving as <span className="text-foreground font-medium">{memberName}</span></p>
         </div>
 
       {step === "capture" && (
@@ -406,7 +421,7 @@ function ReceiptsMain({ memberName }: { memberName: string }) {
           <div className="w-16 h-16 rounded-full bg-accent/20 flex items-center justify-center mx-auto">
             <Check size={32} className="text-accent" />
           </div>
-          <h2 className="text-xl font-heading font-bold">Receipt Saved</h2>
+          <h2 className="font-blueprint font-bold text-xl text-foreground">Receipt Saved</h2>
           {selectedPOId && (
             <p className="text-muted text-sm">Linked to {purchaseOrders.find((p) => p.id === selectedPOId)?.po_number}.</p>
           )}
