@@ -3003,7 +3003,25 @@ function ProposalPreview({ project, onClose, userEmail }: {
         </button>
       </div>
 
-      {/* Proposal document */}
+      {/* Proposal document — RELIC entity renders the bronze-on-white
+          document; Wallflower keeps the existing layout. Both print on white
+          (house rule). */}
+      {project.entity === "relic" ? (
+        <RelicProposalDocument
+          project={project}
+          profile={profile}
+          biz={biz}
+          proposalNum={proposalNum}
+          validUntil={validUntil}
+          proposalScope={proposalScope}
+          costSection={costSection}
+          proposalImages={proposalImages}
+          highlights={highlights}
+          quotedAmount={quotedAmount}
+          fmtDate={fmtDate}
+          money={money}
+        />
+      ) : (
       <div className="max-w-5xl mx-auto my-8 bg-white print:my-0 print:max-w-none print:shadow-none shadow-sm">
 
         {/* Header */}
@@ -3173,6 +3191,230 @@ function ProposalPreview({ project, onClose, userEmail }: {
           </p>
         </div>
 
+      </div>
+      )}
+    </div>
+  );
+}
+
+// RELIC proposal document — bronze-on-white; same identity + totals
+// treatment as the RELIC invoice document (title bar with digit-cell number,
+// shield wordmark, Prepared For + Amount block, bronze section bars, items
+// listed as descriptions only per the no-itemized-pricing rule, cream footer).
+// Prints and emails on white; the Axiom preview branches above sits in front
+// of this and the Wallflower variant kept its existing layout.
+function RelicProposalDocument({
+  project, profile, biz, proposalNum, validUntil,
+  proposalScope, costSection, proposalImages, highlights, quotedAmount,
+  fmtDate, money,
+}: {
+  project: CustomWork;
+  profile: ReturnType<typeof resolveEntityProfile>;
+  biz: Partial<Settings>;
+  proposalNum: string;
+  validUntil: string;
+  proposalScope: string;
+  costSection: CustomWork["proposal_cost_section"] | null;
+  proposalImages: string[];
+  highlights: NonNullable<CustomWork["proposal_highlights"]>;
+  quotedAmount: number;
+  fmtDate: (d?: string) => string;
+  money: (n: number) => string;
+}) {
+  const BRONZE = "#906a3a";
+  const INK = "#1a1a17";
+  const MUTED = "#6b6a63";
+  const BORDER = "#e5e0d8";
+  const CREAM = "#f8f4ea";
+  const addressLine2 = [profile.city, profile.state, profile.zip].filter(Boolean).join(", ");
+  const numChars = proposalNum.split("");
+  const costItems = costSection?.items || [];
+  const costTotal = costItems.reduce((s, it) => s + (it.cost || 0), 0);
+  const deposit = costSection?.deposit_amount || 0;
+  const balanceAtCompletion = Math.max(0, costTotal - deposit);
+  const displayTotal = costSection && costSection.show_total !== false ? costTotal : quotedAmount;
+
+  return (
+    <div className="max-w-5xl mx-auto my-8 bg-white print:my-0 print:max-w-none print:shadow-none shadow-sm" style={{ color: INK, border: `1px solid ${BRONZE}` }}>
+
+      {/* Title bar */}
+      <div className="flex items-center justify-between gap-4 px-8 py-3.5" style={{ background: BRONZE, color: "#fff" }}>
+        <div className="font-blueprint font-bold text-lg tracking-wide">Proposal</div>
+        <div className="inline-flex" style={{ border: "1px solid #fff" }} aria-label={proposalNum}>
+          {numChars.map((c, i) => (
+            <span
+              key={i}
+              className="font-blueprint font-bold text-center"
+              style={{
+                width: c === "-" ? 10 : 15,
+                lineHeight: "28px",
+                color: "#fff",
+                borderLeft: i === 0 ? "none" : "1px solid #fff",
+              }}
+            >{c}</span>
+          ))}
+        </div>
+      </div>
+
+      {/* Identity row */}
+      <div className="flex items-center gap-4 px-10 py-5 print:px-8" style={{ borderBottom: `1px solid ${BORDER}` }}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/brand/relic/shield-bronze-lg.png" alt="" style={{ width: 54, height: 54, borderRadius: "50%", border: `1px solid ${INK}` }} />
+        <div>
+          <div className="font-blueprint font-bold leading-none" style={{ fontSize: 28, color: INK }}>RELIC</div>
+          <div className="text-xs mt-1" style={{ color: MUTED }}>Architectural Furnishings &amp; Objects</div>
+        </div>
+        <div className="ml-auto text-right">
+          {profile.address && <div className="font-mono text-xs" style={{ color: MUTED }}>{profile.address}{addressLine2 ? ` · ${addressLine2}` : ""}</div>}
+          {(profile.website || profile.phone) && (
+            <div className="font-mono text-xs mt-0.5" style={{ color: MUTED }}>
+              {profile.website}{profile.website && profile.phone ? " · " : ""}{profile.phone}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Prepared For + Meta */}
+      <div className="grid grid-cols-2 gap-7 px-10 py-6 print:px-8" style={{ borderBottom: `1px solid ${BORDER}` }}>
+        <div>
+          <div className="font-blueprint font-bold uppercase text-[11px]" style={{ color: BRONZE, letterSpacing: "0.1em" }}>Prepared for</div>
+          <div className="mt-2 font-semibold text-[15px]" style={{ color: INK }}>{project.client_name}</div>
+          {project.company_name && <div className="text-[13px] mt-0.5" style={{ color: MUTED }}>{project.company_name}</div>}
+          {project.client_email && <div className="font-mono text-xs mt-1" style={{ color: MUTED }}>{project.client_email}</div>}
+          {project.client_phone && <div className="font-mono text-xs" style={{ color: MUTED }}>{project.client_phone}</div>}
+        </div>
+        <div>
+          <div className="grid grid-cols-[auto_auto] gap-x-3 gap-y-1.5 text-[13px]">
+            <div className="text-right" style={{ color: MUTED }}>Prepared</div>
+            <div className="font-mono" style={{ color: INK }}>{fmtDate(new Date().toISOString().split("T")[0])}</div>
+            {validUntil && (<>
+              <div className="text-right" style={{ color: MUTED }}>Valid until</div>
+              <div className="font-mono" style={{ color: INK }}>{fmtDate(validUntil)}</div>
+            </>)}
+            {project.start_date && (<>
+              <div className="text-right" style={{ color: MUTED }}>Est. start</div>
+              <div className="font-mono" style={{ color: INK }}>{fmtDate(project.start_date)}</div>
+            </>)}
+            {project.due_date && (<>
+              <div className="text-right" style={{ color: MUTED }}>Est. completion</div>
+              <div className="font-mono" style={{ color: INK }}>{fmtDate(project.due_date)}</div>
+            </>)}
+          </div>
+          <div className="mt-4 px-3.5 py-3 flex justify-between items-baseline" style={{ background: CREAM, border: `1px solid ${BRONZE}` }}>
+            <div className="font-blueprint font-bold uppercase text-[11px]" style={{ color: BRONZE, letterSpacing: "0.08em" }}>Quoted amount</div>
+            <div className="font-mono font-bold text-lg" style={{ color: INK }}>{money(displayTotal)}</div>
+          </div>
+        </div>
+      </div>
+
+      {/* Project */}
+      <div className="px-10 py-2.5 print:px-8" style={{ background: BRONZE }}>
+        <div className="font-blueprint font-bold uppercase text-xs tracking-widest" style={{ color: "#fff" }}>Project</div>
+      </div>
+      <div className="px-10 py-6 print:px-8" style={{ borderBottom: `1px solid ${BORDER}` }}>
+        <div className="font-semibold text-[15px]" style={{ color: INK }}>{project.project_name}</div>
+        {project.project_description && (
+          <p className="text-[13.5px] mt-2 leading-relaxed whitespace-pre-wrap" style={{ color: INK }}>{project.project_description}</p>
+        )}
+        {project.timeline && <p className="text-xs mt-3" style={{ color: MUTED }}>Timeline: {project.timeline}</p>}
+      </div>
+
+      {/* Highlights */}
+      {highlights.length > 0 && (<>
+        <div className="px-10 py-2.5 print:px-8" style={{ background: BRONZE }}>
+          <div className="font-blueprint font-bold uppercase text-xs tracking-widest" style={{ color: "#fff" }}>Project highlights</div>
+        </div>
+        <div className="px-10 py-6 print:px-8" style={{ borderBottom: `1px solid ${BORDER}` }}>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 print:grid-cols-2">
+            {highlights.map((h, i) => (
+              <div key={i} className="pl-4 py-1" style={{ borderLeft: `3px solid ${BRONZE}` }}>
+                <div className="font-semibold text-sm mb-1" style={{ color: INK }}>{h.title}</div>
+                <p className="text-[13px] leading-relaxed whitespace-pre-wrap" style={{ color: MUTED }}>{h.body}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </>)}
+
+      {/* Scope of Work */}
+      {proposalScope && (<>
+        <div className="px-10 py-2.5 print:px-8" style={{ background: BRONZE }}>
+          <div className="font-blueprint font-bold uppercase text-xs tracking-widest" style={{ color: "#fff" }}>Scope of work</div>
+        </div>
+        <div className="px-10 py-6 print:px-8" style={{ borderBottom: `1px solid ${BORDER}` }}>
+          <p className="text-[13.5px] leading-relaxed whitespace-pre-wrap" style={{ color: INK }}>{proposalScope}</p>
+        </div>
+      </>)}
+
+      {/* What's included — services only, no per-line pricing (RELIC rule) */}
+      {costItems.length > 0 && (<>
+        <div className="px-10 py-2.5 print:px-8" style={{ background: BRONZE }}>
+          <div className="font-blueprint font-bold uppercase text-xs tracking-widest" style={{ color: "#fff" }}>What&rsquo;s included</div>
+        </div>
+        <div className="px-10 pb-3 print:px-8">
+          {costItems.map((item, i) => (
+            <div key={i} className="py-3.5" style={{ borderBottom: i === costItems.length - 1 ? "none" : `1px solid ${BORDER}` }}>
+              <div className="font-semibold" style={{ color: INK }}>{item.description || "—"}</div>
+            </div>
+          ))}
+        </div>
+
+        {/* Totals block — Total + optional Deposit / Balance due at completion */}
+        {costSection?.show_total !== false && (
+          <div className="flex justify-end px-10 py-6 print:px-8" style={{ borderTop: `1px solid ${BORDER}` }}>
+            <div style={{ width: 320 }} className="text-[13.5px]">
+              <div className="flex justify-between pt-1 font-bold" style={{ color: INK }}>
+                <span>Total</span>
+                <span className="font-mono">{money(costTotal)}</span>
+              </div>
+              {deposit > 0 && (
+                <>
+                  <div className="flex justify-between pt-2.5 mt-1.5" style={{ borderTop: `1px solid ${BORDER}`, color: MUTED }}>
+                    <span>Deposit due</span>
+                    <span className="font-mono" style={{ color: INK }}>{money(deposit)}</span>
+                  </div>
+                  <div className="flex justify-between py-1" style={{ color: MUTED }}>
+                    <span>Balance due at completion</span>
+                    <span className="font-mono">{money(balanceAtCompletion)}</span>
+                  </div>
+                </>
+              )}
+              <div className="flex justify-between items-baseline px-3.5 py-2.5 mt-2.5" style={{ background: CREAM, border: `1px solid ${BRONZE}` }}>
+                <span className="font-blueprint font-bold uppercase text-[11px]" style={{ color: BRONZE, letterSpacing: "0.08em" }}>Quoted amount</span>
+                <span className="font-mono font-bold text-base" style={{ color: INK }}>{money(costTotal)}</span>
+              </div>
+            </div>
+          </div>
+        )}
+      </>)}
+
+      {/* Gallery */}
+      {proposalImages.length > 0 && (<>
+        <div className="px-10 py-2.5 print:px-8" style={{ background: BRONZE }}>
+          <div className="font-blueprint font-bold uppercase text-xs tracking-widest" style={{ color: "#fff" }}>Gallery</div>
+        </div>
+        <div className="px-10 py-6 print:px-8" style={{ borderBottom: `1px solid ${BORDER}` }}>
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-3 print:grid-cols-3">
+            {proposalImages.map((url, i) => (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img key={i} src={url} alt="" className="w-full aspect-video object-cover" style={{ border: `1px solid ${BORDER}` }} />
+            ))}
+          </div>
+        </div>
+      </>)}
+
+      {/* Terms */}
+      {biz.terms_text && (
+        <div className="px-10 pt-5 pb-6 print:px-8" style={{ borderTop: `1px solid ${BORDER}` }}>
+          <div className="font-blueprint font-bold uppercase text-[11px] mb-2" style={{ color: BRONZE, letterSpacing: "0.1em" }}>Terms</div>
+          <p className="text-[11.5px] whitespace-pre-wrap leading-relaxed" style={{ color: MUTED }}>{biz.terms_text}</p>
+        </div>
+      )}
+
+      {/* Footer */}
+      <div className="px-10 py-3.5 print:px-8 flex justify-between items-center text-xs" style={{ background: CREAM, borderTop: `1px solid ${BORDER}`, color: MUTED }}>
+        <div>Thank you — RELIC</div>
+        <div className="font-mono">{profile.website || "relicbuilt.com"}</div>
       </div>
     </div>
   );
