@@ -55,11 +55,12 @@ const ASSETS: Asset[] = [
       .tag { font-weight: 400; font-size: 11px; margin-top: 5px; letter-spacing: 0.07em; color: #6b6a63; white-space: nowrap; }`,
   },
   {
-    // Title-bar word "Invoice" — white Blueprint on transparent; sits
-    // on the bronze title bar in emailed invoices.
+    // Title-bar word "Invoice" — white Blueprint on transparent; sits on
+    // the bronze title bar in emailed invoices. Blueprint renders caps-only
+    // so this reads INVOICE even though the HTML says Invoice.
     outFile: "public/brand/relic/invoice-label.png",
-    w: 100,
-    h: 28,
+    w: 140,
+    h: 32,
     innerHtml: `<div class="label">Invoice</div>`,
     cssExtra: `
       #target { font-family: "Relic Blueprint", monospace; color: #ffffff; display: flex; align-items: center; }
@@ -68,12 +69,24 @@ const ASSETS: Asset[] = [
   {
     // Title-bar word "Proposal" — same treatment for proposals.
     outFile: "public/brand/relic/proposal-label.png",
-    w: 120,
-    h: 28,
+    w: 160,
+    h: 32,
     innerHtml: `<div class="label">Proposal</div>`,
     cssExtra: `
       #target { font-family: "Relic Blueprint", monospace; color: #ffffff; display: flex; align-items: center; }
       .label { font-weight: 700; font-size: 22px; line-height: 1; letter-spacing: 0.04em; }`,
+  },
+  {
+    // "What's Included" section bar on the invoice — Blueprint white on
+    // transparent, sits on the bronze bar. Blueprint has no apostrophe so
+    // we render WHATS INCLUDED (the font's caps-only shape swallows the ').
+    outFile: "public/brand/relic/whats-included-label.png",
+    w: 220,
+    h: 24,
+    innerHtml: `<div class="label">What&rsquo;s Included</div>`,
+    cssExtra: `
+      #target { font-family: "Relic Blueprint", monospace; color: #ffffff; display: flex; align-items: center; }
+      .label { font-weight: 700; font-size: 15px; line-height: 1; letter-spacing: 0.1em; }`,
   },
 ];
 

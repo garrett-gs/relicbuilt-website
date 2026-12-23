@@ -80,6 +80,7 @@ export function generateInvoiceHtml(inv: Invoice, terms = "", forEmail = false, 
     // scripts/render-relic-blueprint-assets.ts.
     const wordmarkUrl = `${siteBase}/brand/relic/wordmark.png`;
     const invoiceLabelUrl = `${siteBase}/brand/relic/invoice-label.png`;
+    const whatsIncludedLabelUrl = `${siteBase}/brand/relic/whats-included-label.png`;
     const invoiceChars = String(inv.invoice_number || "").split("");
     // Beat Gmail/Apple Mail auto-linking: wrap every address, phone, email
     // and website in a real <a> with EXPLICIT color + no underline. Gmail
@@ -116,13 +117,16 @@ export function generateInvoiceHtml(inv: Invoice, terms = "", forEmail = false, 
     return `
 <div ${relicWrap}>
 
-  <!-- Title bar — bronze, "Invoice" Blueprint label + digit-cell number -->
+  <!-- Title bar — bronze, "Invoice" Blueprint label + digit-cell number.
+       Label and digit cells live in their own <td>s with a 32px gutter
+       <td> between them so no email client crunches the gap away. -->
   <div style="background:${BRONZE};color:#fff;padding:16px 32px;">
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
       <tr>
-        <td style="vertical-align:middle;">
-          <img src="${invoiceLabelUrl}" alt="Invoice" width="92" height="26" style="width:92px;height:26px;display:block;" />
+        <td style="vertical-align:middle;width:1%;white-space:nowrap;">
+          <img src="${invoiceLabelUrl}" alt="Invoice" width="120" height="28" style="width:120px;height:28px;display:block;" />
         </td>
+        <td style="width:32px;">&nbsp;</td>
         <td style="vertical-align:middle;text-align:right;">
           <div style="display:inline-block;border:1px solid #fff;" aria-label="${esc(inv.invoice_number)}">
             ${invoiceChars.map((c, i) => `<span style="display:inline-block;width:20px;line-height:28px;text-align:center;color:#fff;font-family:'Courier New',monospace;font-weight:bold;${i === 0 ? "" : "border-left:1px solid #fff;"}">${esc(c)}</span>`).join("")}
@@ -132,28 +136,30 @@ export function generateInvoiceHtml(inv: Invoice, terms = "", forEmail = false, 
     </table>
   </div>
 
-  <!-- Identity row -->
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-bottom:1px solid ${BORDER};">
-    <tr>
-      <td style="padding:20px 32px;vertical-align:middle;">
-        <table role="presentation" cellspacing="0" cellpadding="0">
-          <tr>
-            <td style="padding-right:18px;vertical-align:middle;">
-              <img src="${shieldUrl}" alt="" width="54" height="54" style="width:54px;height:54px;border-radius:50%;border:1px solid ${INK};display:block;" />
-            </td>
-            <td style="vertical-align:middle;">
-              <img src="${wordmarkUrl}" alt="RELIC — Architectural Furnishings & Objects" width="300" height="46" style="width:300px;height:46px;display:block;" />
-            </td>
-          </tr>
-        </table>
-      </td>
-      <td style="padding:20px 32px;vertical-align:middle;text-align:right;white-space:nowrap;">
-        ${streetLine ? `<div style="font-family:'Courier New',monospace;font-size:12px;color:${MUTED};">${addrLink(streetLine)}</div>` : ""}
-        ${cityStateLine ? `<div style="font-family:'Courier New',monospace;font-size:12px;color:${MUTED};margin-top:3px;">${addrLink(cityStateLine)}</div>` : ""}
-        ${contactLinked ? `<div style="font-family:'Courier New',monospace;font-size:12px;color:${MUTED};margin-top:3px;">${contactLinked}</div>` : ""}
-      </td>
-    </tr>
-  </table>
+  <!-- Masthead — shield + RELIC wordmark centered. Keeping them together
+       instead of stretched across the row with the address stops the
+       right-side block from being pushed off the page. -->
+  <div style="padding:24px 32px 16px;text-align:center;">
+    <table role="presentation" cellspacing="0" cellpadding="0" style="margin:0 auto;">
+      <tr>
+        <td style="padding-right:18px;vertical-align:middle;">
+          <img src="${shieldUrl}" alt="" width="60" height="60" style="width:60px;height:60px;border-radius:50%;border:1px solid ${INK};display:block;" />
+        </td>
+        <td style="vertical-align:middle;">
+          <img src="${wordmarkUrl}" alt="RELIC — Architectural Furnishings & Objects" width="304" height="46" style="width:304px;height:46px;display:block;" />
+        </td>
+      </tr>
+    </table>
+  </div>
+
+  <!-- Address strip — one centered line beneath the masthead, so nothing
+       competes with the RELIC lockup. -->
+  ${(streetLine || cityStateLine || contactLinked) ? `
+  <div style="padding:0 32px 20px;text-align:center;font-family:'Courier New',monospace;font-size:12px;color:${MUTED};border-bottom:1px solid ${BORDER};">
+    ${[streetLine ? addrLink(streetLine) : "", cityStateLine ? addrLink(cityStateLine) : "", contactLinked]
+      .filter(Boolean)
+      .join(' <span style="color:' + MUTED + ';">&nbsp;·&nbsp;</span> ')}
+  </div>` : `<div style="border-bottom:1px solid ${BORDER};"></div>`}
 
   <!-- Bill To + Meta -->
   <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-bottom:1px solid ${BORDER};">
@@ -181,9 +187,9 @@ export function generateInvoiceHtml(inv: Invoice, terms = "", forEmail = false, 
     </tr>
   </table>
 
-  <!-- Items bar -->
-  <div style="background:${BRONZE};padding:10px 32px;">
-    <div style="font-family:Georgia,'Times New Roman',serif;font-weight:bold;text-transform:uppercase;font-size:12px;letter-spacing:0.14em;color:#fff;">What&rsquo;s included</div>
+  <!-- Items bar — "What's Included" baked as a Blueprint PNG -->
+  <div style="background:${BRONZE};padding:11px 32px;">
+    <img src="${whatsIncludedLabelUrl}" alt="What's Included" width="180" height="20" style="width:180px;height:20px;display:block;" />
   </div>
 
   <!-- Services — descriptions only, no per-line pricing -->
