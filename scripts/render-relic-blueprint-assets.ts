@@ -76,18 +76,32 @@ const ASSETS: Asset[] = [
       #target { font-family: "Relic Blueprint", monospace; color: #ffffff; display: flex; align-items: center; }
       .label { font-weight: 700; font-size: 22px; line-height: 1; letter-spacing: 0.04em; }`,
   },
-  {
-    // "What's Included" section bar on the invoice — Blueprint white on
-    // transparent, sits on the bronze bar. Blueprint has no apostrophe so
-    // we render WHATS INCLUDED (the font's caps-only shape swallows the ').
-    outFile: "public/brand/relic/whats-included-label.png",
-    w: 220,
+  // All bronze-bar section labels — Blueprint white on transparent. The
+  // canvas is generously wide so no label gets clipped; the <img>
+  // consumer displays at the label's natural width.
+  ...(
+    [
+      { slug: "section-project", label: "Project" },
+      { slug: "section-project-highlights", label: "Project highlights" },
+      { slug: "section-scope-of-work", label: "Scope of work" },
+      { slug: "section-final-drawing", label: "Final drawing" },
+      { slug: "section-project-images", label: "Project images" },
+      { slug: "section-reference-notes", label: "Reference notes" },
+      { slug: "section-schedule", label: "Schedule" },
+      { slug: "section-attachments", label: "Attachments" },
+      { slug: "section-investment", label: "Investment" },
+      { slug: "section-gallery", label: "Gallery" },
+      { slug: "whats-included-label", label: "What&rsquo;s Included" },
+    ] as const
+  ).map(({ slug, label }) => ({
+    outFile: `public/brand/relic/${slug}.png`,
+    w: 320,
     h: 24,
-    innerHtml: `<div class="label">What&rsquo;s Included</div>`,
+    innerHtml: `<div class="label">${label}</div>`,
     cssExtra: `
       #target { font-family: "Relic Blueprint", monospace; color: #ffffff; display: flex; align-items: center; }
-      .label { font-weight: 700; font-size: 15px; line-height: 1; letter-spacing: 0.1em; }`,
-  },
+      .label { font-weight: 700; font-size: 15px; line-height: 1; letter-spacing: 0.1em; white-space: nowrap; }`,
+  })),
 ];
 
 async function main() {
