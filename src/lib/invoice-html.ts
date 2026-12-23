@@ -68,6 +68,131 @@ export function generateInvoiceHtml(inv: Invoice, terms = "", forEmail = false, 
 
   const addressLine2 = [profile?.city, profile?.state, profile?.zip].filter(Boolean).join(", ");
 
+  if (inv.entity === "relic") {
+    const BRONZE = "#906a3a";
+    const INK = "#1a1a17";
+    const MUTED = "#6b6a63";
+    const BORDER = "#e5e0d8";
+    const CREAM = "#f8f4ea";
+    const shieldUrl = `${siteBase}/brand/relic/shield-bronze-lg.png`;
+    const invoiceChars = String(inv.invoice_number || "").split("");
+    const relicWrap = forEmail
+      ? `style="max-width:680px;margin:0 auto;font-family:Arial,Helvetica,sans-serif;color:${INK};background:#fff;border:1px solid ${BRONZE};"`
+      : `style="max-width:760px;margin:0 auto;font-family:Arial,Helvetica,sans-serif;color:${INK};background:#fff;border:1px solid ${BRONZE};"`;
+    const addrRight = [profile?.address, addressLine2].filter(Boolean).join(" · ");
+    const contactRight = [profile?.website, profile?.phone].filter(Boolean).join(" · ");
+
+    return `
+<div ${relicWrap}>
+
+  <!-- Title bar — bronze, "Invoice" + digit-cell number -->
+  <div style="background:${BRONZE};color:#fff;padding:14px 28px;display:flex;align-items:center;justify-content:space-between;">
+    <div style="font-family:Georgia,'Times New Roman',serif;font-weight:bold;font-size:18px;letter-spacing:0.04em;">Invoice</div>
+    <div style="display:inline-block;border:1px solid #fff;" aria-label="${esc(inv.invoice_number)}">
+      ${invoiceChars.map((c, i) => `<span style="display:inline-block;width:20px;line-height:28px;text-align:center;color:#fff;font-family:'Courier New',monospace;font-weight:bold;${i === 0 ? "" : "border-left:1px solid #fff;"}">${esc(c)}</span>`).join("")}
+    </div>
+  </div>
+
+  <!-- Identity row -->
+  <div style="display:flex;align-items:center;gap:16px;padding:20px 32px;border-bottom:1px solid ${BORDER};">
+    <img src="${shieldUrl}" alt="" width="54" height="54" style="width:54px;height:54px;border-radius:50%;border:1px solid ${INK};display:block;" />
+    <div>
+      <div style="font-family:Georgia,'Times New Roman',serif;font-weight:bold;font-size:28px;color:${INK};line-height:1;letter-spacing:0.02em;">RELIC</div>
+      <div style="font-size:12px;color:${MUTED};margin-top:4px;">Architectural Furnishings &amp; Objects</div>
+    </div>
+    <div style="margin-left:auto;text-align:right;">
+      ${addrRight ? `<div style="font-family:'Courier New',monospace;font-size:12px;color:${MUTED};">${esc(addrRight)}</div>` : ""}
+      ${contactRight ? `<div style="font-family:'Courier New',monospace;font-size:12px;color:${MUTED};margin-top:2px;">${esc(contactRight)}</div>` : ""}
+    </div>
+  </div>
+
+  <!-- Bill To + Meta -->
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-bottom:1px solid ${BORDER};">
+    <tr>
+      <td style="width:50%;padding:24px 16px 24px 32px;vertical-align:top;">
+        <div style="font-family:Georgia,'Times New Roman',serif;font-weight:bold;text-transform:uppercase;font-size:11px;letter-spacing:0.1em;color:${BRONZE};">Bill to</div>
+        <div style="margin-top:8px;font-weight:600;font-size:15px;color:${INK};">${esc(inv.client_name)}</div>
+        ${inv.client_email ? `<div style="font-family:'Courier New',monospace;font-size:12px;color:${MUTED};margin-top:2px;">${esc(inv.client_email)}</div>` : ""}
+        ${inv.client_phone ? `<div style="font-family:'Courier New',monospace;font-size:12px;color:${MUTED};">${esc(inv.client_phone)}</div>` : ""}
+        ${inv.description ? `<div style="font-size:13px;color:${INK};margin-top:10px;line-height:1.4;">${esc(inv.description)}</div>` : ""}
+      </td>
+      <td style="width:50%;padding:24px 32px 24px 16px;vertical-align:top;">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="font-size:13px;">
+          ${inv.issued_date ? `<tr><td style="padding:2px 12px 2px 0;text-align:right;color:${MUTED};">Invoice date</td><td style="padding:2px 0;font-family:'Courier New',monospace;color:${INK};">${fmtDate(inv.issued_date)}</td></tr>` : ""}
+          ${inv.due_date ? `<tr><td style="padding:2px 12px 2px 0;text-align:right;color:${MUTED};">Payment due</td><td style="padding:2px 0;font-family:'Courier New',monospace;color:${INK};">${fmtDate(inv.due_date)}</td></tr>` : ""}
+          ${inv.reference_number ? `<tr><td style="padding:2px 12px 2px 0;text-align:right;color:${MUTED};">Reference</td><td style="padding:2px 0;font-family:'Courier New',monospace;color:${INK};">${esc(inv.reference_number)}</td></tr>` : ""}
+        </table>
+        <div style="margin-top:16px;background:${CREAM};border:1px solid ${BRONZE};padding:12px 14px;display:flex;justify-content:space-between;align-items:baseline;">
+          <span style="font-family:Georgia,'Times New Roman',serif;font-weight:bold;text-transform:uppercase;font-size:11px;letter-spacing:0.08em;color:${BRONZE};">Amount due</span>
+          <span style="font-family:'Courier New',monospace;font-weight:bold;font-size:18px;color:${INK};">${money(amountDue)}</span>
+        </div>
+      </td>
+    </tr>
+  </table>
+
+  <!-- Items bar -->
+  <div style="background:${BRONZE};padding:10px 32px;">
+    <div style="font-family:Georgia,'Times New Roman',serif;font-weight:bold;text-transform:uppercase;font-size:12px;letter-spacing:0.14em;color:#fff;">What&rsquo;s included</div>
+  </div>
+
+  <!-- Services — descriptions only, no per-line pricing -->
+  <div style="padding:0 32px 12px;">
+    ${lineItems.length > 0
+      ? lineItems.map((li, i) => `
+    <div style="padding:14px 0;${i === lineItems.length - 1 ? "" : `border-bottom:1px solid ${BORDER};`}">
+      <div style="font-weight:600;color:${INK};font-size:14px;">${esc(li.category && li.description ? `${li.category} — ${li.description}` : (li.category || li.description || "—"))}</div>
+    </div>`).join("")
+      : `<div style="padding:24px 0;text-align:center;font-size:13px;color:${MUTED};">No line items added yet</div>`}
+  </div>
+
+  <!-- Totals -->
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-top:1px solid ${BORDER};">
+    <tr>
+      <td style="padding:24px 32px;">
+        <table role="presentation" align="right" cellspacing="0" cellpadding="0" style="width:320px;font-size:13.5px;">
+          <tr><td style="padding:4px 0;color:${MUTED};">Project total</td><td style="padding:4px 0;text-align:right;font-family:'Courier New',monospace;color:${INK};">${money(subtotal)}</td></tr>
+          ${discountAmt > 0 ? `<tr><td style="padding:4px 0;color:${MUTED};">Discount</td><td style="padding:4px 0;text-align:right;font-family:'Courier New',monospace;color:#15803d;">-${money(discountAmt)}</td></tr>` : ""}
+          ${inv.tax_rate > 0 ? `<tr><td style="padding:4px 0;color:${MUTED};">Tax (${inv.tax_rate}%)</td><td style="padding:4px 0;text-align:right;font-family:'Courier New',monospace;color:${INK};">${money(taxAmt)}</td></tr>` : ""}
+          ${paid > 0 ? `<tr><td style="padding:4px 0;color:${MUTED};">Paid to date</td><td style="padding:4px 0;text-align:right;font-family:'Courier New',monospace;color:${MUTED};">-${money(paid)}</td></tr>` : ""}
+          ${lateFeeAmt > 0 ? `<tr><td style="padding:4px 0;color:#b91c1c;">Late fee (${+(lateApr * 100).toFixed(2)}% APR · ${lateDays} day${lateDays === 1 ? "" : "s"} overdue)</td><td style="padding:4px 0;text-align:right;font-family:'Courier New',monospace;color:#b91c1c;">${money(lateFeeAmt)}</td></tr>` : ""}
+          <tr><td colspan="2" style="padding:10px 0 4px;border-top:1px solid ${BORDER};"></td></tr>
+          <tr><td style="padding:2px 0;font-weight:bold;color:${INK};">Total</td><td style="padding:2px 0;text-align:right;font-family:'Courier New',monospace;font-weight:bold;color:${INK};">${money(total)}</td></tr>
+          <tr><td colspan="2" style="padding-top:12px;">
+            <div style="background:${CREAM};border:1px solid ${BRONZE};padding:10px 14px;display:flex;justify-content:space-between;align-items:baseline;">
+              <span style="font-family:Georgia,'Times New Roman',serif;font-weight:bold;text-transform:uppercase;font-size:11px;letter-spacing:0.08em;color:${BRONZE};">Amount due</span>
+              <span style="font-family:'Courier New',monospace;font-weight:bold;font-size:16px;color:${INK};">${money(amountDue)}</span>
+            </div>
+          </td></tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+
+  ${forEmail && amountDue > 0 && inv.status !== "paid" ? `
+  <!-- Pay-online CTA -->
+  <div style="text-align:center;padding:4px 32px 28px;">
+    <a href="${payUrl}" style="display:inline-block;background:${BRONZE};color:#fff;text-decoration:none;padding:14px 40px;font-size:15px;font-weight:bold;letter-spacing:0.04em;font-family:Georgia,'Times New Roman',serif;">Review &amp; Pay Invoice &rarr;</a>
+    <p style="margin:10px 0 0;font-size:11px;color:${MUTED};">Sign-off and payment are handled together on the next page.</p>
+  </div>` : ""}
+
+  <!-- Terms — legal boilerplate only. Per-invoice Payment Terms are
+       intentionally omitted on the RELIC document; the pay page's sign-off
+       carries that acknowledgment. -->
+  ${terms ? `
+  <div style="padding:20px 32px 24px;border-top:1px solid ${BORDER};">
+    <div style="font-family:Georgia,'Times New Roman',serif;font-weight:bold;text-transform:uppercase;font-size:11px;letter-spacing:0.1em;color:${BRONZE};margin-bottom:8px;">Terms</div>
+    <p style="margin:0;font-size:11.5px;color:${MUTED};white-space:pre-wrap;line-height:1.6;">${esc(terms)}</p>
+  </div>` : ""}
+
+  <!-- Footer -->
+  <div style="background:${CREAM};border-top:1px solid ${BORDER};padding:14px 32px;display:flex;justify-content:space-between;align-items:center;font-size:12px;color:${MUTED};">
+    <div>Thank you &mdash; RELIC</div>
+    <div style="font-family:'Courier New',monospace;">${esc(profile?.website || "relicbuilt.com")}</div>
+  </div>
+
+</div>`;
+  }
+
   return `
 <div ${wrap}>
 
