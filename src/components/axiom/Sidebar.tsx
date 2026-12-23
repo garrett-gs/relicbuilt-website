@@ -46,8 +46,6 @@ const navSections = [
   {
     label: "Tools",
     items: [
-      { href: "/receipts", icon: Camera, label: "Receipts" },
-      { href: "/clock", icon: Clock, label: "Time Clock" },
       { href: "/axiom/inventory?scan=1", icon: ScanLine, label: "Scan to Inventory" },
     ],
   },

@@ -19,7 +19,7 @@ import { SITE_ENTITY } from "@/lib/axiom-site";
 const Login = SITE_ENTITY === "relic" ? RelicLogin : AxiomLogin;
 
 // Staff accounts are a Time Clock only — no other Axiom surface.
-const STAFF_HOME = "/axiom/timeclock";
+const STAFF_HOME = "/clock";
 
 function AxiomShell({ children }: { children: React.ReactNode }) {
   const { session, loading, signOut, userEmail } = useAuth();
@@ -39,9 +39,11 @@ function AxiomShell({ children }: { children: React.ReactNode }) {
     return <>{children}</>;
   }
 
-  // Time Clock: full-screen like a kiosk, but signed in. A shared shop device
-  // signs in once with a shop account and uses the name + PIN picker.
-  if (pathname === STAFF_HOME) {
+  // Time Clock admin page: full-screen like a kiosk, but signed in. A shared
+  // shop device signs in once with a shop account and uses the name + PIN
+  // picker here; admins also use this URL for manual entry + approvals. The
+  // daily phone surface is /clock, outside /axiom entirely.
+  if (pathname === "/axiom/timeclock") {
     if (loading) {
       return (
         <div className="min-h-screen flex items-center justify-center bg-background">
