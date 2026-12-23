@@ -77,6 +77,9 @@ export function generateProposalHtml(
     const CREAM = "#f8f4ea";
     const siteBase = (process.env.NEXT_PUBLIC_SITE_URL || "https://relicbuilt.com").replace(/\/+$/, "");
     const shieldUrl = `${siteBase}/brand/relic/shield-bronze-lg.png`;
+    // Pre-rendered RELIC wordmark + tagline in Relic Blueprint. See the
+    // invoice-html comment next to wordmarkUrl.
+    const wordmarkUrl = `${siteBase}/brand/relic/wordmark.png`;
     const numChars = String(proposalNum).split("");
     const relicWrap = forEmail
       ? `style="max-width:680px;margin:0 auto;font-family:Arial,Helvetica,sans-serif;color:${INK};background:#fff;border:1px solid ${BRONZE};"`
@@ -106,10 +109,7 @@ export function generateProposalHtml(
   <!-- Identity row -->
   <div style="display:flex;align-items:center;gap:16px;padding:20px 32px;border-bottom:1px solid ${BORDER};">
     <img src="${shieldUrl}" alt="" width="54" height="54" style="width:54px;height:54px;border-radius:50%;border:1px solid ${INK};display:block;" />
-    <div>
-      <div style="font-family:Georgia,'Times New Roman',serif;font-weight:bold;font-size:28px;color:${INK};line-height:1;letter-spacing:0.02em;">RELIC</div>
-      <div style="font-size:12px;color:${MUTED};margin-top:4px;">Architectural Furnishings &amp; Objects</div>
-    </div>
+    <img src="${wordmarkUrl}" alt="RELIC — Architectural Furnishings & Objects" width="320" height="52" style="width:320px;height:52px;display:block;" />
     <div style="margin-left:auto;text-align:right;">
       ${streetLine ? `<div style="font-family:'Courier New',monospace;font-size:12px;color:${MUTED};">${esc(streetLine)}</div>` : ""}
       ${cityStateLine ? `<div style="font-family:'Courier New',monospace;font-size:12px;color:${MUTED};margin-top:2px;">${esc(cityStateLine)}</div>` : ""}
@@ -752,6 +752,9 @@ export function generateEstimateProposalHtml({
     const CREAM = "#f8f4ea";
     const siteBase = (process.env.NEXT_PUBLIC_SITE_URL || "https://relicbuilt.com").replace(/\/+$/, "");
     const shieldUrl = `${siteBase}/brand/relic/shield-bronze-lg.png`;
+    // Pre-rendered RELIC wordmark + tagline in Relic Blueprint — see the
+    // invoice-html comment next to wordmarkUrl.
+    const wordmarkUrl = `${siteBase}/brand/relic/wordmark.png`;
     const numChars = String(estimate.estimate_number || "").split("");
 
     const relicWrap = forEmail
@@ -773,10 +776,7 @@ export function generateEstimateProposalHtml({
       </div>
       <div style="display:flex;align-items:center;gap:16px;padding:24px 32px;border-bottom:1px solid ${BORDER};">
         <img src="${shieldUrl}" alt="" width="64" height="64" style="width:64px;height:64px;border-radius:50%;border:1px solid ${INK};display:block;" />
-        <div>
-          <div style="font-family:Georgia,'Times New Roman',serif;font-weight:bold;font-size:32px;color:${INK};line-height:1;letter-spacing:0.02em;">RELIC</div>
-          <div style="font-size:12px;color:${MUTED};margin-top:4px;">Architectural Furnishings &amp; Objects</div>
-        </div>
+        <img src="${wordmarkUrl}" alt="RELIC — Architectural Furnishings & Objects" width="360" height="58" style="width:360px;height:58px;display:block;" />
       </div>
       <div style="padding:28px 32px;text-align:center;">
         <h1 style="margin:0;font-family:Georgia,'Times New Roman',serif;font-weight:bold;font-size:28px;color:${INK};letter-spacing:0.02em;">${esc(estimate.project_name || "")}</h1>
@@ -955,10 +955,7 @@ export function generateEstimateProposalHtml({
     <!-- Identity row -->
     <div style="display:flex;align-items:center;gap:16px;padding:20px 32px;border-bottom:1px solid ${BORDER};">
       <img src="${shieldUrl}" alt="" width="54" height="54" style="width:54px;height:54px;border-radius:50%;border:1px solid ${INK};display:block;" />
-      <div>
-        <div style="font-family:Georgia,'Times New Roman',serif;font-weight:bold;font-size:28px;color:${INK};line-height:1;letter-spacing:0.02em;">RELIC</div>
-        <div style="font-size:12px;color:${MUTED};margin-top:4px;">Architectural Furnishings &amp; Objects</div>
-      </div>
+      <img src="${wordmarkUrl}" alt="RELIC — Architectural Furnishings & Objects" width="320" height="52" style="width:320px;height:52px;display:block;" />
       <div style="margin-left:auto;text-align:right;">
         ${biz.biz_address ? `<div style="font-family:'Courier New',monospace;font-size:12px;color:${MUTED};">${esc(biz.biz_address)}</div>` : ""}
         ${addressLine2 ? `<div style="font-family:'Courier New',monospace;font-size:12px;color:${MUTED};margin-top:2px;">${esc(addressLine2)}</div>` : ""}
@@ -1138,6 +1135,8 @@ export function generateMasterProposalHtml({
     const CREAM = "#f8f4ea";
     const siteBase = (process.env.NEXT_PUBLIC_SITE_URL || "https://relicbuilt.com").replace(/\/+$/, "");
     const shieldUrl = `${siteBase}/brand/relic/shield-bronze-lg.png`;
+    // Pre-rendered RELIC wordmark + tagline in Relic Blueprint.
+    const wordmarkUrl = `${siteBase}/brand/relic/wordmark.png`;
 
     const wrapAttr = forEmail
       ? `style="max-width:${wrapMax}px;margin:0 auto;font-family:Arial,Helvetica,sans-serif;color:${INK};background:#fff;"`
@@ -1163,10 +1162,7 @@ export function generateMasterProposalHtml({
       <!-- Identity row -->
       <div style="display:flex;align-items:center;gap:16px;padding:20px 32px;border-bottom:1px solid ${BORDER};">
         <img src="${shieldUrl}" alt="" width="54" height="54" style="width:54px;height:54px;border-radius:50%;border:1px solid ${INK};display:block;" />
-        <div>
-          <div style="font-family:Georgia,'Times New Roman',serif;font-weight:bold;font-size:28px;color:${INK};line-height:1;letter-spacing:0.02em;">RELIC</div>
-          <div style="font-size:12px;color:${MUTED};margin-top:4px;">Architectural Furnishings &amp; Objects</div>
-        </div>
+        <img src="${wordmarkUrl}" alt="RELIC — Architectural Furnishings & Objects" width="320" height="52" style="width:320px;height:52px;display:block;" />
       </div>
 
       <!-- Masthead -->

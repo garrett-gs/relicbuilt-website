@@ -75,6 +75,10 @@ export function generateInvoiceHtml(inv: Invoice, terms = "", forEmail = false, 
     const BORDER = "#e5e0d8";
     const CREAM = "#f8f4ea";
     const shieldUrl = `${siteBase}/brand/relic/shield-bronze-lg.png`;
+    // Pre-rendered RELIC wordmark + tagline in Relic Blueprint, so the real
+    // lettering survives email clients that strip @font-face. Generated once
+    // by scripts/render-relic-wordmark.ts.
+    const wordmarkUrl = `${siteBase}/brand/relic/wordmark.png`;
     const invoiceChars = String(inv.invoice_number || "").split("");
     const relicWrap = forEmail
       ? `style="max-width:680px;margin:0 auto;font-family:Arial,Helvetica,sans-serif;color:${INK};background:#fff;border:1px solid ${BRONZE};"`
@@ -99,10 +103,7 @@ export function generateInvoiceHtml(inv: Invoice, terms = "", forEmail = false, 
   <!-- Identity row -->
   <div style="display:flex;align-items:center;gap:16px;padding:20px 32px;border-bottom:1px solid ${BORDER};">
     <img src="${shieldUrl}" alt="" width="54" height="54" style="width:54px;height:54px;border-radius:50%;border:1px solid ${INK};display:block;" />
-    <div>
-      <div style="font-family:Georgia,'Times New Roman',serif;font-weight:bold;font-size:28px;color:${INK};line-height:1;letter-spacing:0.02em;">RELIC</div>
-      <div style="font-size:12px;color:${MUTED};margin-top:4px;">Architectural Furnishings &amp; Objects</div>
-    </div>
+    <img src="${wordmarkUrl}" alt="RELIC — Architectural Furnishings & Objects" width="320" height="52" style="width:320px;height:52px;display:block;" />
     <div style="margin-left:auto;text-align:right;">
       ${streetLine ? `<div style="font-family:'Courier New',monospace;font-size:12px;color:${MUTED};">${esc(streetLine)}</div>` : ""}
       ${cityStateLine ? `<div style="font-family:'Courier New',monospace;font-size:12px;color:${MUTED};margin-top:2px;">${esc(cityStateLine)}</div>` : ""}
