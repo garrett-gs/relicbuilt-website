@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useCallback } from "react";
 import { PurchaseOrder, TeamMember } from "@/types/axiom";
-import { Camera, Check, Plus, X, Loader2, Trash2, ShoppingCart, Package, ArrowLeft } from "lucide-react";
+import { Camera, Check, Plus, X, Loader2, Trash2, ShoppingCart, Package, ArrowLeft, Upload } from "lucide-react";
 import Link from "next/link";
 import { Session } from "@supabase/supabase-js";
 import Button from "@/components/ui/Button";
@@ -157,7 +157,8 @@ export default function ReceiptsApp() {
 
 function ReceiptsMain({ memberName }: { memberName: string }) {
   const entity = SITE_ENTITY || "relic";
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
+  const libraryInputRef = useRef<HTMLInputElement>(null);
   const [step, setStep] = useState<Step>("capture");
   const [imageUrl, setImageUrl] = useState("");
   const [imagePreview, setImagePreview] = useState("");
@@ -185,9 +186,17 @@ function ReceiptsMain({ memberName }: { memberName: string }) {
 
   async function handleFile(file: File) {
     setError("");
-    const reader = new FileReader();
-    reader.onload = (e) => setImagePreview(e.target?.result as string);
-    reader.readAsDataURL(file);
+    const isPdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name);
+
+    // Preview — image files only. PDFs can't render in <img>, so show a
+    // placeholder card in the review step instead.
+    if (!isPdf) {
+      const reader = new FileReader();
+      reader.onload = (e) => setImagePreview(e.target?.result as string);
+      reader.readAsDataURL(file);
+    } else {
+      setImagePreview("");
+    }
     setStep("parsing");
 
     const fd = new FormData();
@@ -201,6 +210,15 @@ function ReceiptsMain({ memberName }: { memberName: string }) {
     }
     const publicUrl: string = upBody.url;
     setImageUrl(publicUrl);
+
+    // The parser is image-only (OpenAI's chat/completions image_url).
+    // For PDFs, skip auto-parse and drop the user into the review form
+    // with an empty line-item row to type manually.
+    if (isPdf) {
+      setItems([{ description: "", qty: 1, unit_price: 0, total: 0 }]);
+      setStep("review");
+      return;
+    }
 
     try {
       const res = await authedFetch("/api/parse-receipt", {
@@ -283,15 +301,19 @@ function ReceiptsMain({ memberName }: { memberName: string }) {
 
       {step === "capture" && (
         <div className="flex flex-col gap-4">
-          <input ref={fileInputRef} type="file" accept="image/*" capture="environment" className="hidden"
+          {/* Two hidden inputs so the hero forces the camera, and the
+              library button opens the Photos / Files picker. */}
+          <input ref={cameraInputRef} type="file" accept="image/*" capture="environment" className="hidden"
+            onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFile(f); }} />
+          <input ref={libraryInputRef} type="file" accept="image/*,application/pdf" className="hidden"
             onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFile(f); }} />
 
           {/* Hero camera tile — fills most of the phone viewport and
               dominates the page like an Expensify "SmartScan" tile. */}
           <button
-            onClick={() => fileInputRef.current?.click()}
+            onClick={() => cameraInputRef.current?.click()}
             className="w-full bg-accent text-background hover:opacity-95 active:scale-[0.99] transition-all flex flex-col items-center justify-center gap-5 py-20 sm:py-24 shadow-sm"
-            style={{ minHeight: "min(60vh, 440px)" }}
+            style={{ minHeight: "min(55vh, 420px)" }}
           >
             <Camera size={88} strokeWidth={1.5} />
             <div className="text-center px-6">
@@ -300,16 +322,30 @@ function ReceiptsMain({ memberName }: { memberName: string }) {
             </div>
           </button>
 
-          {/* Secondary action — lets you skip the photo and type manually. */}
+          {/* Secondary: Upload from library (Photos or Files on iPhone —
+              picks up saved images, screenshots, and PDFs). Images get
+              auto-parsed; PDFs land in the review form for manual entry. */}
+          <button
+            onClick={() => libraryInputRef.current?.click()}
+            className="w-full bg-card border border-border hover:border-accent transition-colors py-5 flex items-center justify-center gap-3 text-foreground"
+          >
+            <Upload size={18} className="text-accent" />
+            <div className="text-left leading-tight">
+              <div className="font-medium text-sm">Upload from library</div>
+              <div className="text-[11px] text-muted">Photo, screenshot, or PDF</div>
+            </div>
+          </button>
+
+          {/* Tertiary: skip the photo entirely and type the receipt by hand. */}
           <button
             onClick={() => {
               setItems([{ description: "", qty: 1, unit_price: 0, total: 0 }]);
               setStep("review");
             }}
-            className="w-full bg-card border border-border hover:border-accent transition-colors py-4 flex items-center justify-center gap-2 text-foreground"
+            className="w-full py-3 flex items-center justify-center gap-2 text-sm text-muted hover:text-foreground"
           >
-            <Plus size={16} />
-            <span className="font-medium text-sm">Add manually</span>
+            <Plus size={14} />
+            <span>Add manually</span>
           </button>
 
           <p className="text-center text-xs text-muted mt-1">
@@ -340,6 +376,20 @@ function ReceiptsMain({ memberName }: { memberName: string }) {
           {imagePreview && (
             /* eslint-disable-next-line @next/next/no-img-element */
             <img src={imagePreview} alt="Receipt" className="w-full max-h-52 object-contain border border-border bg-card rounded" />
+          )}
+          {!imagePreview && imageUrl && /\.pdf($|\?)/i.test(imageUrl) && (
+            <a
+              href={imageUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="flex items-center gap-3 border border-border bg-card rounded px-4 py-3 text-sm text-foreground hover:border-accent transition-colors"
+            >
+              <Package size={18} className="text-accent" />
+              <div className="min-w-0 flex-1">
+                <div className="font-medium truncate">PDF uploaded</div>
+                <div className="text-xs text-muted">Tap to open · auto-parse isn't supported for PDFs, enter the fields below</div>
+              </div>
+            </a>
           )}
           {error && (
             <p className="text-sm text-amber-500 bg-amber-500/10 border border-amber-500/20 px-3 py-2">{error}</p>
