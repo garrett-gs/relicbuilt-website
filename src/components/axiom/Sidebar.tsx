@@ -46,8 +46,8 @@ const navSections = [
   {
     label: "Tools",
     items: [
-      { href: "/receipts", icon: Camera, label: "Scan Receipt" },
-      { href: "/clock", icon: Clock, label: "Clock In/Out" },
+      { href: "/receipts", icon: Camera, label: "Receipts" },
+      { href: "/clock", icon: Clock, label: "Time Clock" },
       { href: "/axiom/inventory?scan=1", icon: ScanLine, label: "Scan to Inventory" },
     ],
   },
@@ -68,7 +68,6 @@ const navSections = [
       // still starts from a work order rather than a Relic hub.
       { href: "/axiom/estimator", icon: Calculator, label: "Estimator", hideOnRelic: true },
       { href: "/axiom/project-library", icon: Library, label: "Project Library" },
-      { href: "/axiom/timeclock", icon: Clock, label: "Time Clock" },
       { href: "/axiom/calendar", icon: CalendarDays, label: "Build Calendar" },
       { href: "/axiom/inventory", icon: Warehouse, label: "Inventory" },
     ],
@@ -87,8 +86,6 @@ const navSections = [
       { href: "/axiom/invoices", icon: FileText, label: "Invoices" },
       { href: "/axiom/purchase-orders", icon: ShoppingCart, label: "Purchase Orders" },
       { href: "/axiom/expenses", icon: Receipt, label: "Expenses" },
-      { href: "/axiom/receipts", icon: Camera, label: "Receipts" },
-      { href: "/receipts", icon: Camera, label: "Receipt App", external: true, sub: true },
     ],
   },
   {
@@ -240,7 +237,7 @@ export default function Sidebar() {
             // the drawer and any bookmarked links.
             .filter((item) => !("hideOnRelic" in item && item.hideOnRelic && isRelic))
             // Staff accounts only ever see the Time Clock.
-            .filter((item) => !isStaff || item.href === "/axiom/timeclock");
+            .filter((item) => !isStaff || item.href === "/clock");
           if (items.length === 0) return null;
           return (
           <div key={section.label} className="mb-5">

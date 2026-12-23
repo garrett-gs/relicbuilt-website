@@ -38,7 +38,7 @@ function ReceiptsHeader() {
           </div>
         </div>
         <Link
-          href="/axiom/receipts"
+          href="/axiom/dashboard"
           className="flex items-center gap-1.5 text-xs font-blueprint font-bold tracking-wider text-muted hover:text-accent transition-colors whitespace-nowrap"
         >
           <ArrowLeft size={13} /> Back to Axiom
@@ -142,7 +142,7 @@ export default function ReceiptsApp() {
             </p>
           </div>
           <Link
-            href="/axiom/receipts"
+            href="/axiom/dashboard"
             className="bg-accent text-background font-blueprint font-bold px-5 py-2.5 text-sm hover:opacity-90 transition-opacity"
           >
             Go to Axiom to sign in

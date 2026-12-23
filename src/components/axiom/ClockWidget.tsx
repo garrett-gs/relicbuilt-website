@@ -107,7 +107,7 @@ export default function ClockWidget() {
 
   // Hidden: not clocked in, or on the Time Clock page itself (the page already
   // shows the live clock there).
-  if (!entry || pathname === "/axiom/timeclock") return null;
+  if (!entry || pathname === "/axiom/timeclock" || pathname === "/clock") return null;
 
   const time = elapsedStr(entry.clock_in);
   void tick; // re-render each second
