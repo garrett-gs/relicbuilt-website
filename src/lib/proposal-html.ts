@@ -115,6 +115,21 @@ export function generateProposalHtml(
     return `
 <div ${relicWrap}>
 
+  <!-- Masthead first — shield + RELIC wordmark centered. Address lives
+       in the cream footer. -->
+  <div style="padding:24px 32px 20px;text-align:center;">
+    <table role="presentation" cellspacing="0" cellpadding="0" style="margin:0 auto;">
+      <tr>
+        <td style="padding-right:18px;vertical-align:middle;">
+          <img src="${shieldUrl}" alt="" width="60" height="60" style="width:60px;height:60px;border-radius:50%;border:1px solid ${INK};display:block;" />
+        </td>
+        <td style="vertical-align:middle;">
+          <img src="${wordmarkUrl}" alt="RELIC — Architectural Furnishings & Objects" width="304" height="46" style="width:304px;height:46px;display:block;" />
+        </td>
+      </tr>
+    </table>
+  </div>
+
   <!-- Title bar — bronze, Blueprint "Proposal" label + digit-cell number.
        Explicit gutter <td> ensures Gmail/Outlook keep real space. -->
   <div style="background:${BRONZE};color:#fff;padding:16px 32px;">
@@ -132,22 +147,6 @@ export function generateProposalHtml(
       </tr>
     </table>
   </div>
-
-  <!-- Masthead — shield + RELIC wordmark centered. Address lives in the
-       cream footer. -->
-  <div style="padding:24px 32px 16px;text-align:center;">
-    <table role="presentation" cellspacing="0" cellpadding="0" style="margin:0 auto;">
-      <tr>
-        <td style="padding-right:18px;vertical-align:middle;">
-          <img src="${shieldUrl}" alt="" width="60" height="60" style="width:60px;height:60px;border-radius:50%;border:1px solid ${INK};display:block;" />
-        </td>
-        <td style="vertical-align:middle;">
-          <img src="${wordmarkUrl}" alt="RELIC — Architectural Furnishings & Objects" width="304" height="46" style="width:304px;height:46px;display:block;" />
-        </td>
-      </tr>
-    </table>
-  </div>
-  <div style="padding-bottom:20px;border-bottom:1px solid ${BORDER};"></div>
 
   <!-- Prepared For + Meta -->
   <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-bottom:1px solid ${BORDER};">
@@ -822,7 +821,7 @@ export function generateEstimateProposalHtml({
         </table>
       </div>`;
     const masthead = `
-      <div style="padding:24px 32px 16px;text-align:center;">
+      <div style="padding:24px 32px 20px;text-align:center;">
         <table role="presentation" cellspacing="0" cellpadding="0" style="margin:0 auto;">
           <tr>
             <td style="padding-right:18px;vertical-align:middle;">
@@ -833,8 +832,7 @@ export function generateEstimateProposalHtml({
             </td>
           </tr>
         </table>
-      </div>
-      <div style="padding-bottom:20px;border-bottom:1px solid ${BORDER};"></div>`;
+      </div>`;
 
     const relicWrap = forEmail
       ? `style="max-width:680px;margin:0 auto;font-family:Arial,Helvetica,sans-serif;color:${INK};background:#fff;"`
@@ -847,8 +845,8 @@ export function generateEstimateProposalHtml({
     // name, prepared-for line, cover image hero.
     const relicCoverHtml = coverImage ? `
     <section class="proposal-page proposal-cover" style="${relicCardStyle}page-break-after:always;min-height:8.25in;display:flex;flex-direction:column;">
-      ${titleBar}
       ${masthead}
+      ${titleBar}
       <div style="padding:28px 32px;text-align:center;">
         <h1 style="margin:0;font-family:Georgia,'Times New Roman',serif;font-weight:bold;font-size:28px;color:${INK};letter-spacing:0.02em;">${esc(estimate.project_name || "")}</h1>
         <p style="margin:10px 0 0;font-size:15px;color:${MUTED};">Prepared for <strong style="color:${INK};font-weight:600;">${esc(preparedFor)}</strong></p>
@@ -1019,8 +1017,8 @@ export function generateEstimateProposalHtml({
 
   <section class="proposal-page proposal-body" style="${relicCardStyle}">
 
-    ${titleBar}
     ${masthead}
+    ${titleBar}
 
     <!-- Prepared For + Meta -->
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-bottom:1px solid ${BORDER};">
@@ -1219,6 +1217,20 @@ export function generateMasterProposalHtml({
 
     const coverRelic = `
     <section style="${cardStyle}">
+      <!-- Masthead first: shield + wordmark centered -->
+      <div style="padding:24px 32px 20px;text-align:center;">
+        <table role="presentation" cellspacing="0" cellpadding="0" style="margin:0 auto;">
+          <tr>
+            <td style="padding-right:18px;vertical-align:middle;">
+              <img src="${shieldUrl}" alt="" width="60" height="60" style="width:60px;height:60px;border-radius:50%;border:1px solid ${INK};display:block;" />
+            </td>
+            <td style="vertical-align:middle;">
+              <img src="${wordmarkUrl}" alt="RELIC — Architectural Furnishings & Objects" width="304" height="46" style="width:304px;height:46px;display:block;" />
+            </td>
+          </tr>
+        </table>
+      </div>
+
       <!-- Title bar — Blueprint "Proposal" label + date on the right -->
       <div style="background:${BRONZE};color:#fff;padding:16px 32px;">
         <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
@@ -1231,21 +1243,6 @@ export function generateMasterProposalHtml({
           </tr>
         </table>
       </div>
-
-      <!-- Masthead: shield + wordmark centered -->
-      <div style="padding:24px 32px 16px;text-align:center;">
-        <table role="presentation" cellspacing="0" cellpadding="0" style="margin:0 auto;">
-          <tr>
-            <td style="padding-right:18px;vertical-align:middle;">
-              <img src="${shieldUrl}" alt="" width="60" height="60" style="width:60px;height:60px;border-radius:50%;border:1px solid ${INK};display:block;" />
-            </td>
-            <td style="vertical-align:middle;">
-              <img src="${wordmarkUrl}" alt="RELIC — Architectural Furnishings & Objects" width="304" height="46" style="width:304px;height:46px;display:block;" />
-            </td>
-          </tr>
-        </table>
-      </div>
-      <div style="padding-bottom:20px;border-bottom:1px solid ${BORDER};"></div>
 
       <!-- Project title block -->
       <div style="padding:24px 32px;border-bottom:1px solid ${BORDER};">

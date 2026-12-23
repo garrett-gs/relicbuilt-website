@@ -117,6 +117,21 @@ export function generateInvoiceHtml(inv: Invoice, terms = "", forEmail = false, 
     return `
 <div ${relicWrap}>
 
+  <!-- Masthead — shield + RELIC wordmark centered, sits at the top so
+       the brand lockup leads the document. -->
+  <div style="padding:24px 32px 20px;text-align:center;">
+    <table role="presentation" cellspacing="0" cellpadding="0" style="margin:0 auto;">
+      <tr>
+        <td style="padding-right:18px;vertical-align:middle;">
+          <img src="${shieldUrl}" alt="" width="60" height="60" style="width:60px;height:60px;border-radius:50%;border:1px solid ${INK};display:block;" />
+        </td>
+        <td style="vertical-align:middle;">
+          <img src="${wordmarkUrl}" alt="RELIC — Architectural Furnishings & Objects" width="304" height="46" style="width:304px;height:46px;display:block;" />
+        </td>
+      </tr>
+    </table>
+  </div>
+
   <!-- Title bar — bronze, "Invoice" Blueprint label + digit-cell number.
        Label and digit cells live in their own <td>s with a 32px gutter
        <td> between them so no email client crunches the gap away. -->
@@ -135,24 +150,6 @@ export function generateInvoiceHtml(inv: Invoice, terms = "", forEmail = false, 
       </tr>
     </table>
   </div>
-
-  <!-- Masthead — shield + RELIC wordmark centered. Keeping them together
-       instead of stretched across the row with the address stops the
-       right-side block from being pushed off the page. -->
-  <div style="padding:24px 32px 16px;text-align:center;">
-    <table role="presentation" cellspacing="0" cellpadding="0" style="margin:0 auto;">
-      <tr>
-        <td style="padding-right:18px;vertical-align:middle;">
-          <img src="${shieldUrl}" alt="" width="60" height="60" style="width:60px;height:60px;border-radius:50%;border:1px solid ${INK};display:block;" />
-        </td>
-        <td style="vertical-align:middle;">
-          <img src="${wordmarkUrl}" alt="RELIC — Architectural Furnishings & Objects" width="304" height="46" style="width:304px;height:46px;display:block;" />
-        </td>
-      </tr>
-    </table>
-  </div>
-
-  <div style="padding-bottom:20px;border-bottom:1px solid ${BORDER};"></div>
 
   <!-- Bill To + Meta -->
   <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-bottom:1px solid ${BORDER};">
