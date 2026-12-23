@@ -59,7 +59,7 @@ const ASSETS: Asset[] = [
     // the bronze title bar in emailed invoices. Blueprint renders caps-only
     // so this reads INVOICE even though the HTML says Invoice.
     outFile: "public/brand/relic/invoice-label.png",
-    w: 140,
+    w: 180,
     h: 32,
     innerHtml: `<div class="label">Invoice</div>`,
     cssExtra: `
@@ -69,7 +69,7 @@ const ASSETS: Asset[] = [
   {
     // Title-bar word "Proposal" — same treatment for proposals.
     outFile: "public/brand/relic/proposal-label.png",
-    w: 160,
+    w: 200,
     h: 32,
     innerHtml: `<div class="label">Proposal</div>`,
     cssExtra: `

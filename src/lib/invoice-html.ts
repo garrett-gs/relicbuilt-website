@@ -124,7 +124,7 @@ export function generateInvoiceHtml(inv: Invoice, terms = "", forEmail = false, 
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
       <tr>
         <td style="vertical-align:middle;width:1%;white-space:nowrap;">
-          <img src="${invoiceLabelUrl}" alt="Invoice" width="120" height="28" style="width:120px;height:28px;display:block;" />
+          <img src="${invoiceLabelUrl}" alt="Invoice" width="160" height="28" style="width:160px;height:28px;display:block;" />
         </td>
         <td style="width:32px;">&nbsp;</td>
         <td style="vertical-align:middle;text-align:right;">
@@ -152,14 +152,7 @@ export function generateInvoiceHtml(inv: Invoice, terms = "", forEmail = false, 
     </table>
   </div>
 
-  <!-- Address strip — one centered line beneath the masthead, so nothing
-       competes with the RELIC lockup. -->
-  ${(streetLine || cityStateLine || contactLinked) ? `
-  <div style="padding:0 32px 20px;text-align:center;font-family:'Courier New',monospace;font-size:12px;color:${MUTED};border-bottom:1px solid ${BORDER};">
-    ${[streetLine ? addrLink(streetLine) : "", cityStateLine ? addrLink(cityStateLine) : "", contactLinked]
-      .filter(Boolean)
-      .join(' <span style="color:' + MUTED + ';">&nbsp;·&nbsp;</span> ')}
-  </div>` : `<div style="border-bottom:1px solid ${BORDER};"></div>`}
+  <div style="padding-bottom:20px;border-bottom:1px solid ${BORDER};"></div>
 
   <!-- Bill To + Meta -->
   <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-bottom:1px solid ${BORDER};">
@@ -243,10 +236,16 @@ export function generateInvoiceHtml(inv: Invoice, terms = "", forEmail = false, 
     <p style="margin:0;font-size:11.5px;color:${MUTED};white-space:pre-wrap;line-height:1.6;">${esc(terms)}</p>
   </div>` : ""}
 
-  <!-- Footer -->
-  <div style="background:${CREAM};border-top:1px solid ${BORDER};padding:14px 32px;display:flex;justify-content:space-between;align-items:center;font-size:12px;color:${MUTED};">
-    <div>Thank you &mdash; RELIC</div>
-    <div style="font-family:'Courier New',monospace;">${esc(profile?.website || "relicbuilt.com")}</div>
+  <!-- Footer — centered address + "Thank you — RELIC" -->
+  <div style="background:${CREAM};border-top:1px solid ${BORDER};padding:18px 32px;text-align:center;font-size:12px;color:${MUTED};">
+    ${(streetLine || cityStateLine || contactLinked) ? `
+    <div style="font-family:'Courier New',monospace;font-size:12px;color:${MUTED};line-height:1.6;">
+      ${[streetLine ? addrLink(streetLine) : "", cityStateLine ? addrLink(cityStateLine) : "", contactLinked]
+        .filter(Boolean)
+        .join(' <span style="color:' + MUTED + ';">&nbsp;·&nbsp;</span> ')}
+    </div>
+    <div style="margin-top:8px;font-family:Georgia,'Times New Roman',serif;font-size:12px;color:${MUTED};letter-spacing:0.04em;">Thank you &mdash; RELIC</div>
+    ` : `<div>Thank you &mdash; RELIC</div>`}
   </div>
 
 </div>`;
