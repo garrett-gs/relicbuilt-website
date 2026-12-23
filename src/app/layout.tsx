@@ -14,8 +14,8 @@ const BRAND = IS_RELIC
   ? {
       name: "RELIC",
       titleDefault: "RELIC · Axiom",
-      icon: "/relic-shield-gold.png",
-      themeColor: "#b8963c",
+      icon: "/brand/relic/icons/icon-512.png",
+      themeColor: "#906a3a",
       url: "https://axiom.relicbuilt.com",
     }
   : {
@@ -58,7 +58,7 @@ export const metadata: Metadata = {
     "cabinetry",
     "millwork",
   ],
-  manifest: "/manifest.json",
+  manifest: IS_RELIC ? "/manifest-relic.json" : "/manifest.json",
   appleWebApp: {
     capable: true,
     title: "Axiom",
@@ -66,14 +66,21 @@ export const metadata: Metadata = {
     // Pinned to the larger 180x180 apple-touch-icon so iPad/iPhone home
     // screen icons render crisp rather than scaling a 32px icon up to 180px
     // and looking pixelated.
-    startupImage: ["/apple-touch-icon.png"],
+    startupImage: [IS_RELIC ? "/brand/relic/icons/apple-touch-icon.png" : "/apple-touch-icon.png"],
   },
-  // Relicon brass "A" icon set (see RELICON_APP_ICONS.md). Served from public/.
+  // RELIC deployments serve the bronze shield icon set (public/brand/relic/
+  // icons/), generated from shield-bronze-lg.png. Wallflower keeps its
+  // historic favicon set.
   icons: IS_RELIC
     ? {
-        icon: [{ url: "/relic-shield-gold.png", type: "image/png" }],
-        apple: [{ url: "/relic-shield-gold.png" }],
-        shortcut: ["/relic-shield-gold.png"],
+        icon: [
+          { url: "/brand/relic/icons/favicon-32.png", type: "image/png", sizes: "32x32" },
+          { url: "/brand/relic/icons/favicon-16.png", type: "image/png", sizes: "16x16" },
+          { url: "/brand/relic/icons/icon-192.png", type: "image/png", sizes: "192x192" },
+          { url: "/brand/relic/icons/icon-512.png", type: "image/png", sizes: "512x512" },
+        ],
+        apple: [{ url: "/brand/relic/icons/apple-touch-icon.png", sizes: "180x180" }],
+        shortcut: ["/brand/relic/icons/favicon-32.png"],
       }
     : {
         icon: [
