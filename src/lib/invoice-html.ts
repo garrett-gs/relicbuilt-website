@@ -81,21 +81,30 @@ export function generateInvoiceHtml(inv: Invoice, terms = "", forEmail = false, 
     const wordmarkUrl = `${siteBase}/brand/relic/wordmark.png`;
     const invoiceLabelUrl = `${siteBase}/brand/relic/invoice-label.png`;
     const invoiceChars = String(inv.invoice_number || "").split("");
-    // Phone, tel: href — digits only.
+    // Beat Gmail/Apple Mail auto-linking: wrap every address, phone, email
+    // and website in a real <a> with EXPLICIT color + no underline. Gmail
+    // strips <style> blocks from the body and `color:inherit` can resolve
+    // to its default blue, so these need hardcoded values.
+    const noLinkStyle = `color:${MUTED};text-decoration:none;`;
     const telHref = (profile?.phone || "").replace(/\D+/g, "");
     const phoneLink = (txt: string) => telHref
-      ? `<a href="tel:${telHref}" style="color:inherit;text-decoration:none;">${esc(txt)}</a>`
+      ? `<a href="tel:${telHref}" style="${noLinkStyle}">${esc(txt)}</a>`
       : esc(txt);
-    const emailLink = (addr: string) =>
-      `<a href="mailto:${esc(addr)}" style="color:inherit;text-decoration:none;">${esc(addr)}</a>`;
     const webLink = (host: string) =>
-      `<a href="https://${esc(host)}" style="color:inherit;text-decoration:none;">${esc(host)}</a>`;
-    // Right-column contact: website · phone, each wrapped so the client
-    // doesn't restyle them blue/underlined.
+      `<a href="https://${esc(host)}" style="${noLinkStyle}">${esc(host)}</a>`;
+    // Right-column contact: website · phone, each wrapped so Gmail doesn't
+    // restyle them blue/underlined.
     const contactLinked = [
       profile?.website ? webLink(profile.website) : "",
       profile?.phone ? phoneLink(profile.phone) : "",
-    ].filter(Boolean).join(' <span style="color:inherit;"> · </span> ');
+    ].filter(Boolean).join(' · ');
+    // Address block → wrap each line as a Google Maps link so Gmail's
+    // address auto-detector finds an existing <a> and leaves it alone.
+    const fullAddr = [profile?.address, addressLine2].filter(Boolean).join(", ");
+    const mapsHref = fullAddr ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(fullAddr)}` : "";
+    const addrLink = (txt: string) => mapsHref
+      ? `<a href="${mapsHref}" style="${noLinkStyle}">${esc(txt)}</a>`
+      : esc(txt);
     const relicWrap = forEmail
       ? `style="max-width:680px;margin:0 auto;font-family:Arial,Helvetica,sans-serif;color:${INK};background:#fff;border:1px solid ${BRONZE};"`
       : `style="max-width:760px;margin:0 auto;font-family:Arial,Helvetica,sans-serif;color:${INK};background:#fff;border:1px solid ${BRONZE};"`;
@@ -105,17 +114,6 @@ export function generateInvoiceHtml(inv: Invoice, terms = "", forEmail = false, 
     const cityStateLine = addressLine2;
 
     return `
-<!-- Fight Apple Mail's data detectors (auto-linking phones/addresses/emails
-     in blue+underline). Our own styled <a>s override color/decoration. -->
-<style>
-  a[x-apple-data-detectors="true"], a[x-apple-data-detectors], u + a {
-    color: inherit !important;
-    text-decoration: none !important;
-    font-family: inherit !important;
-    font-size: inherit !important;
-    font-weight: inherit !important;
-  }
-</style>
 <div ${relicWrap}>
 
   <!-- Title bar — bronze, "Invoice" Blueprint label + digit-cell number -->
@@ -150,8 +148,8 @@ export function generateInvoiceHtml(inv: Invoice, terms = "", forEmail = false, 
         </table>
       </td>
       <td style="padding:20px 32px;vertical-align:middle;text-align:right;white-space:nowrap;">
-        ${streetLine ? `<div style="font-family:'Courier New',monospace;font-size:12px;color:${MUTED};">${esc(streetLine)}</div>` : ""}
-        ${cityStateLine ? `<div style="font-family:'Courier New',monospace;font-size:12px;color:${MUTED};margin-top:3px;">${esc(cityStateLine)}</div>` : ""}
+        ${streetLine ? `<div style="font-family:'Courier New',monospace;font-size:12px;color:${MUTED};">${addrLink(streetLine)}</div>` : ""}
+        ${cityStateLine ? `<div style="font-family:'Courier New',monospace;font-size:12px;color:${MUTED};margin-top:3px;">${addrLink(cityStateLine)}</div>` : ""}
         ${contactLinked ? `<div style="font-family:'Courier New',monospace;font-size:12px;color:${MUTED};margin-top:3px;">${contactLinked}</div>` : ""}
       </td>
     </tr>
@@ -163,8 +161,8 @@ export function generateInvoiceHtml(inv: Invoice, terms = "", forEmail = false, 
       <td style="width:50%;padding:24px 16px 24px 32px;vertical-align:top;">
         <div style="font-family:Georgia,'Times New Roman',serif;font-weight:bold;text-transform:uppercase;font-size:11px;letter-spacing:0.1em;color:${BRONZE};">Bill to</div>
         <div style="margin-top:8px;font-weight:600;font-size:15px;color:${INK};">${esc(inv.client_name)}</div>
-        ${inv.client_email ? `<div style="font-family:'Courier New',monospace;font-size:12px;color:${MUTED};margin-top:2px;"><a href="mailto:${esc(inv.client_email)}" style="color:inherit;text-decoration:none;">${esc(inv.client_email)}</a></div>` : ""}
-        ${inv.client_phone ? `<div style="font-family:'Courier New',monospace;font-size:12px;color:${MUTED};"><a href="tel:${inv.client_phone.replace(/\D+/g, "")}" style="color:inherit;text-decoration:none;">${esc(inv.client_phone)}</a></div>` : ""}
+        ${inv.client_email ? `<div style="font-family:'Courier New',monospace;font-size:12px;color:${MUTED};margin-top:2px;"><a href="mailto:${esc(inv.client_email)}" style="${noLinkStyle}">${esc(inv.client_email)}</a></div>` : ""}
+        ${inv.client_phone ? `<div style="font-family:'Courier New',monospace;font-size:12px;color:${MUTED};"><a href="tel:${inv.client_phone.replace(/\D+/g, "")}" style="${noLinkStyle}">${esc(inv.client_phone)}</a></div>` : ""}
         ${inv.description ? `<div style="font-size:13px;color:${INK};margin-top:10px;line-height:1.4;">${esc(inv.description)}</div>` : ""}
       </td>
       <td style="width:50%;padding:24px 32px 24px 16px;vertical-align:top;">
