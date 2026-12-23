@@ -69,6 +69,206 @@ export function generateProposalHtml(
     ? `style="max-width:680px;margin:0 auto;font-family:Arial,Helvetica,sans-serif;color:#222;background:#fff;"`
     : `style="max-width:760px;margin:0 auto;font-family:Arial,Helvetica,sans-serif;color:#222;background:#fff;padding:48px;"`;
 
+  if (project.entity === "relic") {
+    const BRONZE = "#906a3a";
+    const INK = "#1a1a17";
+    const MUTED = "#6b6a63";
+    const BORDER = "#e5e0d8";
+    const CREAM = "#f8f4ea";
+    const siteBase = (process.env.NEXT_PUBLIC_SITE_URL || "https://relicbuilt.com").replace(/\/+$/, "");
+    const shieldUrl = `${siteBase}/brand/relic/shield-bronze-lg.png`;
+    const numChars = String(proposalNum).split("");
+    const relicWrap = forEmail
+      ? `style="max-width:680px;margin:0 auto;font-family:Arial,Helvetica,sans-serif;color:${INK};background:#fff;border:1px solid ${BRONZE};"`
+      : `style="max-width:760px;margin:0 auto;font-family:Arial,Helvetica,sans-serif;color:${INK};background:#fff;border:1px solid ${BRONZE};"`;
+    const addrRight = [biz.biz_address, addressLine2].filter(Boolean).join(" · ");
+    const contactRight = [website, biz.biz_phone].filter(Boolean).join(" · ");
+    const costItems = costSection?.items || [];
+    const costTotal = costItems.reduce((s, it) => s + (it.cost || 0), 0);
+    const depositAmt = costSection?.deposit_amount || 0;
+    const balanceAtCompletion = Math.max(0, costTotal - depositAmt);
+    const displayTotal = costSection && costSection.show_total !== false ? costTotal : quotedAmount;
+
+    return `
+<div ${relicWrap}>
+
+  <!-- Title bar — bronze, "Proposal" + digit-cell number -->
+  <div style="background:${BRONZE};color:#fff;padding:14px 28px;display:flex;align-items:center;justify-content:space-between;">
+    <div style="font-family:Georgia,'Times New Roman',serif;font-weight:bold;font-size:18px;letter-spacing:0.04em;">Proposal</div>
+    <div style="display:inline-block;border:1px solid #fff;" aria-label="${esc(proposalNum)}">
+      ${numChars.map((c, i) => `<span style="display:inline-block;width:${c === "-" ? 10 : 15}px;line-height:28px;text-align:center;color:#fff;font-family:'Courier New',monospace;font-weight:bold;${i === 0 ? "" : "border-left:1px solid #fff;"}">${esc(c)}</span>`).join("")}
+    </div>
+  </div>
+
+  <!-- Identity row -->
+  <div style="display:flex;align-items:center;gap:16px;padding:20px 32px;border-bottom:1px solid ${BORDER};">
+    <img src="${shieldUrl}" alt="" width="54" height="54" style="width:54px;height:54px;border-radius:50%;border:1px solid ${INK};display:block;" />
+    <div>
+      <div style="font-family:Georgia,'Times New Roman',serif;font-weight:bold;font-size:28px;color:${INK};line-height:1;letter-spacing:0.02em;">RELIC</div>
+      <div style="font-size:12px;color:${MUTED};margin-top:4px;">Architectural Furnishings &amp; Objects</div>
+    </div>
+    <div style="margin-left:auto;text-align:right;">
+      ${addrRight ? `<div style="font-family:'Courier New',monospace;font-size:12px;color:${MUTED};">${esc(addrRight)}</div>` : ""}
+      ${contactRight ? `<div style="font-family:'Courier New',monospace;font-size:12px;color:${MUTED};margin-top:2px;">${esc(contactRight)}</div>` : ""}
+    </div>
+  </div>
+
+  <!-- Prepared For + Meta -->
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-bottom:1px solid ${BORDER};">
+    <tr>
+      <td style="width:50%;padding:24px 16px 24px 32px;vertical-align:top;">
+        <div style="font-family:Georgia,'Times New Roman',serif;font-weight:bold;text-transform:uppercase;font-size:11px;letter-spacing:0.1em;color:${BRONZE};">Prepared for</div>
+        <div style="margin-top:8px;font-weight:600;font-size:15px;color:${INK};">${esc(project.client_name)}</div>
+        ${project.company_name ? `<div style="font-size:13px;color:${MUTED};margin-top:2px;">${esc(project.company_name)}</div>` : ""}
+        ${project.client_email ? `<div style="font-family:'Courier New',monospace;font-size:12px;color:${MUTED};margin-top:4px;">${esc(project.client_email)}</div>` : ""}
+        ${project.client_phone ? `<div style="font-family:'Courier New',monospace;font-size:12px;color:${MUTED};">${esc(project.client_phone)}</div>` : ""}
+      </td>
+      <td style="width:50%;padding:24px 32px 24px 16px;vertical-align:top;">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="font-size:13px;">
+          <tr><td style="padding:2px 12px 2px 0;text-align:right;color:${MUTED};">Prepared</td><td style="padding:2px 0;font-family:'Courier New',monospace;color:${INK};">${fmtDate(new Date().toISOString().split("T")[0])}</td></tr>
+          ${validUntil ? `<tr><td style="padding:2px 12px 2px 0;text-align:right;color:${MUTED};">Valid until</td><td style="padding:2px 0;font-family:'Courier New',monospace;color:${INK};">${fmtDate(validUntil)}</td></tr>` : ""}
+          ${project.start_date ? `<tr><td style="padding:2px 12px 2px 0;text-align:right;color:${MUTED};">Est. start</td><td style="padding:2px 0;font-family:'Courier New',monospace;color:${INK};">${fmtDate(project.start_date)}</td></tr>` : ""}
+          ${project.due_date ? `<tr><td style="padding:2px 12px 2px 0;text-align:right;color:${MUTED};">Est. completion</td><td style="padding:2px 0;font-family:'Courier New',monospace;color:${INK};">${fmtDate(project.due_date)}</td></tr>` : ""}
+        </table>
+        <div style="margin-top:16px;background:${CREAM};border:1px solid ${BRONZE};padding:12px 14px;display:flex;justify-content:space-between;align-items:baseline;">
+          <span style="font-family:Georgia,'Times New Roman',serif;font-weight:bold;text-transform:uppercase;font-size:11px;letter-spacing:0.08em;color:${BRONZE};">Quoted amount</span>
+          <span style="font-family:'Courier New',monospace;font-weight:bold;font-size:18px;color:${INK};">${money(displayTotal)}</span>
+        </div>
+      </td>
+    </tr>
+  </table>
+
+  <!-- Project -->
+  <div style="background:${BRONZE};padding:10px 32px;">
+    <div style="font-family:Georgia,'Times New Roman',serif;font-weight:bold;text-transform:uppercase;font-size:12px;letter-spacing:0.14em;color:#fff;">Project</div>
+  </div>
+  <div style="padding:20px 32px;border-bottom:1px solid ${BORDER};">
+    <div style="font-weight:600;font-size:15px;color:${INK};">${esc(project.project_name)}</div>
+    ${project.project_description ? `<p style="margin:8px 0 0;font-size:13.5px;color:${INK};line-height:1.6;white-space:pre-wrap;">${esc(project.project_description)}</p>` : ""}
+    ${project.timeline ? `<p style="margin:12px 0 0;font-size:12px;color:${MUTED};">Timeline: ${esc(project.timeline)}</p>` : ""}
+  </div>
+
+  <!-- Highlights -->
+  ${highlights.length > 0 ? `
+  <div style="background:${BRONZE};padding:10px 32px;">
+    <div style="font-family:Georgia,'Times New Roman',serif;font-weight:bold;text-transform:uppercase;font-size:12px;letter-spacing:0.14em;color:#fff;">Project highlights</div>
+  </div>
+  <div style="padding:20px 32px;border-bottom:1px solid ${BORDER};">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+      ${(() => {
+        const rows: string[] = [];
+        for (let i = 0; i < highlights.length; i += 2) {
+          const a = highlights[i];
+          const b = highlights[i + 1];
+          rows.push(`<tr>
+            <td style="width:50%;vertical-align:top;padding:4px 10px 12px 0;">
+              <div style="border-left:3px solid ${BRONZE};padding-left:12px;">
+                <div style="font-weight:600;font-size:14px;color:${INK};margin-bottom:4px;">${esc(a.title)}</div>
+                <p style="margin:0;font-size:13px;color:${MUTED};line-height:1.5;white-space:pre-wrap;">${esc(a.body)}</p>
+              </div>
+            </td>
+            ${b ? `<td style="width:50%;vertical-align:top;padding:4px 0 12px 10px;">
+              <div style="border-left:3px solid ${BRONZE};padding-left:12px;">
+                <div style="font-weight:600;font-size:14px;color:${INK};margin-bottom:4px;">${esc(b.title)}</div>
+                <p style="margin:0;font-size:13px;color:${MUTED};line-height:1.5;white-space:pre-wrap;">${esc(b.body)}</p>
+              </div>
+            </td>` : `<td style="width:50%;"></td>`}
+          </tr>`);
+        }
+        return rows.join("");
+      })()}
+    </table>
+  </div>` : ""}
+
+  <!-- Scope of Work -->
+  ${scope ? `
+  <div style="background:${BRONZE};padding:10px 32px;">
+    <div style="font-family:Georgia,'Times New Roman',serif;font-weight:bold;text-transform:uppercase;font-size:12px;letter-spacing:0.14em;color:#fff;">Scope of work</div>
+  </div>
+  <div style="padding:20px 32px;border-bottom:1px solid ${BORDER};">
+    <p style="margin:0;font-size:13.5px;color:${INK};line-height:1.65;white-space:pre-wrap;">${esc(scope)}</p>
+  </div>` : ""}
+
+  <!-- What's included — descriptions only, no per-line pricing (RELIC rule) -->
+  ${costItems.length > 0 ? `
+  <div style="background:${BRONZE};padding:10px 32px;">
+    <div style="font-family:Georgia,'Times New Roman',serif;font-weight:bold;text-transform:uppercase;font-size:12px;letter-spacing:0.14em;color:#fff;">What&rsquo;s included</div>
+  </div>
+  <div style="padding:0 32px 12px;">
+    ${costItems.map((item, i) => `
+    <div style="padding:14px 0;${i === costItems.length - 1 ? "" : `border-bottom:1px solid ${BORDER};`}">
+      <div style="font-weight:600;font-size:14px;color:${INK};">${esc(item.description || "—")}</div>
+    </div>`).join("")}
+  </div>
+
+  ${costSection && costSection.show_total !== false ? `
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-top:1px solid ${BORDER};">
+    <tr>
+      <td style="padding:24px 32px;">
+        <table role="presentation" align="right" cellspacing="0" cellpadding="0" style="width:320px;font-size:13.5px;">
+          <tr><td style="padding:2px 0;font-weight:bold;color:${INK};">Total</td><td style="padding:2px 0;text-align:right;font-family:'Courier New',monospace;font-weight:bold;color:${INK};">${money(costTotal)}</td></tr>
+          ${depositAmt > 0 ? `
+          <tr><td colspan="2" style="padding:10px 0 4px;border-top:1px solid ${BORDER};"></td></tr>
+          <tr><td style="padding:2px 0;color:${MUTED};">Deposit due</td><td style="padding:2px 0;text-align:right;font-family:'Courier New',monospace;color:${INK};">${money(depositAmt)}</td></tr>
+          <tr><td style="padding:2px 0;color:${MUTED};">Balance due at completion</td><td style="padding:2px 0;text-align:right;font-family:'Courier New',monospace;color:${MUTED};">${money(balanceAtCompletion)}</td></tr>` : ""}
+          <tr><td colspan="2" style="padding-top:12px;">
+            <div style="background:${CREAM};border:1px solid ${BRONZE};padding:10px 14px;display:flex;justify-content:space-between;align-items:baseline;">
+              <span style="font-family:Georgia,'Times New Roman',serif;font-weight:bold;text-transform:uppercase;font-size:11px;letter-spacing:0.08em;color:${BRONZE};">Quoted amount</span>
+              <span style="font-family:'Courier New',monospace;font-weight:bold;font-size:16px;color:${INK};">${money(costTotal)}</span>
+            </div>
+          </td></tr>
+        </table>
+      </td>
+    </tr>
+  </table>` : ""}` : ""}
+
+  <!-- Gallery -->
+  ${images.length > 0 ? `
+  <div style="background:${BRONZE};padding:10px 32px;">
+    <div style="font-family:Georgia,'Times New Roman',serif;font-weight:bold;text-transform:uppercase;font-size:12px;letter-spacing:0.14em;color:#fff;">Gallery</div>
+  </div>
+  <div style="padding:16px 32px 20px;border-bottom:1px solid ${BORDER};">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+      ${images.reduce<string[][]>((rows, img, i) => {
+        if (i % 3 === 0) rows.push([]);
+        rows[rows.length - 1].push(img);
+        return rows;
+      }, []).map((row) => `
+      <tr>
+        ${row.map((url) => `
+        <td style="width:33.33%;padding:4px;vertical-align:top;">
+          <img src="${url}" alt="" style="width:100%;display:block;object-fit:cover;border:1px solid ${BORDER};" />
+        </td>`).join("")}
+        ${row.length < 3 ? Array(3 - row.length).fill('<td style="width:33.33%;"></td>').join("") : ""}
+      </tr>`).join("")}
+    </table>
+  </div>` : ""}
+
+  <!-- Approve CTA (email only) -->
+  ${forEmail && approveUrl ? `
+  <div style="text-align:center;padding:24px 32px;background:${CREAM};border-top:1px solid ${BORDER};border-bottom:1px solid ${BORDER};">
+    <div style="font-family:Georgia,'Times New Roman',serif;font-weight:bold;font-size:15px;color:${INK};margin-bottom:6px;">Ready to move forward?</div>
+    <p style="margin:0 0 16px;font-size:13px;color:${MUTED};">Review the full proposal and sign off on the next page.</p>
+    <a href="${approveUrl}" style="display:inline-block;background:${BRONZE};color:#fff;text-decoration:none;padding:14px 36px;font-size:15px;font-weight:bold;letter-spacing:0.04em;font-family:Georgia,'Times New Roman',serif;">Review &amp; Approve &rarr;</a>
+    <p style="margin:12px 0 0;font-size:11px;color:${MUTED};">By approving, you agree to the scope and pricing of this proposal.</p>
+  </div>` : ""}
+
+  <!-- Terms -->
+  ${biz.terms_text ? `
+  <div style="padding:20px 32px 24px;border-top:1px solid ${BORDER};">
+    <div style="font-family:Georgia,'Times New Roman',serif;font-weight:bold;text-transform:uppercase;font-size:11px;letter-spacing:0.1em;color:${BRONZE};margin-bottom:8px;">Terms</div>
+    <p style="margin:0;font-size:11.5px;color:${MUTED};white-space:pre-wrap;line-height:1.6;">${esc(biz.terms_text)}</p>
+  </div>` : ""}
+
+  <!-- Footer -->
+  <div style="background:${CREAM};border-top:1px solid ${BORDER};padding:14px 32px;display:flex;justify-content:space-between;align-items:center;font-size:12px;color:${MUTED};">
+    <div>Thank you &mdash; RELIC</div>
+    <div style="font-family:'Courier New',monospace;">${esc(website || "relicbuilt.com")}</div>
+  </div>
+
+</div>`;
+  }
+
   return `
 <div ${wrap}>
 
