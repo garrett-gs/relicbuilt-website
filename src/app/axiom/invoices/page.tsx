@@ -829,10 +829,24 @@ function InvoicePreview({ invoice, onClose, userEmail }: { invoice: Invoice; onC
         </button>
       </div>
 
-      {/* Invoice document — no outer box, full-width sections.
-          text-gray-900 forces dark default text so value spans without an
-          explicit color (invoice #, dates, Amount Due) stay readable on white
-          instead of inheriting the dark-app's light foreground. */}
+      {/* Invoice document — RELIC entity renders the new bronze-on-white
+          document (see RelicInvoiceDocument below). Wallflower keeps the
+          existing layout. Both surfaces print on white per the house rule
+          — no dark backgrounds on paper. */}
+      {invoice.entity === "relic" ? (
+        <RelicInvoiceDocument
+          invoice={invoice}
+          profile={profile}
+          biz={biz}
+          lineItems={lineItems}
+          subtotal={subtotal}
+          discountAmt={discountAmt}
+          taxAmt={taxAmt}
+          total={total}
+          paid={paid}
+          amountDue={amountDue}
+        />
+      ) : (
       <div className="max-w-4xl mx-auto my-8 bg-white text-gray-900 print:my-0 print:max-w-none print:shadow-none shadow-sm">
 
         {/* Header */}
@@ -955,6 +969,178 @@ function InvoicePreview({ invoice, onClose, userEmail }: { invoice: Invoice; onC
           </p>
         </div>
 
+      </div>
+      )}
+    </div>
+  );
+}
+
+// RELIC invoice document — white card, bronze accents, Relic Blueprint on
+// display headings, services listed without per-line pricing. Prints as a
+// white page (no dark backgrounds on paper — house rule). Sits behind the
+// entity branch above; Wallflower keeps its existing document layout.
+function RelicInvoiceDocument({
+  invoice, profile, biz, lineItems, subtotal, discountAmt, taxAmt, total, paid, amountDue,
+}: {
+  invoice: Invoice;
+  profile: ReturnType<typeof resolveEntityProfile>;
+  biz: Partial<Settings>;
+  lineItems: Invoice["line_items"];
+  subtotal: number;
+  discountAmt: number;
+  taxAmt: number;
+  total: number;
+  paid: number;
+  amountDue: number;
+}) {
+  const BRONZE = "#906a3a";
+  const INK = "#1a1a17";
+  const MUTED = "#6b6a63";
+  const BORDER = "#e5e0d8";
+  const CREAM = "#f8f4ea";
+  const items = lineItems || [];
+  const addressLine2 = [profile.city, profile.state, profile.zip].filter(Boolean).join(", ");
+  const invoiceChars = invoice.invoice_number.split("");
+
+  return (
+    <div className="max-w-4xl mx-auto my-8 bg-white print:my-0 print:max-w-none print:shadow-none shadow-sm" style={{ color: INK, border: `1px solid ${BRONZE}` }}>
+
+      {/* Title bar — solid bronze, Blueprint lettering, digit-cell number */}
+      <div className="flex items-center justify-between gap-4 px-7 py-3.5" style={{ background: BRONZE, color: "#ffffff" }}>
+        <div className="font-blueprint font-bold text-lg tracking-wide">Invoice</div>
+        <div className="inline-flex" style={{ border: "1px solid #ffffff" }} aria-label={invoice.invoice_number}>
+          {invoiceChars.map((c, i) => (
+            <span
+              key={i}
+              className="font-blueprint font-bold text-center"
+              style={{
+                width: 20,
+                lineHeight: "28px",
+                color: "#ffffff",
+                borderLeft: i === 0 ? "none" : "1px solid #ffffff",
+              }}
+            >{c}</span>
+          ))}
+        </div>
+      </div>
+
+      {/* Identity row */}
+      <div className="flex items-center gap-4 px-8 py-5 print:px-8" style={{ borderBottom: `1px solid ${BORDER}` }}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/brand/relic/shield-bronze-lg.png" alt="" style={{ width: 54, height: 54, borderRadius: "50%", border: `1px solid ${INK}` }} />
+        <div>
+          <div className="font-blueprint font-bold leading-none" style={{ fontSize: 28, color: INK }}>RELIC</div>
+          <div className="text-xs mt-1" style={{ color: MUTED }}>Architectural Furnishings &amp; Objects</div>
+        </div>
+        <div className="ml-auto text-right">
+          {profile.address && <div className="font-mono text-xs" style={{ color: MUTED }}>{profile.address}{addressLine2 ? ` · ${addressLine2}` : ""}</div>}
+          {(profile.website || profile.phone) && (
+            <div className="font-mono text-xs mt-0.5" style={{ color: MUTED }}>
+              {profile.website}{profile.website && profile.phone ? " · " : ""}{profile.phone}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Bill To + Meta */}
+      <div className="grid grid-cols-2 gap-7 px-8 py-6" style={{ borderBottom: `1px solid ${BORDER}` }}>
+        <div>
+          <div className="font-blueprint font-bold uppercase text-[11px]" style={{ color: BRONZE, letterSpacing: "0.1em" }}>Bill to</div>
+          <div className="mt-2 font-semibold text-[15px]" style={{ color: INK }}>{invoice.client_name}</div>
+          {invoice.client_email && <div className="font-mono text-xs mt-0.5" style={{ color: MUTED }}>{invoice.client_email}</div>}
+          {invoice.client_phone && <div className="font-mono text-xs" style={{ color: MUTED }}>{invoice.client_phone}</div>}
+          {invoice.description && <div className="text-[13px] mt-2.5 leading-snug" style={{ color: INK }}>{invoice.description}</div>}
+        </div>
+        <div>
+          <div className="grid grid-cols-[auto_auto] gap-x-3 gap-y-1.5 text-[13px]">
+            {invoice.issued_date && (<>
+              <div className="text-right" style={{ color: MUTED }}>Invoice date</div>
+              <div className="font-mono" style={{ color: INK }}>{fmtDate(invoice.issued_date)}</div>
+            </>)}
+            {invoice.due_date && (<>
+              <div className="text-right" style={{ color: MUTED }}>Payment due</div>
+              <div className="font-mono" style={{ color: INK }}>{fmtDate(invoice.due_date)}</div>
+            </>)}
+            {invoice.reference_number && (<>
+              <div className="text-right" style={{ color: MUTED }}>Reference</div>
+              <div className="font-mono" style={{ color: INK }}>{invoice.reference_number}</div>
+            </>)}
+          </div>
+          <div className="mt-4 px-3.5 py-3 flex justify-between items-baseline" style={{ background: CREAM, border: `1px solid ${BRONZE}` }}>
+            <div className="font-blueprint font-bold uppercase text-[11px]" style={{ color: BRONZE, letterSpacing: "0.08em" }}>Amount due</div>
+            <div className="font-mono font-bold text-lg" style={{ color: INK }}>{money(amountDue)}</div>
+          </div>
+        </div>
+      </div>
+
+      {/* Items bar */}
+      <div className="px-8 py-2.5" style={{ background: BRONZE }}>
+        <div className="font-blueprint font-bold uppercase text-xs tracking-widest" style={{ color: "#ffffff" }}>What&rsquo;s included</div>
+      </div>
+
+      {/* Services — descriptions only, no per-line pricing */}
+      <div className="px-8 pb-3">
+        {items.length === 0 ? (
+          <div className="py-6 text-sm text-center" style={{ color: MUTED }}>No line items added yet</div>
+        ) : items.map((li, i) => (
+          <div key={i} className="py-3.5" style={{ borderBottom: i === items.length - 1 ? "none" : `1px solid ${BORDER}` }}>
+            <div className="font-semibold" style={{ color: INK }}>
+              {li.category && li.description ? `${li.category} — ${li.description}` : (li.category || li.description || "—")}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Totals — right-aligned block, single project-level breakdown */}
+      <div className="flex justify-end px-8 py-6" style={{ borderTop: `1px solid ${BORDER}` }}>
+        <div style={{ width: 320 }} className="text-[13.5px]">
+          <div className="flex justify-between py-1" style={{ color: MUTED }}>
+            <span>Project total</span>
+            <span className="font-mono" style={{ color: INK }}>{money(subtotal)}</span>
+          </div>
+          {discountAmt > 0 && (
+            <div className="flex justify-between py-1" style={{ color: MUTED }}>
+              <span>Discount</span>
+              <span className="font-mono text-green-700">−{money(discountAmt)}</span>
+            </div>
+          )}
+          {invoice.tax_rate > 0 && (
+            <div className="flex justify-between py-1" style={{ color: MUTED }}>
+              <span>Tax ({invoice.tax_rate}%)</span>
+              <span className="font-mono" style={{ color: INK }}>{money(taxAmt)}</span>
+            </div>
+          )}
+          {paid > 0 && (
+            <div className="flex justify-between py-1" style={{ color: MUTED }}>
+              <span>Paid to date</span>
+              <span className="font-mono" style={{ color: MUTED }}>−{money(paid)}</span>
+            </div>
+          )}
+          <div className="flex justify-between pt-2.5 mt-1.5 font-bold" style={{ borderTop: `1px solid ${BORDER}`, color: INK }}>
+            <span>Total</span>
+            <span className="font-mono">{money(total)}</span>
+          </div>
+          <div className="flex justify-between items-baseline px-3.5 py-2.5 mt-2.5" style={{ background: CREAM, border: `1px solid ${BRONZE}` }}>
+            <span className="font-blueprint font-bold uppercase text-[11px]" style={{ color: BRONZE, letterSpacing: "0.08em" }}>Amount due</span>
+            <span className="font-mono font-bold text-base" style={{ color: INK }}>{money(amountDue)}</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Terms — legal boilerplate from Settings. Per-invoice Payment Terms
+          are intentionally omitted on the RELIC document; the pay page's
+          sign-off carries that acknowledgment. */}
+      {biz.terms_text && (
+        <div className="px-8 pt-5 pb-6" style={{ borderTop: `1px solid ${BORDER}` }}>
+          <div className="font-blueprint font-bold uppercase text-[11px] mb-2" style={{ color: BRONZE, letterSpacing: "0.1em" }}>Terms</div>
+          <p className="text-[11.5px] whitespace-pre-wrap leading-relaxed" style={{ color: MUTED }}>{biz.terms_text}</p>
+        </div>
+      )}
+
+      {/* Footer */}
+      <div className="px-8 py-3.5 flex justify-between items-center text-xs" style={{ background: CREAM, borderTop: `1px solid ${BORDER}`, color: MUTED }}>
+        <div>Thank you — RELIC</div>
+        <div className="font-mono">{profile.website || "relicbuilt.com"}</div>
       </div>
     </div>
   );
