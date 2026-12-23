@@ -30,7 +30,6 @@ import {
   ClipboardList,
   Ruler,
   Martini,
-  StickyNote,
   ScanLine,
   Library,
   ListChecks,
@@ -41,7 +40,6 @@ const navSections = [
     label: "Overview",
     items: [
       { href: "/axiom/dashboard", icon: LayoutDashboard, label: "Dashboard" },
-      { href: "/axiom/notes", icon: StickyNote, label: "Notes" },
       { href: "/axiom/crew", icon: HardHat, label: "Crew", adminOnly: true },
     ],
   },
