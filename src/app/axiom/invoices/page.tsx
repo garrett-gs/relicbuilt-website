@@ -1033,7 +1033,8 @@ function RelicInvoiceDocument({
           <div className="text-xs mt-1" style={{ color: MUTED }}>Architectural Furnishings &amp; Objects</div>
         </div>
         <div className="ml-auto text-right">
-          {profile.address && <div className="font-mono text-xs" style={{ color: MUTED }}>{profile.address}{addressLine2 ? ` · ${addressLine2}` : ""}</div>}
+          {profile.address && <div className="font-mono text-xs" style={{ color: MUTED }}>{profile.address}</div>}
+          {addressLine2 && <div className="font-mono text-xs mt-0.5" style={{ color: MUTED }}>{addressLine2}</div>}
           {(profile.website || profile.phone) && (
             <div className="font-mono text-xs mt-0.5" style={{ color: MUTED }}>
               {profile.website}{profile.website && profile.phone ? " · " : ""}{profile.phone}

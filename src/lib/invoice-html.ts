@@ -79,7 +79,10 @@ export function generateInvoiceHtml(inv: Invoice, terms = "", forEmail = false, 
     const relicWrap = forEmail
       ? `style="max-width:680px;margin:0 auto;font-family:Arial,Helvetica,sans-serif;color:${INK};background:#fff;border:1px solid ${BRONZE};"`
       : `style="max-width:760px;margin:0 auto;font-family:Arial,Helvetica,sans-serif;color:${INK};background:#fff;border:1px solid ${BRONZE};"`;
-    const addrRight = [profile?.address, addressLine2].filter(Boolean).join(" · ");
+    // Three stacked lines in the RELIC identity row: street / city-state-zip /
+    // website · phone — matches the mockup, no more wrapped-comma noise.
+    const streetLine = profile?.address || "";
+    const cityStateLine = addressLine2;
     const contactRight = [profile?.website, profile?.phone].filter(Boolean).join(" · ");
 
     return `
@@ -101,7 +104,8 @@ export function generateInvoiceHtml(inv: Invoice, terms = "", forEmail = false, 
       <div style="font-size:12px;color:${MUTED};margin-top:4px;">Architectural Furnishings &amp; Objects</div>
     </div>
     <div style="margin-left:auto;text-align:right;">
-      ${addrRight ? `<div style="font-family:'Courier New',monospace;font-size:12px;color:${MUTED};">${esc(addrRight)}</div>` : ""}
+      ${streetLine ? `<div style="font-family:'Courier New',monospace;font-size:12px;color:${MUTED};">${esc(streetLine)}</div>` : ""}
+      ${cityStateLine ? `<div style="font-family:'Courier New',monospace;font-size:12px;color:${MUTED};margin-top:2px;">${esc(cityStateLine)}</div>` : ""}
       ${contactRight ? `<div style="font-family:'Courier New',monospace;font-size:12px;color:${MUTED};margin-top:2px;">${esc(contactRight)}</div>` : ""}
     </div>
   </div>

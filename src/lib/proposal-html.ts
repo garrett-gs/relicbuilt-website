@@ -81,7 +81,10 @@ export function generateProposalHtml(
     const relicWrap = forEmail
       ? `style="max-width:680px;margin:0 auto;font-family:Arial,Helvetica,sans-serif;color:${INK};background:#fff;border:1px solid ${BRONZE};"`
       : `style="max-width:760px;margin:0 auto;font-family:Arial,Helvetica,sans-serif;color:${INK};background:#fff;border:1px solid ${BRONZE};"`;
-    const addrRight = [biz.biz_address, addressLine2].filter(Boolean).join(" · ");
+    // Three stacked lines in the RELIC identity row: street / city-state-zip
+    // / website · phone — matches the mockup.
+    const streetLine = biz.biz_address || "";
+    const cityStateLine = addressLine2;
     const contactRight = [website, biz.biz_phone].filter(Boolean).join(" · ");
     const costItems = costSection?.items || [];
     const costTotal = costItems.reduce((s, it) => s + (it.cost || 0), 0);
@@ -108,7 +111,8 @@ export function generateProposalHtml(
       <div style="font-size:12px;color:${MUTED};margin-top:4px;">Architectural Furnishings &amp; Objects</div>
     </div>
     <div style="margin-left:auto;text-align:right;">
-      ${addrRight ? `<div style="font-family:'Courier New',monospace;font-size:12px;color:${MUTED};">${esc(addrRight)}</div>` : ""}
+      ${streetLine ? `<div style="font-family:'Courier New',monospace;font-size:12px;color:${MUTED};">${esc(streetLine)}</div>` : ""}
+      ${cityStateLine ? `<div style="font-family:'Courier New',monospace;font-size:12px;color:${MUTED};margin-top:2px;">${esc(cityStateLine)}</div>` : ""}
       ${contactRight ? `<div style="font-family:'Courier New',monospace;font-size:12px;color:${MUTED};margin-top:2px;">${esc(contactRight)}</div>` : ""}
     </div>
   </div>
@@ -956,7 +960,8 @@ export function generateEstimateProposalHtml({
         <div style="font-size:12px;color:${MUTED};margin-top:4px;">Architectural Furnishings &amp; Objects</div>
       </div>
       <div style="margin-left:auto;text-align:right;">
-        ${biz.biz_address ? `<div style="font-family:'Courier New',monospace;font-size:12px;color:${MUTED};">${esc(biz.biz_address)}${addressLine2 ? ` · ${esc(addressLine2)}` : ""}</div>` : ""}
+        ${biz.biz_address ? `<div style="font-family:'Courier New',monospace;font-size:12px;color:${MUTED};">${esc(biz.biz_address)}</div>` : ""}
+        ${addressLine2 ? `<div style="font-family:'Courier New',monospace;font-size:12px;color:${MUTED};margin-top:2px;">${esc(addressLine2)}</div>` : ""}
         ${biz.biz_phone ? `<div style="font-family:'Courier New',monospace;font-size:12px;color:${MUTED};margin-top:2px;">${esc(biz.biz_phone)}</div>` : ""}
       </div>
     </div>
