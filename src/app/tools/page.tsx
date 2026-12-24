@@ -1,0 +1,95 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect } from "react";
+import { Camera, Clock } from "lucide-react";
+
+// ── /tools ──────────────────────────────────────────────────────
+// The RELIC Tools app home: a landing page with big tiles for the two
+// phone-first surfaces (Receipts + Time Clock). Installed on the iPhone
+// home screen (Share → Add to Home Screen), this becomes a standalone
+// "RELIC Tools" app with its own icon that launches here — tap a tile to
+// jump into /receipts or /clock, each shown without Safari chrome.
+//
+// Lives on a BARE route, so the Axiom shell / marketing nav don't render.
+
+export default function ToolsHome() {
+  // Apply the RELIC skin tokens on this BARE route (same pattern as /receipts,
+  // /clock — none of them pass through the Axiom shell that normally sets it).
+  useEffect(() => {
+    const el = document.documentElement;
+    el.setAttribute("data-relic-ui", "");
+    return () => el.removeAttribute("data-relic-ui");
+  }, []);
+
+  return (
+    <div className="min-h-screen bg-background flex flex-col">
+      {/* Masthead: centered RELIC shield + TOOLS wordmark. No back link up
+          top — the tiles are the primary action; "Back to Axiom" lives in
+          the thumb zone below. */}
+      <div className="border-b border-border bg-background/80 backdrop-blur-md sticky top-0 z-40">
+        <div className="max-w-lg mx-auto px-4 h-14 flex items-center justify-center">
+          <div className="flex items-center gap-2.5 min-w-0">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/brand/relic/shield-bronze-lg.png" alt="RELIC" className="h-8 w-8 object-contain shrink-0" />
+            <div className="flex flex-col leading-none">
+              <span className="font-blueprint font-bold text-base text-foreground">RELIC</span>
+              <span className="font-blueprint text-[10px] mt-0.5 tracking-[0.18em] text-muted">TOOLS</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="max-w-lg mx-auto w-full px-4 pt-5 pb-8 flex-1 flex flex-col gap-4">
+        {/* Primary tile: Receipts. Bronze fill, giant camera icon, Blueprint
+            wordmark — same visual language as the SCAN RECEIPT hero on the
+            /receipts capture step. */}
+        <Link
+          href="/receipts"
+          className="w-full bg-accent text-background hover:opacity-95 active:scale-[0.99] transition-all flex flex-col items-center justify-center gap-4 py-14 shadow-sm"
+          style={{ minHeight: "min(36vh, 280px)" }}
+        >
+          <Camera size={72} strokeWidth={1.5} />
+          <div className="text-center px-6">
+            <p className="font-blueprint font-bold text-2xl tracking-[0.12em]">RECEIPTS</p>
+            <p className="text-sm mt-2 opacity-80">Scan or upload</p>
+          </div>
+        </Link>
+
+        {/* Secondary tile: Time Clock. Ink (dark) fill so the two tiles read
+            as a matched pair with different roles, not two "primary" buttons
+            competing for attention. */}
+        <Link
+          href="/clock"
+          className="w-full bg-foreground text-background hover:opacity-95 active:scale-[0.99] transition-all flex flex-col items-center justify-center gap-4 py-14 shadow-sm"
+          style={{ minHeight: "min(36vh, 280px)" }}
+        >
+          <Clock size={72} strokeWidth={1.5} />
+          <div className="text-center px-6">
+            <p className="font-blueprint font-bold text-2xl tracking-[0.12em]">TIME CLOCK</p>
+            <p className="text-sm mt-2 opacity-80">Clock in / out</p>
+          </div>
+        </Link>
+
+        <p className="text-center text-[11px] text-muted mt-2">
+          Add to Home Screen for an app icon.
+        </p>
+
+        <div className="flex-1" />
+
+        {/* Thumb-zone escape hatch — stays reachable with one hand. */}
+        <div
+          className="pt-4"
+          style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 1rem)" }}
+        >
+          <Link
+            href="/axiom/dashboard"
+            className="w-full bg-card border border-border hover:border-accent active:scale-[0.99] transition-all flex items-center justify-center gap-2 py-5 text-foreground"
+          >
+            <span className="font-blueprint font-bold text-sm tracking-[0.1em]">BACK TO AXIOM</span>
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}

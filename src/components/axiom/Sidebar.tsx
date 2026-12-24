@@ -33,6 +33,7 @@ import {
   ScanLine,
   Library,
   ListChecks,
+  Wrench,
 } from "lucide-react";
 
 const navSections = [
@@ -46,6 +47,7 @@ const navSections = [
   {
     label: "Tools",
     items: [
+      { href: "/tools", icon: Wrench, label: "Tools App" },
       { href: "/receipts", icon: Camera, label: "Receipts" },
       { href: "/clock", icon: Clock, label: "Time Clock" },
       { href: "/axiom/inventory?scan=1", icon: ScanLine, label: "Scan to Inventory" },
