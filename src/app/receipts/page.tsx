@@ -28,7 +28,7 @@ import { SITE_ENTITY } from "@/lib/axiom-site";
 function ReceiptsHeader() {
   return (
     <div className="border-b border-border bg-background/80 backdrop-blur-md sticky top-0 z-40">
-      <div className="max-w-lg mx-auto px-4 h-14 flex items-center justify-between">
+      <div className="max-w-lg mx-auto px-4 h-14 flex items-center justify-center">
         <div className="flex items-center gap-2.5 min-w-0">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/brand/relic/shield-bronze-lg.png" alt="RELIC" className="h-8 w-8 object-contain shrink-0" />
@@ -37,13 +37,27 @@ function ReceiptsHeader() {
             <span className="font-blueprint text-[10px] mt-0.5 tracking-[0.18em] text-muted">RECEIPTS</span>
           </div>
         </div>
-        <Link
-          href="/axiom/dashboard"
-          className="flex items-center gap-1.5 text-xs font-blueprint font-bold tracking-wider text-muted hover:text-accent transition-colors whitespace-nowrap"
-        >
-          <ArrowLeft size={13} /> Back to Axiom
-        </Link>
       </div>
+    </div>
+  );
+}
+
+// Thumb-friendly footer back-link. Lives at the bottom of the page so it sits
+// in the thumb zone on a phone — respects the iPhone home-indicator safe area
+// so the tap target never falls under the system bar.
+function BackToAxiomFooter() {
+  return (
+    <div
+      className="max-w-lg mx-auto px-4 pt-6"
+      style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 1.5rem)" }}
+    >
+      <Link
+        href="/axiom/dashboard"
+        className="w-full bg-card border border-border hover:border-accent active:scale-[0.99] transition-all flex items-center justify-center gap-2 py-5 text-foreground"
+      >
+        <ArrowLeft size={16} className="text-muted" />
+        <span className="font-blueprint font-bold text-sm tracking-[0.1em]">BACK TO AXIOM</span>
+      </Link>
     </div>
   );
 }
@@ -635,6 +649,7 @@ function ReceiptsMain({ memberName }: { memberName: string }) {
 
       {poItem && <AddToPOModal item={poItem} entity={entity} onClose={() => setPoItem(null)} onAdded={() => { setPoItem(null); loadData(); }} />}
       </div>
+      <BackToAxiomFooter />
     </div>
   );
 }

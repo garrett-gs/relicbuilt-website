@@ -24,7 +24,7 @@ const SHOP_BUCKET_ID = "__shop__";
 function ClockHeader() {
   return (
     <div className="border-b border-border bg-background/80 backdrop-blur-md sticky top-0 z-40">
-      <div className="max-w-lg mx-auto px-4 h-14 flex items-center justify-between">
+      <div className="max-w-lg mx-auto px-4 h-14 flex items-center justify-center">
         <div className="flex items-center gap-2.5 min-w-0">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/brand/relic/shield-bronze-lg.png" alt="RELIC" className="h-8 w-8 object-contain shrink-0" />
@@ -33,13 +33,26 @@ function ClockHeader() {
             <span className="font-blueprint text-[10px] mt-0.5 tracking-[0.18em] text-muted">TIME CLOCK</span>
           </div>
         </div>
-        <Link
-          href="/axiom/dashboard"
-          className="flex items-center gap-1.5 text-xs font-blueprint font-bold tracking-wider text-muted hover:text-accent transition-colors whitespace-nowrap"
-        >
-          <ArrowLeft size={13} /> Back to Axiom
-        </Link>
       </div>
+    </div>
+  );
+}
+
+// Thumb-friendly footer back-link — mirrors /receipts so both phone apps
+// have the same one-handed escape hatch in the bottom thumb zone.
+function BackToAxiomFooter() {
+  return (
+    <div
+      className="max-w-lg mx-auto px-4 pt-6"
+      style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 1.5rem)" }}
+    >
+      <Link
+        href="/axiom/dashboard"
+        className="w-full bg-card border border-border hover:border-accent active:scale-[0.99] transition-all flex items-center justify-center gap-2 py-5 text-foreground"
+      >
+        <ArrowLeft size={16} className="text-muted" />
+        <span className="font-blueprint font-bold text-sm tracking-[0.1em]">BACK TO AXIOM</span>
+      </Link>
     </div>
   );
 }
@@ -360,6 +373,7 @@ function ClockMain({ session, memberHint }: { session: Session; memberHint: Team
         )}
 
       </div>
+      <BackToAxiomFooter />
     </div>
   );
 }
