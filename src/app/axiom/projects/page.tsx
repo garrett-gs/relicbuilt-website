@@ -363,6 +363,9 @@ export default function ProjectsPage() {
   const [poRows, setPoRows] = useState<{ custom_work_id: string | null }[]>([]);
   const [noteRows, setNoteRows] = useState<{ custom_work_id: string | null }[]>([]);
   const [timeRows, setTimeRows] = useState<{ custom_work_id: string | null; hours: number | null }[]>([]);
+  // Project-tagged receipts also count toward the project's cost rollup — a
+  // Home Depot run saved to Relic #42 lands on #42's P&L alongside expenses.
+  const [receiptRows, setReceiptRows] = useState<{ project_id: string | null; total: number | null }[]>([]);
   // Which chip is active on the Relics board (All / Active / Quoting / Leads /
   // Complete / Relic LLC / Wallflower).
   const [boardFilter, setBoardFilter] = useState<"all" | "active" | "quoting" | "leads" | "complete" | "relic" | "wallflower">("all");
@@ -379,7 +382,7 @@ export default function ProjectsPage() {
   }, [entity]);
 
   const loadMasterData = useCallback(async () => {
-    const [{ data: m }, { data: e }, { data: x }, { data: inv }, { data: po }, { data: nt }, { data: tm }] = await Promise.all([
+    const [{ data: m }, { data: e }, { data: x }, { data: inv }, { data: po }, { data: nt }, { data: tm }, { data: rc }] = await Promise.all([
       axiom.from("master_projects").select("*").eq("entity", entity).order("name"),
       axiom.from("estimates").select("*").eq("entity", entity),
       axiom.from("expenses").select("amount, category, custom_work_id").eq("entity", entity),
@@ -387,6 +390,7 @@ export default function ProjectsPage() {
       axiom.from("purchase_orders").select("custom_work_id").eq("entity", entity),
       axiom.from("notes").select("custom_work_id").eq("entity", entity),
       axiom.from("time_entries").select("custom_work_id, hours"),
+      axiom.from("receipts").select("project_id, total").not("project_id", "is", null),
     ]);
     if (m) setMasters(m);
     if (e) setEstimates(e);
@@ -395,6 +399,7 @@ export default function ProjectsPage() {
     if (po) setPoRows(po as { custom_work_id: string | null }[]);
     if (nt) setNoteRows(nt as { custom_work_id: string | null }[]);
     if (tm) setTimeRows(tm as { custom_work_id: string | null; hours: number | null }[]);
+    if (rc) setReceiptRows(rc as { project_id: string | null; total: number | null }[]);
   }, [entity]);
 
   useEffect(() => { load(); }, [load]);
@@ -578,6 +583,7 @@ export default function ProjectsPage() {
       return r;
     };
     expenses.forEach((e) => { if (e.custom_work_id) get(e.custom_work_id).cost += e.amount || 0; });
+    receiptRows.forEach((r) => { if (r.project_id) get(r.project_id).cost += r.total || 0; });
     estimates.forEach((e) => { if (e.custom_work_id) get(e.custom_work_id).est += 1; });
     invoiceStatuses.forEach((i) => {
       if (!i.custom_work_id) return;
@@ -590,7 +596,7 @@ export default function ProjectsPage() {
     noteRows.forEach((n) => { if (n.custom_work_id) get(n.custom_work_id).notes += 1; });
     timeRows.forEach((t) => { if (t.custom_work_id) get(t.custom_work_id).hours += t.hours || 0; });
     return m;
-  }, [expenses, estimates, invoiceStatuses, poRows, noteRows, timeRows]);
+  }, [expenses, estimates, invoiceStatuses, poRows, noteRows, timeRows, receiptRows]);
 
   // Stage label + dot color for a Relic, from its status. Wallflower (internal)
   // builds get an "· INTERNAL" suffix on the stage, matching the mockup.

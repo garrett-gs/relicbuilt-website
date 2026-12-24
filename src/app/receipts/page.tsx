@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useCallback } from "react";
-import { PurchaseOrder, TeamMember } from "@/types/axiom";
+import { PurchaseOrder, TeamMember, CustomWork } from "@/types/axiom";
 import { Camera, Check, Plus, X, Loader2, Trash2, ShoppingCart, Package, ArrowLeft, Upload } from "lucide-react";
 import Link from "next/link";
 import { Session } from "@supabase/supabase-js";
@@ -168,18 +168,24 @@ function ReceiptsMain({ memberName }: { memberName: string }) {
   const [tax, setTax] = useState(0);
   const [notes, setNotes] = useState("");
   const [selectedPOId, setSelectedPOId] = useState("");
+  const [selectedProjectId, setSelectedProjectId] = useState("");
   const [purchaseOrders, setPurchaseOrders] = useState<PurchaseOrder[]>([]);
+  const [projects, setProjects] = useState<CustomWork[]>([]);
   const [receipts, setReceipts] = useState<ReceiptRecord[]>([]);
   const [error, setError] = useState("");
   const [poItem, setPoItem] = useState<AddToPOItem | null>(null);
 
   const loadData = useCallback(async () => {
-    const [{ data: po }, { data: rec }] = await Promise.all([
+    const [{ data: po }, { data: rec }, { data: proj }] = await Promise.all([
       axiom.from("purchase_orders").select("*").in("status", ["pending", "approved"]).order("created_at", { ascending: false }),
       axiom.from("receipts").select("*").order("created_at", { ascending: false }).limit(20),
+      axiom.from("custom_work").select("id,project_name,client_name,status")
+        .in("status", ["new", "in_review", "quoted", "accepted", "in_progress"])
+        .order("project_name"),
     ]);
     setPurchaseOrders((po || []) as PurchaseOrder[]);
     setReceipts((rec || []) as ReceiptRecord[]);
+    setProjects((proj || []) as CustomWork[]);
   }, []);
 
   useEffect(() => { loadData(); }, [loadData]);
@@ -261,6 +267,11 @@ function ReceiptsMain({ memberName }: { memberName: string }) {
 
   async function save() {
     setStep("saving");
+    // If the user tagged a PO but not a project, inherit the PO's project so
+    // every PO-linked receipt still lands on the project P&L.
+    const po = purchaseOrders.find((p) => p.id === selectedPOId);
+    const effectiveProjectId = selectedProjectId || po?.custom_work_id || null;
+    const effectiveProject = projects.find((p) => p.id === effectiveProjectId);
     const { error: saveErr } = await axiom.from("receipts").insert({
       image_url: imageUrl || null,
       vendor: vendor || null,
@@ -268,6 +279,8 @@ function ReceiptsMain({ memberName }: { memberName: string }) {
       total,
       line_items: items,
       purchase_order_id: selectedPOId || null,
+      project_id: effectiveProjectId,
+      project_name: effectiveProject?.project_name || null,
       notes: notes || null,
       submitted_by: memberName, // the signed-in person
     });
@@ -290,8 +303,10 @@ function ReceiptsMain({ memberName }: { memberName: string }) {
     setTax(0);
     setNotes("");
     setSelectedPOId("");
+    setSelectedProjectId("");
     setError("");
-    if (fileInputRef.current) fileInputRef.current.value = "";
+    if (cameraInputRef.current) cameraInputRef.current.value = "";
+    if (libraryInputRef.current) libraryInputRef.current.value = "";
   }
 
   return (
@@ -466,8 +481,31 @@ function ReceiptsMain({ memberName }: { memberName: string }) {
             )}
           </div>
           <div>
+            <label className="text-xs text-muted block mb-1">Link to Project</label>
+            <select value={selectedProjectId} onChange={(e) => setSelectedProjectId(e.target.value)}
+              className="w-full bg-card border border-border px-3 py-2 text-sm text-foreground focus:outline-none focus:border-accent">
+              <option value="">— No project (shop / overhead) —</option>
+              {projects.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.project_name}{p.client_name ? ` — ${p.client_name}` : ""}
+                </option>
+              ))}
+            </select>
+            <p className="text-[11px] text-muted mt-1">Tagging a project rolls this receipt into the project P&amp;L.</p>
+          </div>
+          <div>
             <label className="text-xs text-muted block mb-1">Link to Purchase Order</label>
-            <select value={selectedPOId} onChange={(e) => setSelectedPOId(e.target.value)}
+            <select
+              value={selectedPOId}
+              onChange={(e) => {
+                const id = e.target.value;
+                setSelectedPOId(id);
+                // Auto-inherit the PO's project if the user hasn't picked one.
+                const po = purchaseOrders.find((p) => p.id === id);
+                if (po?.custom_work_id && !selectedProjectId) {
+                  setSelectedProjectId(po.custom_work_id);
+                }
+              }}
               className="w-full bg-card border border-border px-3 py-2 text-sm text-foreground focus:outline-none focus:border-accent">
               <option value="">— No P.O. —</option>
               {purchaseOrders.map((p) => <option key={p.id} value={p.id}>{p.po_number} — {p.vendor_name}</option>)}
@@ -491,9 +529,16 @@ function ReceiptsMain({ memberName }: { memberName: string }) {
             <Check size={32} className="text-accent" />
           </div>
           <h2 className="font-blueprint font-bold text-xl text-foreground">Receipt Saved</h2>
-          {selectedPOId && (
-            <p className="text-muted text-sm">Linked to {purchaseOrders.find((p) => p.id === selectedPOId)?.po_number}.</p>
-          )}
+          {(() => {
+            const po = purchaseOrders.find((p) => p.id === selectedPOId);
+            const effProjectId = selectedProjectId || po?.custom_work_id || "";
+            const proj = projects.find((p) => p.id === effProjectId);
+            if (!po && !proj) return null;
+            const parts: string[] = [];
+            if (proj) parts.push(proj.project_name);
+            if (po) parts.push(po.po_number);
+            return <p className="text-muted text-sm">Linked to {parts.join(" · ")}.</p>;
+          })()}
           <Button onClick={reset} className="mt-2">Add Another</Button>
         </div>
       )}
