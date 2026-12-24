@@ -155,6 +155,14 @@ export default function ReceiptsApp() {
   return <ReceiptsMain memberName={memberName || email} />;
 }
 
+// Keep this list in sync with CATEGORIES in src/app/axiom/expenses/page.tsx —
+// receipts and expenses both use the same bucket set so the Expenses page's
+// category totals can legitimately include receipt spend later if needed.
+const CATEGORIES = [
+  "Materials", "Labor", "Subcontractor", "Transport",
+  "Shop Supplies", "Tools/Equipment", "Admin", "Other",
+];
+
 function ReceiptsMain({ memberName }: { memberName: string }) {
   const entity = SITE_ENTITY || "relic";
   const cameraInputRef = useRef<HTMLInputElement>(null);
@@ -169,6 +177,7 @@ function ReceiptsMain({ memberName }: { memberName: string }) {
   const [notes, setNotes] = useState("");
   const [selectedPOId, setSelectedPOId] = useState("");
   const [selectedProjectId, setSelectedProjectId] = useState("");
+  const [category, setCategory] = useState("");
   const [purchaseOrders, setPurchaseOrders] = useState<PurchaseOrder[]>([]);
   const [projects, setProjects] = useState<CustomWork[]>([]);
   const [receipts, setReceipts] = useState<ReceiptRecord[]>([]);
@@ -281,6 +290,7 @@ function ReceiptsMain({ memberName }: { memberName: string }) {
       purchase_order_id: selectedPOId || null,
       project_id: effectiveProjectId,
       project_name: effectiveProject?.project_name || null,
+      category: category || null,
       notes: notes || null,
       submitted_by: memberName, // the signed-in person
     });
@@ -304,6 +314,7 @@ function ReceiptsMain({ memberName }: { memberName: string }) {
     setNotes("");
     setSelectedPOId("");
     setSelectedProjectId("");
+    setCategory("");
     setError("");
     if (cameraInputRef.current) cameraInputRef.current.value = "";
     if (libraryInputRef.current) libraryInputRef.current.value = "";
@@ -479,6 +490,14 @@ function ReceiptsMain({ memberName }: { memberName: string }) {
                 <div className="flex justify-between font-medium"><span>Total</span><span className="font-mono">{money(total)}</span></div>
               </div>
             )}
+          </div>
+          <div>
+            <label className="text-xs text-muted block mb-1">Category</label>
+            <select value={category} onChange={(e) => setCategory(e.target.value)}
+              className="w-full bg-card border border-border px-3 py-2 text-sm text-foreground focus:outline-none focus:border-accent">
+              <option value="">— Pick a category —</option>
+              {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+            </select>
           </div>
           <div>
             <label className="text-xs text-muted block mb-1">Link to Project</label>
