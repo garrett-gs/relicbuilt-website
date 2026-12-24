@@ -12,6 +12,7 @@ import {
   getActiveEntry,
   hoursFromEntry,
 } from "@/lib/timeclock";
+import { haptic } from "@/lib/capacitor-bridge";
 
 // ── /clock ──────────────────────────────────────────────────────
 // Phone-first time clock. Mirrors the /receipts pattern: BARE route, no
@@ -180,6 +181,7 @@ function ClockMain({ session, memberHint }: { session: Session; memberHint: Team
   }, [active]);
 
   async function clockIn(project: { id: string; name: string } | null) {
+    haptic("heavy"); // satisfying thump on the native iOS shell; no-op on web
     if (!memberHint?.name) {
       setError("No team member is matched to your login — ask an admin to add you in Settings.");
       return;
@@ -220,6 +222,7 @@ function ClockMain({ session, memberHint }: { session: Session; memberHint: Team
   }
 
   async function clockOut() {
+    haptic("heavy");
     if (!active) return;
     setStep("working");
     try {

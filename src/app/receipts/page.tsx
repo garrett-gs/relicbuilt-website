@@ -11,6 +11,7 @@ import DateField from "@/components/ui/DateField";
 import { axiom } from "@/lib/axiom-supabase";
 import { authedFetch } from "@/lib/authed-fetch";
 import { SITE_ENTITY } from "@/lib/axiom-site";
+import { isNative, pickPhotoNative, haptic } from "@/lib/capacitor-bridge";
 
 // ── Identity ─────────────────────────────────────────────────
 // The receipts app is part of Axiom: whoever is signed into Axiom on this
@@ -347,7 +348,19 @@ function ReceiptsMain({ memberName }: { memberName: string }) {
           {/* Hero camera tile — fills most of the phone viewport and
               dominates the page like an Expensify "SmartScan" tile. */}
           <button
-            onClick={() => cameraInputRef.current?.click()}
+            onClick={async () => {
+              haptic("medium");
+              // Native iOS shell: use the native camera picker (gives both
+              // Camera and Photo Library in one prompt, crisper photos, no
+              // Safari file-picker delay). Web/PWA: fall back to the hidden
+              // file input with capture="environment" like before.
+              if (isNative()) {
+                const file = await pickPhotoNative();
+                if (file) handleFile(file);
+                return;
+              }
+              cameraInputRef.current?.click();
+            }}
             className="w-full bg-accent text-background hover:opacity-95 active:scale-[0.99] transition-all flex flex-col items-center justify-center gap-5 py-20 sm:py-24 shadow-sm"
             style={{ minHeight: "min(55vh, 420px)" }}
           >
