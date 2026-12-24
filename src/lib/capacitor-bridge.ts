@@ -29,6 +29,10 @@ interface CapacitorGlobal {
       register: () => Promise<void>;
       addListener: (event: string, cb: (payload: { value: string }) => void) => Promise<unknown>;
     };
+    NativeBiometric?: {
+      isAvailable: () => Promise<{ isAvailable: boolean; biometryType?: number | string }>;
+      verifyIdentity: (opts: { reason?: string; title?: string; subtitle?: string; description?: string; useFallback?: boolean }) => Promise<void>;
+    };
   };
 }
 
@@ -82,6 +86,30 @@ export async function haptic(style: "light" | "medium" | "heavy" = "medium"): Pr
   if (!Haptics || !isNative()) return;
   const styleMap = { light: "LIGHT", medium: "MEDIUM", heavy: "HEAVY" } as const;
   try { await Haptics.impact({ style: styleMap[style] }); } catch { /* ignore */ }
+}
+
+// ── Biometric auth (Face ID / Touch ID) ────────────────────────────────
+// Prompts Face ID (or Touch ID on older iPhones). Resolves true on success,
+// false on cancel/failure/unavailable. Web always returns true so pages
+// aren't blocked outside the native shell.
+export async function biometricUnlock(reason = "Unlock RELIC Tools"): Promise<boolean> {
+  const cap = getCap();
+  const Bio = cap?.Plugins?.NativeBiometric;
+  if (!Bio || !isNative()) return true;
+  try {
+    const avail = await Bio.isAvailable();
+    if (!avail?.isAvailable) return true;
+    await Bio.verifyIdentity({
+      reason,
+      title: "RELIC Tools",
+      subtitle: "Face ID required",
+      description: reason,
+      useFallback: true,
+    });
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 // ── Push notifications registration ────────────────────────────────────

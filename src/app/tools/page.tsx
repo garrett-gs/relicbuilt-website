@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect } from "react";
-import { Camera, Clock } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { Camera, Clock, ShieldCheck } from "lucide-react";
+import { biometricUnlock, isNative } from "@/lib/capacitor-bridge";
 
 // ── /tools ──────────────────────────────────────────────────────
 // The RELIC Tools app home: a landing page with big tiles for the two
@@ -14,13 +15,50 @@ import { Camera, Clock } from "lucide-react";
 // Lives on a BARE route, so the Axiom shell / marketing nav don't render.
 
 export default function ToolsHome() {
-  // Apply the RELIC skin tokens on this BARE route (same pattern as /receipts,
-  // /clock — none of them pass through the Axiom shell that normally sets it).
   useEffect(() => {
     const el = document.documentElement;
     el.setAttribute("data-relic-ui", "");
     return () => el.removeAttribute("data-relic-ui");
   }, []);
+
+  // Face ID gate — only active inside the native iOS shell. On web/PWA
+  // `isNative()` is false and biometricUnlock() returns true immediately,
+  // so the page renders normally. On iOS the plugin pops Face ID; a cancel
+  // leaves the lock screen up with a RETRY button.
+  const [unlocked, setUnlocked] = useState(!isNative());
+  const [locking, setLocking] = useState(false);
+  const prompt = useCallback(async () => {
+    setLocking(true);
+    const ok = await biometricUnlock("Unlock RELIC Tools");
+    setLocking(false);
+    if (ok) setUnlocked(true);
+  }, []);
+  useEffect(() => {
+    if (!unlocked) prompt();
+  }, [unlocked, prompt]);
+
+  if (!unlocked) {
+    return (
+      <div className="min-h-screen bg-background flex flex-col items-center justify-center px-6 gap-6">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/brand/relic/shield-bronze-lg.png" alt="RELIC" className="h-24 w-24 object-contain" />
+        <div className="text-center">
+          <p className="font-blueprint font-bold text-3xl tracking-[0.06em] text-foreground">RELIC <span className="text-muted">Tools</span></p>
+          <p className="text-sm text-muted mt-2">Locked</p>
+        </div>
+        <button
+          onClick={prompt}
+          disabled={locking}
+          className="mt-4 bg-accent text-background hover:opacity-95 active:scale-[0.99] transition-all flex items-center justify-center gap-2.5 px-8 py-4 disabled:opacity-60"
+        >
+          <ShieldCheck size={20} strokeWidth={2} />
+          <span className="font-blueprint font-bold tracking-[0.1em] text-sm">
+            {locking ? "WAITING…" : "UNLOCK WITH FACE ID"}
+          </span>
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background flex flex-col">

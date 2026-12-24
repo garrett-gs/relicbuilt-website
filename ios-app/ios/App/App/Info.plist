@@ -45,5 +45,11 @@
 	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
+	<key>NSFaceIDUsageDescription</key>
+	<string>RELIC Tools uses Face ID to unlock Receipts and Time Clock.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>RELIC Tools uses the camera to scan receipts.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>RELIC Tools accesses your photo library to upload receipt images.</string>
 </dict>
 </plist>
