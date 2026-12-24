@@ -26,13 +26,12 @@ function ClockHeader() {
   return (
     <div className="border-b border-border bg-background/80 backdrop-blur-md sticky top-0 z-40">
       <div className="max-w-lg mx-auto px-4 h-14 flex items-center justify-center">
-        <div className="flex items-center gap-2.5 min-w-0">
+        {/* Linear masthead: seal · RELIC · Time Clock (gray, smaller). */}
+        <div className="flex items-baseline gap-2.5 min-w-0">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/brand/relic/shield-bronze-lg.png" alt="RELIC" className="h-8 w-8 object-contain shrink-0" />
-          <div className="flex flex-col leading-none">
-            <span className="font-blueprint font-bold text-base text-foreground">RELIC</span>
-            <span className="font-blueprint text-[10px] mt-0.5 tracking-[0.18em] text-muted">TIME CLOCK</span>
-          </div>
+          <img src="/brand/relic/shield-bronze-lg.png" alt="RELIC" className="h-7 w-7 object-contain shrink-0 self-center" />
+          <span className="font-blueprint font-bold text-xl tracking-[0.06em] text-foreground">RELIC</span>
+          <span className="font-blueprint text-sm text-muted">Time Clock</span>
         </div>
       </div>
     </div>
