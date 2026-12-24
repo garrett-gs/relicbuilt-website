@@ -37,6 +37,12 @@ export default function MasterProjectHeader({
   const [creating, setCreating] = useState(false);
   const [newName, setNewName] = useState("");
   const [busy, setBusy] = useState(false);
+  // Master-project assignment is a two-step: the dropdown stages a choice,
+  // and a confirmation row has to be clicked before the write happens.
+  // Prevents an accidental tap from quietly reparenting a Relic.
+  const [pendingMasterId, setPendingMasterId] = useState<string | null>(null);
+  const [pendingDetach, setPendingDetach] = useState(false);
+  const pendingMaster = pendingMasterId ? masters.find((m) => m.id === pendingMasterId) : null;
 
   // Assign this project (and its linked estimate, so the rollup stays correct)
   // to a master — or detach when masterId is null.
@@ -86,11 +92,35 @@ export default function MasterProjectHeader({
               <button onClick={createAndAssign} disabled={busy || !newName.trim()} className="text-accent hover:opacity-80 disabled:opacity-40" title="Create & link"><Check size={16} /></button>
               <button onClick={() => { setCreating(false); setNewName(""); }} className="text-muted hover:text-foreground"><X size={16} /></button>
             </div>
+          ) : pendingMaster ? (
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-xs">
+                Link <span className="font-medium text-foreground">{project.project_name}</span> to master{" "}
+                <span className="font-medium text-foreground">{pendingMaster.name}</span>?
+              </span>
+              <button
+                onClick={() => { const id = pendingMasterId!; setPendingMasterId(null); assign(id); }}
+                disabled={busy}
+                className="text-xs bg-accent text-background px-3 py-1 hover:opacity-90 disabled:opacity-40 flex items-center gap-1"
+              >
+                <Check size={13} /> Confirm
+              </button>
+              <button
+                onClick={() => setPendingMasterId(null)}
+                disabled={busy}
+                className="text-xs text-muted hover:text-foreground"
+              >
+                Cancel
+              </button>
+            </div>
           ) : (
             <>
               <select
                 value="" disabled={busy}
-                onChange={(e) => { if (e.target.value === "__new__") setCreating(true); else if (e.target.value) assign(e.target.value); }}
+                onChange={(e) => {
+                  if (e.target.value === "__new__") setCreating(true);
+                  else if (e.target.value) setPendingMasterId(e.target.value);
+                }}
                 className="bg-background border border-border px-3 py-1.5 text-sm text-foreground focus:outline-none focus:border-accent"
               >
                 <option value="">Link to a master project…</option>
@@ -159,17 +189,51 @@ export default function MasterProjectHeader({
               <button onClick={createAndAssign} disabled={busy || !newName.trim()} className="text-accent hover:opacity-80 disabled:opacity-40"><Check size={16} /></button>
               <button onClick={() => { setCreating(false); setNewName(""); }} className="text-muted hover:text-foreground"><X size={16} /></button>
             </div>
+          ) : pendingMaster ? (
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-xs">
+                Move <span className="font-medium text-foreground">{project.project_name}</span> from{" "}
+                <span className="font-medium text-foreground">{master.name}</span> to{" "}
+                <span className="font-medium text-foreground">{pendingMaster.name}</span>?
+              </span>
+              <button
+                onClick={() => { const id = pendingMasterId!; setPendingMasterId(null); assign(id); }}
+                disabled={busy}
+                className="text-xs bg-accent text-background px-3 py-1 hover:opacity-90 disabled:opacity-40 flex items-center gap-1"
+              >
+                <Check size={13} /> Confirm move
+              </button>
+              <button onClick={() => setPendingMasterId(null)} disabled={busy} className="text-xs text-muted hover:text-foreground">Cancel</button>
+            </div>
+          ) : pendingDetach ? (
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-xs">
+                Remove <span className="font-medium text-foreground">{project.project_name}</span> from master{" "}
+                <span className="font-medium text-foreground">{master.name}</span>?
+              </span>
+              <button
+                onClick={() => { setPendingDetach(false); assign(null); }}
+                disabled={busy}
+                className="text-xs bg-red-500 text-white px-3 py-1 hover:opacity-90 disabled:opacity-40 flex items-center gap-1"
+              >
+                <Check size={13} /> Confirm remove
+              </button>
+              <button onClick={() => setPendingDetach(false)} disabled={busy} className="text-xs text-muted hover:text-foreground">Cancel</button>
+            </div>
           ) : (
             <>
               <select
                 value={master.id} disabled={busy}
-                onChange={(e) => { if (e.target.value === "__new__") setCreating(true); else if (e.target.value) assign(e.target.value); }}
+                onChange={(e) => {
+                  if (e.target.value === "__new__") setCreating(true);
+                  else if (e.target.value && e.target.value !== master.id) setPendingMasterId(e.target.value);
+                }}
                 className="bg-background border border-border px-3 py-1.5 text-sm text-foreground focus:outline-none focus:border-accent"
               >
                 {masters.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
                 <option value="__new__">＋ New master project…</option>
               </select>
-              <button onClick={() => assign(null)} disabled={busy} className="text-xs text-muted hover:text-red-500 flex items-center gap-1"><X size={13} /> Remove from master</button>
+              <button onClick={() => setPendingDetach(true)} disabled={busy} className="text-xs text-muted hover:text-red-500 flex items-center gap-1"><X size={13} /> Remove from master</button>
             </>
           )}
         </div>
