@@ -17,7 +17,7 @@ import { createEstimateFromQuoteRequest } from "@/lib/estimate-from-work-order";
 import { cn, formatDueDate, formatDate } from "@/lib/utils";
 import {
   Plus, X, Search, Trash2, Calculator, ClipboardList,
-  Image as ImageIcon, Loader2, Upload, Paperclip, GripVertical,
+  Image as ImageIcon, Loader2, Upload, Paperclip,
   Clock, Play, Square, Package, DollarSign, Receipt,
 } from "lucide-react";
 import { authedFetch } from "@/lib/authed-fetch";
@@ -124,6 +124,8 @@ export default function WallflowerPage() {
   const [drawerEstimateId, setDrawerEstimateId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [clientFilter, setClientFilter] = useState("all");
+  // null = show every status (default). Set a status key to narrow to one.
+  const [statusFilter, setStatusFilter] = useState<string | null>(null);
   const [tab, setTab] = useState<"quote_request" | "work_order">("quote_request");
   const [showCreate, setShowCreate] = useState(false);
   const [teamMembers, setTeamMembers] = useState<TeamMember[]>([]);
@@ -335,7 +337,7 @@ export default function WallflowerPage() {
           <div className="min-w-0">
             <h1 className="font-blueprint font-bold text-2xl lg:text-3xl tracking-[0.06em] leading-none text-foreground flex items-center gap-2">
               <ClipboardList size={22} className="text-accent" />
-              WALLFLOWER HUB
+              WR HUB
             </h1>
             <p className="text-muted text-xs lg:text-sm mt-2">
               {tab === "quote_request" ? "Custom price requests — build an estimate, send the quote." : "Work on existing inventory — repairs, paint, alterations."}
@@ -394,119 +396,144 @@ export default function WallflowerPage() {
         ))}
       </div>
 
-      {/* Board — one column per status */}
+      {/* Status filter chips — tap one to narrow the list, tap again to clear.
+          Replaces the former per-status kanban column layout: a single stacked
+          list reads cleanly on phone and desktop alike, and changing an
+          order's status happens inside the detail drawer (not by dragging
+          between columns, which never felt right on touch anyway). */}
+      {orders.length > 0 && (
+        <div className="flex flex-wrap gap-1.5 mb-4">
+          <button
+            onClick={() => setStatusFilter(null)}
+            className={cn(
+              "text-xs rounded-full px-3 py-1 border transition-colors",
+              statusFilter === null
+                ? "bg-accent/15 border-accent/60 text-accent font-medium"
+                : "border-border text-muted hover:text-foreground hover:border-accent/40"
+            )}
+          >
+            All <span className="ml-1 tabular-nums">{filtered.length}</span>
+          </button>
+          {boardColumns.map((col) => {
+            const count = (grouped[col.key] || []).length;
+            if (count === 0) return null;
+            const dot = STATUS_COLORS[col.key] || "#6b7280";
+            return (
+              <button
+                key={col.key}
+                onClick={() => setStatusFilter((prev) => (prev === col.key ? null : col.key))}
+                className={cn(
+                  "text-xs rounded-full px-3 py-1 border transition-colors flex items-center gap-1.5",
+                  statusFilter === col.key
+                    ? "bg-accent/15 border-accent/60 text-accent font-medium"
+                    : "border-border text-muted hover:text-foreground hover:border-accent/40"
+                )}
+              >
+                <span className="w-1.5 h-1.5 rounded-full" style={{ background: dot }} />
+                {col.label} <span className="ml-0.5 tabular-nums">{count}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Single stacked list, sorted by status then most-recent. Shows every
+          order when no chip is selected, or only the chip's status otherwise. */}
       {orders.length === 0 ? (
         <div className="flex-1 flex flex-col items-center justify-center text-muted text-sm gap-3">
           <ClipboardList size={48} className="text-muted/20" />
           <p>Nothing here yet. Quote requests and work orders arrive from Nexus, or add one with “New”.</p>
         </div>
-      ) : (
-        <div className="flex-1 flex gap-4 overflow-x-auto pb-2 min-h-0">
-          {boardColumns.map((col) => {
-            const items = grouped[col.key] || [];
-            const dot = STATUS_COLORS[col.key] || "#6b7280";
-            return (
-              <div
-                key={col.key}
-                data-col-key={col.key}
-                className={cn(
-                  "w-72 shrink-0 flex flex-col border bg-card/20 min-h-0 transition-colors",
-                  dragId && dragOverCol === col.key && col.key !== "__other"
-                    ? "border-accent bg-accent/5"
-                    : "border-border"
-                )}
-              >
-                <div className="flex items-center justify-between px-3 py-2.5 border-b border-border">
-                  <div className="flex items-center gap-2">
-                    <span className="w-2 h-2 rounded-full" style={{ background: dot }} />
-                    <span className="text-xs uppercase tracking-wider font-medium text-foreground">{col.label}</span>
-                  </div>
-                  <span className="text-xs text-muted tabular-nums">{items.length}</span>
-                </div>
-                <div className="flex-1 overflow-y-auto p-2 space-y-2 min-h-0">
-                  {items.length === 0 && (
-                    <p className="text-muted/50 text-xs text-center py-6">—</p>
+      ) : (() => {
+        const statusOrder = boardColumns.map((c) => c.key);
+        const list = (statusFilter ? filtered.filter((o) => (tabColumnKeys.has(o.status) ? o.status : "__other") === statusFilter) : [...filtered])
+          .sort((a, b) => {
+            const sa = statusOrder.indexOf(tabColumnKeys.has(a.status) ? a.status : "__other");
+            const sb = statusOrder.indexOf(tabColumnKeys.has(b.status) ? b.status : "__other");
+            if (sa !== sb) return sa - sb;
+            return (b.created_at || "").localeCompare(a.created_at || "");
+          });
+        if (list.length === 0) {
+          return <p className="text-muted/60 text-sm text-center py-8">Nothing matches this filter.</p>;
+        }
+        return (
+          <div className="flex-1 overflow-y-auto space-y-2.5 pb-4">
+            {list.map((wo) => {
+              const active = selected?.id === wo.id;
+              const thumbUrl = wo.item_image_url || wo.reference_images?.[0]?.url;
+              const imgCount = (wo.item_image_url ? 1 : 0) + (wo.reference_images?.length || 0);
+              const statusKey = tabColumnKeys.has(wo.status) ? wo.status : "__other";
+              const statusLabel = boardColumns.find((c) => c.key === statusKey)?.label || wo.status;
+              const dot = STATUS_COLORS[statusKey] || "#6b7280";
+              return (
+                <div
+                  key={wo.id}
+                  onClick={() => setSelected(wo)}
+                  className={cn(
+                    "bg-card border p-3 cursor-pointer transition-colors",
+                    active ? "border-accent" : "border-border hover:border-accent/40"
                   )}
-                  {items.map((wo) => {
-                    const active = selected?.id === wo.id;
-                    const thumbUrl = wo.item_image_url || wo.reference_images?.[0]?.url;
-                    const imgCount = (wo.item_image_url ? 1 : 0) + (wo.reference_images?.length || 0);
-                    return (
-                      <div
-                        key={wo.id}
-                        onClick={() => setSelected(wo)}
-                        className={cn(
-                          "bg-card border p-3 cursor-pointer transition-colors",
-                          active ? "border-accent" : "border-border hover:border-accent/40",
-                          dragId === wo.id ? "opacity-40" : ""
+                >
+                  <div className="flex items-start gap-3">
+                    {thumbUrl && (
+                      <div className="relative shrink-0">
+                        <img src={thumbUrl} alt="" className="w-14 h-14 object-cover border border-border" />
+                        {imgCount > 1 && (
+                          <span className="absolute -bottom-1 -right-1 bg-background border border-border text-[9px] leading-none px-1 py-0.5 text-muted flex items-center gap-0.5">
+                            <Paperclip size={8} />{imgCount}
+                          </span>
                         )}
-                      >
-                        <div className="flex items-start gap-2">
-                          <button
-                            type="button"
-                            onPointerDown={(e) => onHandleDown(e, wo)}
-                            onPointerMove={onHandleMove}
-                            onPointerUp={onHandleUp}
-                            onPointerCancel={resetDrag}
-                            onClick={(e) => e.stopPropagation()}
-                            title="Drag to move to another column"
-                            aria-label="Drag to move"
-                            className="shrink-0 -ml-1 mt-0.5 text-muted/50 hover:text-foreground cursor-grab active:cursor-grabbing"
-                            style={{ touchAction: "none" }}
-                          >
-                            <GripVertical size={14} />
-                          </button>
-                          {thumbUrl && (
-                            <div className="relative shrink-0">
-                              <img src={thumbUrl} alt="" className="w-10 h-10 object-cover border border-border" />
-                              {imgCount > 1 && (
-                                <span className="absolute -bottom-1 -right-1 bg-background border border-border text-[9px] leading-none px-1 py-0.5 text-muted flex items-center gap-0.5">
-                                  <Paperclip size={8} />{imgCount}
-                                </span>
-                              )}
-                            </div>
-                          )}
-                          <div className="min-w-0 flex-1">
-                            <p className="font-medium text-sm truncate">{wo.item_name}</p>
-                            <p className="text-muted text-xs truncate">{wo.work_type} · {wo.scope}</p>
-                            {wo.client_name && (
-                              <p className="text-xs truncate text-foreground/70" title={[wo.client_name, wo.occasion, wo.event_date].filter(Boolean).join(" · ")}>
-                                For: {wo.client_name}{wo.occasion ? ` · ${wo.occasion}` : ""}
-                              </p>
-                            )}
-                            {wo.billing_type === "maintenance" && (
-                              <span
-                                className="inline-block mt-1 text-[10px] uppercase tracking-wider px-1.5 py-0.5"
-                                style={{ background: "#f59e0b20", color: "#f59e0b" }}
-                                title="Maintenance — cost tracking only, no customer-facing price"
-                              >
-                                Maintenance · No Quote
-                              </span>
-                            )}
-                            {wo.nexus_ref && (
-                              <p className="text-accent/80 text-[11px] mt-0.5 truncate" title={`Nexus ${wo.nexus_ref.type} ${wo.nexus_ref.number}`}>
-                                ↗ {wo.nexus_ref.number}
-                              </p>
-                            )}
-                            {wo.deadline && (() => {
-                              const due = formatDueDate(wo.deadline);
-                              return (
-                                <p className={`text-xs mt-0.5 ${due.soon ? "text-orange-400 font-medium" : "text-muted"}`}>
-                                  Due: {due.text}
-                                </p>
-                              );
-                            })()}
-                          </div>
-                        </div>
                       </div>
-                    );
-                  })}
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="font-medium text-sm truncate flex-1">{wo.item_name}</p>
+                        <span
+                          className="shrink-0 inline-flex items-center gap-1 text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full"
+                          style={{ background: dot + "20", color: dot }}
+                        >
+                          <span className="w-1.5 h-1.5 rounded-full" style={{ background: dot }} />
+                          {statusLabel}
+                        </span>
+                      </div>
+                      <p className="text-muted text-xs truncate mt-0.5">{wo.work_type} · {wo.scope}</p>
+                      {wo.client_name && (
+                        <p className="text-xs truncate text-foreground/70 mt-0.5" title={[wo.client_name, wo.occasion, wo.event_date].filter(Boolean).join(" · ")}>
+                          For: {wo.client_name}{wo.occasion ? ` · ${wo.occasion}` : ""}
+                        </p>
+                      )}
+                      <div className="flex items-center gap-3 mt-1 flex-wrap">
+                        {wo.billing_type === "maintenance" && (
+                          <span
+                            className="text-[10px] uppercase tracking-wider px-1.5 py-0.5"
+                            style={{ background: "#f59e0b20", color: "#f59e0b" }}
+                            title="Maintenance — cost tracking only, no customer-facing price"
+                          >
+                            Maintenance · No Quote
+                          </span>
+                        )}
+                        {wo.nexus_ref && (
+                          <span className="text-accent/80 text-[11px] truncate" title={`Nexus ${wo.nexus_ref.type} ${wo.nexus_ref.number}`}>
+                            ↗ {wo.nexus_ref.number}
+                          </span>
+                        )}
+                        {wo.deadline && (() => {
+                          const due = formatDueDate(wo.deadline);
+                          return (
+                            <span className={`text-xs ${due.soon ? "text-orange-400 font-medium" : "text-muted"}`}>
+                              Due: {due.text}
+                            </span>
+                          );
+                        })()}
+                      </div>
+                    </div>
+                  </div>
                 </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
+              );
+            })}
+          </div>
+        );
+      })()}
 
       {/* Floating drag preview — follows the pointer, ignores hit-testing */}
       {dragWo && (

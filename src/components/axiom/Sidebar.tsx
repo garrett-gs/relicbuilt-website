@@ -58,7 +58,7 @@ const navSections = [
     items: [
       { href: "/axiom/customers", icon: Users, label: "Accounts" },
       { href: "/axiom/catalog", icon: Package, label: "Catalog" },
-      { href: "/axiom/wallflower", icon: ClipboardList, label: "Wallflower Hub", wallflowerOnly: true },
+      { href: "/axiom/wallflower", icon: ClipboardList, label: "WR Hub", wallflowerOnly: true },
     ],
   },
   {
@@ -138,7 +138,7 @@ export default function Sidebar() {
     "/axiom/parts-library": "PARTS",
     "/axiom/parts-studio": "PARTS STUDIO",
     "/axiom/bar-designer": "BAR DESIGN",
-    "/axiom/wallflower": "WALLFLOWER HUB",
+    "/axiom/wallflower": "WR HUB",
     "/axiom/activity": "ACTIVITY",
     "/axiom/calendar": "CALENDAR",
     "/axiom/hone": "HONE",
