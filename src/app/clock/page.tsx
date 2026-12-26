@@ -39,19 +39,21 @@ function ClockHeader() {
 }
 
 // Thumb-friendly footer back-link — mirrors /receipts so both phone apps
-// have the same one-handed escape hatch in the bottom thumb zone.
-function BackToAxiomFooter() {
+// have the same one-handed escape hatch in the bottom thumb zone. Goes to
+// /tools (the hub), not Axiom directly — the Tools hub has its own BACK TO
+// AXIOM for when you actually want to leave the phone apps entirely.
+function BackToToolsFooter() {
   return (
     <div
       className="max-w-lg mx-auto px-4 pt-6"
       style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 1.5rem)" }}
     >
       <Link
-        href="/axiom/dashboard"
+        href="/tools"
         className="w-full bg-card border border-border hover:border-accent active:scale-[0.99] transition-all flex items-center justify-center gap-2 py-5 text-foreground"
       >
         <ArrowLeft size={16} className="text-muted" />
-        <span className="font-blueprint font-bold text-sm tracking-[0.1em]">BACK TO AXIOM</span>
+        <span className="font-blueprint font-bold text-sm tracking-[0.1em]">BACK TO TOOLS</span>
       </Link>
     </div>
   );
@@ -375,7 +377,7 @@ function ClockMain({ session, memberHint }: { session: Session; memberHint: Team
         )}
 
       </div>
-      <BackToAxiomFooter />
+      <BackToToolsFooter />
     </div>
   );
 }

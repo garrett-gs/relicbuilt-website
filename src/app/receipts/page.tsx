@@ -46,14 +46,14 @@ function ReceiptsHeader() {
 // as" byline and the Recent Receipts section — right in the middle of the
 // capture page so a single-hand tap can reach it without stretching to the
 // top-right corner.
-function BackToAxiomInline() {
+function BackToToolsInline() {
   return (
     <Link
-      href="/axiom/dashboard"
+      href="/tools"
       className="w-full bg-card border border-border hover:border-accent active:scale-[0.99] transition-all flex items-center justify-center gap-2 py-5 text-foreground"
     >
       <ArrowLeft size={16} className="text-muted" />
-      <span className="font-blueprint font-bold text-sm tracking-[0.1em]">BACK TO AXIOM</span>
+      <span className="font-blueprint font-bold text-sm tracking-[0.1em]">BACK TO TOOLS</span>
     </Link>
   );
 }
@@ -586,7 +586,7 @@ function ReceiptsMain({ memberName }: { memberName: string }) {
 
       {step === "capture" && (
         <div className="mt-6">
-          <BackToAxiomInline />
+          <BackToToolsInline />
         </div>
       )}
 
