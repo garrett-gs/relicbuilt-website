@@ -140,7 +140,7 @@ export function generateProposalHtml(
         <td style="width:32px;">&nbsp;</td>
         <td style="vertical-align:middle;text-align:right;">
           <div style="display:inline-block;" aria-label="${esc(proposalNum)}">
-            ${String(proposalNum).split("").map((c) => `<span style="display:inline-block;width:${c === "-" ? 14 : 22}px;height:32px;line-height:32px;margin-right:3px;text-align:center;background:#f6ead5;color:${INK};font-family:'Courier New',monospace;font-weight:bold;font-size:16px;border-radius:2px;">${esc(c)}</span>`).join("")}
+            ${String(proposalNum).split("").map((c) => `<span style="display:inline-block;width:${c === "-" ? 18 : 28}px;height:36px;line-height:36px;margin-right:3px;text-align:center;background:#ffffff;color:#6b6a63;font-family:Georgia,'Times New Roman',serif;font-weight:bold;font-size:22px;">${esc(c)}</span>`).join("")}
           </div>
         </td>
       </tr>
@@ -812,7 +812,7 @@ export function generateEstimateProposalHtml({
             <td style="width:32px;">&nbsp;</td>
             <td style="vertical-align:middle;text-align:right;">
               <div style="display:inline-block;" aria-label="${esc(String(estimate.estimate_number || ""))}">
-                ${String(estimate.estimate_number || "").split("").map((c) => `<span style="display:inline-block;width:${c === "-" ? 14 : 22}px;height:32px;line-height:32px;margin-right:3px;text-align:center;background:#f6ead5;color:${INK};font-family:'Courier New',monospace;font-weight:bold;font-size:16px;border-radius:2px;">${esc(c)}</span>`).join("")}
+                ${String(estimate.estimate_number || "").split("").map((c) => `<span style="display:inline-block;width:${c === "-" ? 18 : 28}px;height:36px;line-height:36px;margin-right:3px;text-align:center;background:#ffffff;color:#6b6a63;font-family:Georgia,'Times New Roman',serif;font-weight:bold;font-size:22px;">${esc(c)}</span>`).join("")}
               </div>
             </td>
           </tr>

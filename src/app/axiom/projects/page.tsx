@@ -3257,14 +3257,14 @@ function RelicProposalDocument({
           {numChars.map((c, i) => (
             <span
               key={i}
-              className="font-mono font-bold text-center rounded-sm"
+              className="font-blueprint font-bold text-center"
               style={{
-                width: c === "-" ? 14 : 22,
-                height: 32,
-                lineHeight: "32px",
-                fontSize: 18,
-                background: CREAM,
-                color: INK,
+                width: c === "-" ? 18 : 28,
+                height: 36,
+                lineHeight: "36px",
+                fontSize: 22,
+                background: "#ffffff",
+                color: "#6b6a63",
               }}
             >{c}</span>
           ))}
