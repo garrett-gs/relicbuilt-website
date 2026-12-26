@@ -99,47 +99,84 @@ export default function InvoicesPage() {
     setInvoices((p) => p.map((i) => (i.id === updated.id ? updated : i)));
   }
 
+  const outstanding = invoices.filter((i) => i.status !== "paid").reduce((s, i) => s + calcTotal(i) - calcPaid(i), 0);
+  const collected = invoices.reduce((s, i) => s + calcPaid(i), 0);
+  const unpaidCount = invoices.filter((i) => i.status !== "paid").length;
+
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex items-start justify-between gap-3 mb-6">
         <div>
           <Link href="/axiom/dashboard" className="inline-flex items-center gap-1.5 text-xs text-muted hover:text-accent transition-colors mb-2">
             <ArrowLeft size={12} /> Back to Axiom
           </Link>
-          <h1 className="text-2xl font-heading font-bold">Invoices</h1>
-          <p className="text-muted text-sm mt-1">{invoices.length} total</p>
+          <h1 className="font-blueprint font-bold text-3xl tracking-[0.06em] leading-none text-foreground">INVOICES</h1>
+          <p className="text-muted text-sm mt-2">{invoices.length} total</p>
         </div>
         <Button onClick={() => setShowCreate(true)} size="sm"><Plus size={14} className="mr-1" />New Invoice</Button>
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-3 gap-4 mb-6">
+      <div className="grid grid-cols-3 gap-3 mb-6">
         <div className="bg-card border border-border p-4">
-          <p className="text-xs text-muted uppercase tracking-wider">Outstanding</p>
-          <p className="text-xl font-mono font-bold text-red-400">{money(invoices.filter((i) => i.status !== "paid").reduce((s, i) => s + calcTotal(i) - calcPaid(i), 0))}</p>
+          <p className="font-blueprint text-[10px] tracking-[0.15em] text-muted mb-2">OUTSTANDING</p>
+          <p className="font-blueprint font-bold text-2xl lg:text-xl text-red-400 leading-none">{money(outstanding)}</p>
         </div>
         <div className="bg-card border border-border p-4">
-          <p className="text-xs text-muted uppercase tracking-wider">Collected</p>
-          <p className="text-xl font-mono font-bold text-green-400">{money(invoices.reduce((s, i) => s + calcPaid(i), 0))}</p>
+          <p className="font-blueprint text-[10px] tracking-[0.15em] text-muted mb-2">COLLECTED</p>
+          <p className="font-blueprint font-bold text-2xl lg:text-xl text-green-400 leading-none">{money(collected)}</p>
         </div>
         <div className="bg-card border border-border p-4">
-          <p className="text-xs text-muted uppercase tracking-wider">Unpaid Count</p>
-          <p className="text-xl font-mono font-bold">{invoices.filter((i) => i.status !== "paid").length}</p>
+          <p className="font-blueprint text-[10px] tracking-[0.15em] text-muted mb-2">UNPAID</p>
+          <p className="font-blueprint font-bold text-2xl lg:text-xl text-foreground leading-none">{unpaidCount}</p>
         </div>
       </div>
 
-      {/* Table */}
-      <div className="bg-card border border-border overflow-x-auto">
+      {/* Mobile: stacked cards. Cramming a 7-column table into 375px always
+          loses — phone list is pure cards; desktop keeps the full table. */}
+      <div className="lg:hidden space-y-3">
+        {invoices.map((inv) => {
+          const total = calcTotal(inv); const paid = calcPaid(inv); const status = calcStatus(inv); const bal = total - paid;
+          return (
+            <button
+              key={inv.id}
+              onClick={() => setSelected(inv)}
+              className="w-full bg-card border border-border p-4 text-left hover:border-accent/50 transition-colors"
+            >
+              <div className="flex items-start justify-between gap-3 mb-2">
+                <div className="min-w-0 flex-1">
+                  <p className="font-mono text-xs text-accent">{inv.invoice_number}</p>
+                  <p className="font-blueprint font-bold text-base mt-0.5 truncate">{inv.client_name}</p>
+                </div>
+                <StatusChip tone={toneFor(status).tone} fallback={<span className="text-[10px] px-2 py-0.5 rounded-full shrink-0" style={{ background: statusColors[status] + "20", color: statusColors[status] }}>{status}</span>}>{toneFor(status).label}</StatusChip>
+              </div>
+              <div className="border-t border-border pt-3 flex items-end justify-between gap-3">
+                <div className="text-xs text-muted">
+                  {inv.due_date ? <>Due {inv.due_date}</> : inv.issued_date ? <>Issued {inv.issued_date}</> : "—"}
+                </div>
+                <div className="text-right">
+                  <p className="font-mono text-xs text-muted">{money(total)}</p>
+                  <p className="font-mono font-bold text-base">{money(bal)}</p>
+                </div>
+              </div>
+            </button>
+          );
+        })}
+        {invoices.length === 0 && <p className="text-center py-8 text-muted text-sm">No invoices yet</p>}
+      </div>
+
+      {/* Desktop: table */}
+      <div className="hidden lg:block bg-card border border-border overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
-            <tr className="text-left text-xs uppercase tracking-wider text-muted border-b border-border">
-              <th className="px-4 py-3">Invoice #</th>
-              <th className="px-4 py-3">Client</th>
-              <th className="px-4 py-3">Issued</th>
-              <th className="px-4 py-3">Due</th>
-              <th className="px-4 py-3 text-right">Total</th>
-              <th className="px-4 py-3 text-right">Balance</th>
-              <th className="px-4 py-3">Status</th>
+            <tr className="text-left font-blueprint text-xs tracking-[0.15em] text-muted border-b border-border">
+              <th className="px-4 py-3">INVOICE #</th>
+              <th className="px-4 py-3">CLIENT</th>
+              <th className="px-4 py-3">ISSUED</th>
+              <th className="px-4 py-3">DUE</th>
+              <th className="px-4 py-3 text-right">TOTAL</th>
+              <th className="px-4 py-3 text-right">BALANCE</th>
+              <th className="px-4 py-3">STATUS</th>
             </tr>
           </thead>
           <tbody>

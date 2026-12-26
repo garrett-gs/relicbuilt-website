@@ -461,18 +461,18 @@ function OrdersTab() {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-heading font-bold">Purchase Orders</h1>
-        <Button onClick={() => setShowCreate(true)} size="sm"><Plus size={14} className="mr-1" /> New P.O.</Button>
+      <div className="flex items-center justify-between gap-3 mb-6">
+        <h1 className="font-blueprint font-bold text-2xl lg:text-3xl tracking-[0.06em] leading-none text-foreground">PURCHASE ORDERS</h1>
+        <Button onClick={() => setShowCreate(true)} size="sm"><Plus size={14} className="mr-1" /> <span className="hidden sm:inline">New P.O.</span><span className="sm:hidden">New</span></Button>
       </div>
 
-      <div className="flex gap-3 mb-6">
-        <div className="relative flex-1 max-w-sm">
+      <div className="flex gap-2 lg:gap-3 mb-6">
+        <div className="relative flex-1 lg:max-w-sm">
           <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search vendor or item..." className="w-full bg-card border border-border pl-9 pr-4 py-2 text-sm text-foreground focus:outline-none focus:border-accent" />
+          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search…" className="w-full bg-card border border-border pl-9 pr-3 py-2 text-sm text-foreground focus:outline-none focus:border-accent" />
         </div>
         <select value={filter} onChange={(e) => setFilter(e.target.value)} className="bg-card border border-border px-3 py-2 text-sm text-foreground focus:outline-none focus:border-accent">
-          <option value="all">All Status</option>
+          <option value="all">All</option>
           <option value="pending">Pending</option>
           <option value="approved">Approved</option>
           <option value="rejected">Rejected</option>
@@ -489,9 +489,19 @@ function OrdersTab() {
           const expanded = expandedId === po.id;
           return (
             <div key={po.id} className="bg-card border border-border">
-              <div className="p-4 flex items-start justify-between gap-4">
-                <div className="flex-1">
-                  <div className="flex items-center gap-3 mb-1">
+              <div className="p-4 flex items-start justify-between gap-3 lg:gap-4">
+                <div
+                  className="flex-1 min-w-0 lg:cursor-default cursor-pointer"
+                  onClick={(e) => {
+                    // Phone-only: whole card opens the edit modal (where every
+                    // action lives). On desktop the inline toolbar stays the
+                    // primary path so this tap is a no-op (lg:cursor-default).
+                    if (window.matchMedia("(min-width: 1024px)").matches) return;
+                    if ((e.target as HTMLElement).closest("a, button")) return;
+                    setEditPO(po);
+                  }}
+                >
+                  <div className="flex items-center gap-3 mb-1 flex-wrap">
                     <span className="font-mono text-sm font-bold">{po.po_number}</span>
                     <StatusChip
                       tone={po.status === "pending" ? "needs" : toneFor(po.status).tone}
@@ -508,9 +518,11 @@ function OrdersTab() {
                     )}
                   </div>
                   <p className="text-sm"><span className="text-muted">Vendor:</span> {po.vendor_name}</p>
-                  <div className="flex gap-6 mt-2 text-sm">
+                  {/* Metadata row: horizontal flow on desktop, vertical stack
+                      on phone so the totals read at a glance. */}
+                  <div className="flex flex-col gap-1 lg:flex-row lg:gap-6 mt-2 text-sm">
                     <span className="font-bold">Subtotal: {money(total)}</span>
-                    <span className="text-muted">Est. Tax: {money(total * TAX_RATE)}</span>
+                    <span className="text-muted hidden lg:inline">Est. Tax: {money(total * TAX_RATE)}</span>
                     <span className="font-bold text-accent">Est. Total: {money(total + total * TAX_RATE)}</span>
                     {po.need_by_date && <span className="text-muted">Need by: {po.need_by_date}</span>}
                     {nexusConnected && po.work_order_id && (() => {
@@ -521,7 +533,9 @@ function OrdersTab() {
                   </div>
                   {po.approved_by && <p className="text-xs text-muted mt-1">Approved by {po.approved_by} on {formatDate(po.approved_at)}</p>}
                 </div>
-                <div className="flex gap-3 flex-shrink-0 items-center">
+                {/* Inline action toolbar — desktop only. On phone every action
+                    lives inside the edit modal (tap the card to open it). */}
+                <div className="hidden lg:flex gap-3 flex-shrink-0 items-center">
                   <button onClick={() => setPrintPO(po)} className="p-1.5 text-muted hover:text-foreground" title="Print"><Printer size={18} /></button>
                   <button onClick={() => setSendPO(po)} className="p-1.5 text-muted hover:text-accent" title="Send"><Send size={18} /></button>
                   <button onClick={() => setEditPO(po)} className="p-1.5 text-muted hover:text-foreground" title="Edit"><Pencil size={18} /></button>
