@@ -327,16 +327,23 @@ export default function WallflowerPage() {
 
   return (
     <div className="flex flex-col h-[calc(100vh-8rem)]">
-      {/* Header */}
-      <div className="flex items-center justify-between mb-4 gap-4">
-        <div>
-          <h1 className="text-2xl font-heading font-bold flex items-center gap-2">
-            <ClipboardList size={22} className="text-accent" />
-            Wallflower Hub
-          </h1>
-          <p className="text-muted text-sm mt-0.5">
-            {tab === "quote_request" ? "Custom price requests — build an estimate, send the quote." : "Work on existing inventory — repairs, paint, alterations."}
-          </p>
+      {/* Header — stacks on phone, inlines on desktop. Title + New up top so
+          the primary action stays reachable; filters drop to a second row on
+          narrow viewports so none of the controls crowds the title. */}
+      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 mb-4">
+        <div className="flex items-start justify-between gap-3 lg:block">
+          <div className="min-w-0">
+            <h1 className="font-blueprint font-bold text-2xl lg:text-3xl tracking-[0.06em] leading-none text-foreground flex items-center gap-2">
+              <ClipboardList size={22} className="text-accent" />
+              WALLFLOWER HUB
+            </h1>
+            <p className="text-muted text-xs lg:text-sm mt-2">
+              {tab === "quote_request" ? "Custom price requests — build an estimate, send the quote." : "Work on existing inventory — repairs, paint, alterations."}
+            </p>
+          </div>
+          <Button size="sm" onClick={() => setShowCreate(true)} className="lg:hidden shrink-0">
+            <Plus size={14} className="mr-1" /> New
+          </Button>
         </div>
         <div className="flex items-center gap-2">
           {clientOptions.length > 0 && (
@@ -352,16 +359,16 @@ export default function WallflowerPage() {
               ))}
             </select>
           )}
-          <div className="relative">
+          <div className="relative flex-1 lg:flex-none">
             <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder={tab === "quote_request" ? "Search quote requests..." : "Search work orders..."}
-              className="w-56 bg-card border border-border pl-9 pr-3 py-2.5 text-sm text-foreground focus:outline-none focus:border-accent"
+              placeholder={tab === "quote_request" ? "Search…" : "Search…"}
+              className="w-full lg:w-56 bg-card border border-border pl-9 pr-3 py-2.5 text-sm text-foreground focus:outline-none focus:border-accent"
             />
           </div>
-          <Button size="sm" onClick={() => setShowCreate(true)}>
+          <Button size="sm" onClick={() => setShowCreate(true)} className="hidden lg:inline-flex shrink-0">
             <Plus size={14} className="mr-1" /> New
           </Button>
         </div>
