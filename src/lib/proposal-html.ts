@@ -166,7 +166,7 @@ export function generateProposalHtml(
         </table>
         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-top:16px;background:${CREAM};border:1px solid ${BRONZE};">
           <tr>
-            <td style="padding:14px 18px;vertical-align:middle;font-family:Georgia,'Times New Roman',serif;font-weight:bold;text-transform:uppercase;font-size:11px;letter-spacing:0.08em;color:${BRONZE};">Quoted amount</td>
+            <td style="padding:14px 18px;vertical-align:middle;font-family:Georgia,'Times New Roman',serif;font-weight:bold;text-transform:uppercase;font-size:14px;letter-spacing:0.08em;color:${BRONZE};">Quoted amount</td>
             <td style="padding:14px 18px 14px 24px;vertical-align:middle;text-align:right;font-family:'Courier New',monospace;font-weight:bold;font-size:18px;color:${INK};white-space:nowrap;">${money(displayTotal)}</td>
           </tr>
         </table>
@@ -242,7 +242,7 @@ export function generateProposalHtml(
           <tr><td colspan="2" style="padding-top:12px;">
             <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:${CREAM};border:1px solid ${BRONZE};">
               <tr>
-                <td style="padding:12px 18px;vertical-align:middle;font-family:Georgia,'Times New Roman',serif;font-weight:bold;text-transform:uppercase;font-size:11px;letter-spacing:0.08em;color:${BRONZE};">Quoted amount</td>
+                <td style="padding:12px 18px;vertical-align:middle;font-family:Georgia,'Times New Roman',serif;font-weight:bold;text-transform:uppercase;font-size:14px;letter-spacing:0.08em;color:${BRONZE};">Quoted amount</td>
                 <td style="padding:12px 18px 12px 24px;vertical-align:middle;text-align:right;font-family:'Courier New',monospace;font-weight:bold;font-size:16px;color:${INK};white-space:nowrap;">${money(costTotal)}</td>
               </tr>
             </table>
@@ -958,7 +958,7 @@ export function generateEstimateProposalHtml({
         </table>
         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-top:14px;background:${CREAM};border:1px solid ${BRONZE};">
           <tr>
-            <td style="padding:12px 18px;vertical-align:middle;font-family:Georgia,'Times New Roman',serif;font-weight:bold;text-transform:uppercase;font-size:11px;letter-spacing:0.08em;color:${BRONZE};">Quoted amount</td>
+            <td style="padding:12px 18px;vertical-align:middle;font-family:Georgia,'Times New Roman',serif;font-weight:bold;text-transform:uppercase;font-size:14px;letter-spacing:0.08em;color:${BRONZE};">Quoted amount</td>
             <td style="padding:12px 18px 12px 24px;vertical-align:middle;text-align:right;font-family:'Courier New',monospace;font-weight:bold;font-size:16px;color:${INK};white-space:nowrap;">${money(totals.total)}</td>
           </tr>
         </table>

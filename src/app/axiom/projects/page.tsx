@@ -3262,7 +3262,7 @@ function RelicProposalDocument({
                 width: c === "-" ? 14 : 22,
                 height: 32,
                 lineHeight: "32px",
-                fontSize: 16,
+                fontSize: 18,
                 background: CREAM,
                 color: INK,
               }}
@@ -3276,14 +3276,14 @@ function RelicProposalDocument({
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/brand/relic/shield-bronze-lg.png" alt="" style={{ width: 54, height: 54, borderRadius: "50%", border: `1px solid ${INK}` }} />
         <div>
-          <div className="font-blueprint font-bold leading-none" style={{ fontSize: 28, color: INK }}>RELIC</div>
-          <div className="text-xs mt-1" style={{ color: MUTED }}>Architectural Furnishings &amp; Objects</div>
+          <div className="font-blueprint font-bold leading-none" style={{ fontSize: 34, color: INK }}>RELIC</div>
+          <div className="text-base mt-1" style={{ color: MUTED }}>Architectural Furnishings &amp; Objects</div>
         </div>
         <div className="ml-auto text-right">
-          {profile.address && <div className="font-mono text-xs" style={{ color: MUTED }}>{profile.address}</div>}
-          {addressLine2 && <div className="font-mono text-xs mt-0.5" style={{ color: MUTED }}>{addressLine2}</div>}
+          {profile.address && <div className="font-mono text-base" style={{ color: MUTED }}>{profile.address}</div>}
+          {addressLine2 && <div className="font-mono text-base mt-0.5" style={{ color: MUTED }}>{addressLine2}</div>}
           {(profile.website || profile.phone) && (
-            <div className="font-mono text-xs mt-0.5" style={{ color: MUTED }}>
+            <div className="font-mono text-base mt-0.5" style={{ color: MUTED }}>
               {profile.website}{profile.website && profile.phone ? " · " : ""}{profile.phone}
             </div>
           )}
@@ -3293,14 +3293,14 @@ function RelicProposalDocument({
       {/* Prepared For + Meta */}
       <div className="grid grid-cols-2 gap-7 px-10 py-6 print:px-8" style={{ borderBottom: `1px solid ${BORDER}` }}>
         <div>
-          <div className="font-blueprint font-bold uppercase text-[11px]" style={{ color: BRONZE, letterSpacing: "0.1em" }}>Prepared for</div>
-          <div className="mt-2 font-semibold text-[15px]" style={{ color: INK }}>{project.client_name}</div>
-          {project.company_name && <div className="text-[13px] mt-0.5" style={{ color: MUTED }}>{project.company_name}</div>}
-          {project.client_email && <div className="font-mono text-xs mt-1" style={{ color: MUTED }}>{project.client_email}</div>}
-          {project.client_phone && <div className="font-mono text-xs" style={{ color: MUTED }}>{project.client_phone}</div>}
+          <div className="font-blueprint font-bold uppercase text-[17px]" style={{ color: BRONZE, letterSpacing: "0.1em" }}>Prepared for</div>
+          <div className="mt-2 font-semibold text-[17px]" style={{ color: INK }}>{project.client_name}</div>
+          {project.company_name && <div className="text-[17px] mt-0.5" style={{ color: MUTED }}>{project.company_name}</div>}
+          {project.client_email && <div className="font-mono text-base mt-1" style={{ color: MUTED }}>{project.client_email}</div>}
+          {project.client_phone && <div className="font-mono text-base" style={{ color: MUTED }}>{project.client_phone}</div>}
         </div>
         <div>
-          <div className="grid grid-cols-[auto_auto] gap-x-3 gap-y-1.5 text-[13px]">
+          <div className="grid grid-cols-[auto_auto] gap-x-3 gap-y-1.5 text-[17px]">
             <div className="text-right" style={{ color: MUTED }}>Prepared</div>
             <div className="font-mono" style={{ color: INK }}>{fmtDate(new Date().toISOString().split("T")[0])}</div>
             {validUntil && (<>
@@ -3317,7 +3317,7 @@ function RelicProposalDocument({
             </>)}
           </div>
           <div className="mt-4 px-3.5 py-3 flex justify-between items-baseline" style={{ background: CREAM, border: `1px solid ${BRONZE}` }}>
-            <div className="font-blueprint font-bold uppercase text-[11px]" style={{ color: BRONZE, letterSpacing: "0.08em" }}>Quoted amount</div>
+            <div className="font-blueprint font-bold uppercase text-[18px]" style={{ color: BRONZE, letterSpacing: "0.08em" }}>Quoted amount</div>
             <div className="font-mono font-bold text-lg" style={{ color: INK }}>{money(displayTotal)}</div>
           </div>
         </div>
@@ -3325,27 +3325,27 @@ function RelicProposalDocument({
 
       {/* Project */}
       <div className="px-10 py-2.5 print:px-8" style={{ background: BRONZE }}>
-        <div className="font-blueprint font-bold uppercase text-xs tracking-widest" style={{ color: "#fff" }}>Project</div>
+        <div className="font-blueprint font-bold uppercase text-base tracking-widest" style={{ color: "#fff" }}>Project</div>
       </div>
       <div className="px-10 py-6 print:px-8" style={{ borderBottom: `1px solid ${BORDER}` }}>
-        <div className="font-semibold text-[15px]" style={{ color: INK }}>{project.project_name}</div>
+        <div className="font-semibold text-[17px]" style={{ color: INK }}>{project.project_name}</div>
         {project.project_description && (
-          <p className="text-[13.5px] mt-2 leading-relaxed whitespace-pre-wrap" style={{ color: INK }}>{project.project_description}</p>
+          <p className="text-[17px] mt-2 leading-relaxed whitespace-pre-wrap" style={{ color: INK }}>{project.project_description}</p>
         )}
-        {project.timeline && <p className="text-xs mt-3" style={{ color: MUTED }}>Timeline: {project.timeline}</p>}
+        {project.timeline && <p className="text-base mt-3" style={{ color: MUTED }}>Timeline: {project.timeline}</p>}
       </div>
 
       {/* Highlights */}
       {highlights.length > 0 && (<>
         <div className="px-10 py-2.5 print:px-8" style={{ background: BRONZE }}>
-          <div className="font-blueprint font-bold uppercase text-xs tracking-widest" style={{ color: "#fff" }}>Project highlights</div>
+          <div className="font-blueprint font-bold uppercase text-base tracking-widest" style={{ color: "#fff" }}>Project highlights</div>
         </div>
         <div className="px-10 py-6 print:px-8" style={{ borderBottom: `1px solid ${BORDER}` }}>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 print:grid-cols-2">
             {highlights.map((h, i) => (
               <div key={i} className="pl-4 py-1" style={{ borderLeft: `3px solid ${BRONZE}` }}>
-                <div className="font-semibold text-sm mb-1" style={{ color: INK }}>{h.title}</div>
-                <p className="text-[13px] leading-relaxed whitespace-pre-wrap" style={{ color: MUTED }}>{h.body}</p>
+                <div className="font-semibold text-base mb-1" style={{ color: INK }}>{h.title}</div>
+                <p className="text-[17px] leading-relaxed whitespace-pre-wrap" style={{ color: MUTED }}>{h.body}</p>
               </div>
             ))}
           </div>
@@ -3355,17 +3355,17 @@ function RelicProposalDocument({
       {/* Scope of Work */}
       {proposalScope && (<>
         <div className="px-10 py-2.5 print:px-8" style={{ background: BRONZE }}>
-          <div className="font-blueprint font-bold uppercase text-xs tracking-widest" style={{ color: "#fff" }}>Scope of work</div>
+          <div className="font-blueprint font-bold uppercase text-base tracking-widest" style={{ color: "#fff" }}>Scope of work</div>
         </div>
         <div className="px-10 py-6 print:px-8" style={{ borderBottom: `1px solid ${BORDER}` }}>
-          <p className="text-[13.5px] leading-relaxed whitespace-pre-wrap" style={{ color: INK }}>{proposalScope}</p>
+          <p className="text-[17px] leading-relaxed whitespace-pre-wrap" style={{ color: INK }}>{proposalScope}</p>
         </div>
       </>)}
 
       {/* What's included — services only, no per-line pricing (RELIC rule) */}
       {costItems.length > 0 && (<>
         <div className="px-10 py-2.5 print:px-8" style={{ background: BRONZE }}>
-          <div className="font-blueprint font-bold uppercase text-xs tracking-widest" style={{ color: "#fff" }}>What&rsquo;s included</div>
+          <div className="font-blueprint font-bold uppercase text-base tracking-widest" style={{ color: "#fff" }}>What&rsquo;s included</div>
         </div>
         <div className="px-10 pb-3 print:px-8">
           {costItems.map((item, i) => (
@@ -3378,7 +3378,7 @@ function RelicProposalDocument({
         {/* Totals block — Total + optional Deposit / Balance due at completion */}
         {costSection?.show_total !== false && (
           <div className="flex justify-end px-10 py-6 print:px-8" style={{ borderTop: `1px solid ${BORDER}` }}>
-            <div style={{ width: 320 }} className="text-[13.5px]">
+            <div style={{ width: 320 }} className="text-[17px]">
               <div className="flex justify-between pt-1 font-bold" style={{ color: INK }}>
                 <span>Total</span>
                 <span className="font-mono">{money(costTotal)}</span>
@@ -3396,7 +3396,7 @@ function RelicProposalDocument({
                 </>
               )}
               <div className="flex justify-between items-baseline px-3.5 py-2.5 mt-2.5" style={{ background: CREAM, border: `1px solid ${BRONZE}` }}>
-                <span className="font-blueprint font-bold uppercase text-[11px]" style={{ color: BRONZE, letterSpacing: "0.08em" }}>Quoted amount</span>
+                <span className="font-blueprint font-bold uppercase text-[18px]" style={{ color: BRONZE, letterSpacing: "0.08em" }}>Quoted amount</span>
                 <span className="font-mono font-bold text-base" style={{ color: INK }}>{money(costTotal)}</span>
               </div>
             </div>
@@ -3407,7 +3407,7 @@ function RelicProposalDocument({
       {/* Gallery */}
       {proposalImages.length > 0 && (<>
         <div className="px-10 py-2.5 print:px-8" style={{ background: BRONZE }}>
-          <div className="font-blueprint font-bold uppercase text-xs tracking-widest" style={{ color: "#fff" }}>Gallery</div>
+          <div className="font-blueprint font-bold uppercase text-base tracking-widest" style={{ color: "#fff" }}>Gallery</div>
         </div>
         <div className="px-10 py-6 print:px-8" style={{ borderBottom: `1px solid ${BORDER}` }}>
           <div className="grid grid-cols-2 md:grid-cols-3 gap-3 print:grid-cols-3">
@@ -3422,13 +3422,13 @@ function RelicProposalDocument({
       {/* Terms */}
       {biz.terms_text && (
         <div className="px-10 pt-5 pb-6 print:px-8" style={{ borderTop: `1px solid ${BORDER}` }}>
-          <div className="font-blueprint font-bold uppercase text-[11px] mb-2" style={{ color: BRONZE, letterSpacing: "0.1em" }}>Terms</div>
-          <p className="text-[11.5px] whitespace-pre-wrap leading-relaxed" style={{ color: MUTED }}>{biz.terms_text}</p>
+          <div className="font-blueprint font-bold uppercase text-[17px] mb-2" style={{ color: BRONZE, letterSpacing: "0.1em" }}>Terms</div>
+          <p className="text-[18px] whitespace-pre-wrap leading-relaxed" style={{ color: MUTED }}>{biz.terms_text}</p>
         </div>
       )}
 
       {/* Footer */}
-      <div className="px-10 py-3.5 print:px-8 flex justify-between items-center text-xs" style={{ background: CREAM, borderTop: `1px solid ${BORDER}`, color: MUTED }}>
+      <div className="px-10 py-3.5 print:px-8 flex justify-between items-center text-base" style={{ background: CREAM, borderTop: `1px solid ${BORDER}`, color: MUTED }}>
         <div>Thank you — RELIC</div>
         <div className="font-mono">{profile.website || "relicbuilt.com"}</div>
       </div>
