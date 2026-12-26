@@ -148,6 +148,17 @@ export async function GET(req: NextRequest) {
       label: `Balance invoice ${inv.invoice_number} sent to ${inv.client_email} (${money(owed)} due${fee > 0 ? `, incl. ${money(fee)} late fee` : ""})`,
       user_name: "system (due-date reminder)",
     }).then(() => {}, () => {});
+    // Thread the automated reminder into the project's notes stream so the
+    // whole send history shows up on the project page next to manual notes,
+    // not just in the global activity log.
+    if (inv.custom_work_id) {
+      await supabase.from("notes").insert({
+        entity: inv.entity,
+        body: `Auto-sent reminder #${(inv.reminders_sent || 0) + 1} for ${inv.invoice_number} to ${inv.client_email} (${money(owed)} due${fee > 0 ? `, incl. ${money(fee)} late fee` : ""})`,
+        custom_work_id: inv.custom_work_id,
+        created_by: "system",
+      }).then(() => {}, () => {});
+    }
 
     sentOut.push({ invoice: inv.invoice_number, to: inv.client_email, balance: owed });
   }

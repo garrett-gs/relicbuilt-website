@@ -458,7 +458,27 @@ function InvoiceDetail({ invoice: init, onDelete, onPreview, onUpdate, userEmail
       setSendResult(res.ok ? "success" : "error");
       if (res.ok) {
         setShowSend(false);
+        // Count prior sends BEFORE logging this one so we can label it as a
+        // resend in the project note body. Garrett wants the project's notes
+        // panel to carry the whole send history alongside manual notes — not
+        // just the global activity log — so he can read it on the project
+        // page without hopping to Activity.
+        const { count: priorSends } = await axiom
+          .from("activity_log")
+          .select("*", { count: "exact", head: true })
+          .eq("entity", "invoice")
+          .eq("entity_id", inv.id)
+          .eq("action", "sent");
         await logActivity({ action: "sent", entity: "invoice", entity_id: inv.id, label: `Emailed ${inv.invoice_number} to ${sendTo}`, user_name: userEmail });
+        if (inv.custom_work_id) {
+          const verb = (priorSends ?? 0) >= 1 ? "Resent" : "Sent";
+          await axiom.from("notes").insert({
+            entity: inv.entity,
+            body: `${verb} invoice ${inv.invoice_number} to ${sendTo}`,
+            custom_work_id: inv.custom_work_id,
+            created_by: userEmail || null,
+          });
+        }
       }
     } catch { setSendResult("error"); }
     setSending(false);
