@@ -139,7 +139,9 @@ export function generateProposalHtml(
         </td>
         <td style="width:32px;">&nbsp;</td>
         <td style="vertical-align:middle;text-align:right;">
-          <span style="display:inline-block;background:${INK};color:#f6ead5;font-family:'Courier New',monospace;font-weight:bold;font-size:15px;letter-spacing:0.14em;padding:7px 16px;border-radius:2px;white-space:nowrap;" aria-label="${esc(proposalNum)}">${esc(proposalNum)}</span>
+          <div style="display:inline-block;" aria-label="${esc(proposalNum)}">
+            ${String(proposalNum).split("").map((c) => `<span style="display:inline-block;width:${c === "-" ? 14 : 22}px;height:32px;line-height:32px;margin-right:3px;text-align:center;background:#f6ead5;color:${INK};font-family:'Courier New',monospace;font-weight:bold;font-size:16px;border-radius:2px;">${esc(c)}</span>`).join("")}
+          </div>
         </td>
       </tr>
     </table>
@@ -809,7 +811,9 @@ export function generateEstimateProposalHtml({
             </td>
             <td style="width:32px;">&nbsp;</td>
             <td style="vertical-align:middle;text-align:right;">
-              <span style="display:inline-block;background:${INK};color:#f6ead5;font-family:'Courier New',monospace;font-weight:bold;font-size:15px;letter-spacing:0.14em;padding:7px 16px;border-radius:2px;white-space:nowrap;" aria-label="${esc(String(estimate.estimate_number || ""))}">${esc(String(estimate.estimate_number || ""))}</span>
+              <div style="display:inline-block;" aria-label="${esc(String(estimate.estimate_number || ""))}">
+                ${String(estimate.estimate_number || "").split("").map((c) => `<span style="display:inline-block;width:${c === "-" ? 14 : 22}px;height:32px;line-height:32px;margin-right:3px;text-align:center;background:#f6ead5;color:${INK};font-family:'Courier New',monospace;font-weight:bold;font-size:16px;border-radius:2px;">${esc(c)}</span>`).join("")}
+              </div>
             </td>
           </tr>
         </table>
