@@ -23,15 +23,26 @@ export default function ToolsHome() {
 
   // Face ID gate — only active inside the native iOS shell. On web/PWA
   // `isNative()` is false and biometricUnlock() returns true immediately,
-  // so the page renders normally. On iOS the plugin pops Face ID; a cancel
-  // leaves the lock screen up with a RETRY button.
-  const [unlocked, setUnlocked] = useState(!isNative());
+  // so the page renders normally. "Remember for the session": once Face ID
+  // passes, we cache it in sessionStorage. Backgrounding the app keeps the
+  // webview alive so the flag persists; killing it from the app switcher
+  // tears down the webview process and the flag disappears — Face ID again
+  // on next launch.
+  const SESSION_KEY = "relic-tools-unlocked";
+  const [unlocked, setUnlocked] = useState(() => {
+    if (!isNative()) return true;
+    if (typeof window === "undefined") return false;
+    return sessionStorage.getItem(SESSION_KEY) === "1";
+  });
   const [locking, setLocking] = useState(false);
   const prompt = useCallback(async () => {
     setLocking(true);
     const ok = await biometricUnlock("Unlock RELIC Tools");
     setLocking(false);
-    if (ok) setUnlocked(true);
+    if (ok) {
+      try { sessionStorage.setItem(SESSION_KEY, "1"); } catch { /* ignore */ }
+      setUnlocked(true);
+    }
   }, []);
   useEffect(() => {
     if (!unlocked) prompt();
