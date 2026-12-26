@@ -732,7 +732,7 @@ export default function ProjectsPage() {
   // ── Folder detail (a single Relic opened full-width) ──────────
   if (selected && !showProposal) {
     return (
-      <div className="md:h-[calc(100vh-8rem)] md:overflow-y-auto">
+      <div>
         <div className="flex items-center justify-between gap-3 mb-4">
           <button
             onClick={() => { setSelected(null); load(); }}
@@ -797,7 +797,7 @@ export default function ProjectsPage() {
   ];
 
   return (
-    <div className="md:h-[calc(100vh-8rem)] md:overflow-y-auto pb-8">
+    <div className="pb-8">
       {/* One folder per Relic — workflow banner */}
       {showBanner && (
         <div className="relative border-l-2 border-accent bg-accent/[0.04] rounded-r-lg p-4 mb-6">
