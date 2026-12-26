@@ -116,6 +116,47 @@ export default function Sidebar() {
   // The RELIC skin (bronze on black, Relic Blueprint) only on the Relic entity
   const isRelic = entity === "relic";
 
+  // Derive the current page's wordmark from the pathname so the mobile header
+  // reads "AXIOM · <PAGE>" the way Nexus reads "NEXUS · <PAGE>". Longest-prefix
+  // match so a nested route (/axiom/projects/abc123) still lights up its parent.
+  const PAGE_TITLES: Record<string, string> = {
+    "/axiom/dashboard": "DASHBOARD",
+    "/axiom/projects": "RELICS",
+    "/axiom/master-projects": "MASTER PROJECTS",
+    "/axiom/project-library": "PROJECT LIBRARY",
+    "/axiom/estimator": "ESTIMATOR",
+    "/axiom/invoices": "INVOICES",
+    "/axiom/purchase-orders": "PURCHASE ORDERS",
+    "/axiom/expenses": "EXPENSES",
+    "/axiom/receipts": "RECEIPTS",
+    "/axiom/timeclock": "TIME CLOCK",
+    "/axiom/crew": "CREW",
+    "/axiom/customers": "CUSTOMERS",
+    "/axiom/companies": "COMPANIES",
+    "/axiom/catalog": "CATALOG",
+    "/axiom/inventory": "INVENTORY",
+    "/axiom/parts-library": "PARTS",
+    "/axiom/parts-studio": "PARTS STUDIO",
+    "/axiom/bar-designer": "BAR DESIGN",
+    "/axiom/wallflower": "WALLFLOWER HUB",
+    "/axiom/activity": "ACTIVITY",
+    "/axiom/calendar": "CALENDAR",
+    "/axiom/hone": "HONE",
+    "/axiom/my-tasks": "MY TASKS",
+    "/axiom/tasks": "TASKS",
+    "/axiom/tracker": "TRACKER",
+    "/axiom/shopping": "SHOPPING",
+    "/axiom/settings": "SETTINGS",
+    "/axiom/portal": "PORTAL",
+  };
+  const pageTitle = (() => {
+    if (PAGE_TITLES[pathname]) return PAGE_TITLES[pathname];
+    const prefix = Object.keys(PAGE_TITLES)
+      .filter((k) => pathname.startsWith(k + "/"))
+      .sort((a, b) => b.length - a.length)[0];
+    return prefix ? PAGE_TITLES[prefix] : null;
+  })();
+
   useEffect(() => {
     if (!userEmail) return;
     axiom
@@ -337,14 +378,37 @@ export default function Sidebar() {
         {nav}
       </aside>
 
-      {/* Mobile toggle — offset below the iPhone status bar / notch */}
-      <button
-        onClick={() => setMobileOpen(true)}
-        className="md:hidden fixed left-4 z-50 bg-card border border-border p-2 rounded"
-        style={{ top: "calc(env(safe-area-inset-top, 0px) + 0.75rem)" }}
+      {/* Mobile header — matches Nexus's pattern: hamburger on the left,
+          RELIC shield + AXIOM wordmark + the current page name centered.
+          Replaces the earlier floating hamburger-only button, which left
+          every Axiom page feeling un-branded above the fold. */}
+      <header
+        className={cn(
+          "md:hidden fixed top-0 inset-x-0 z-40 border-b border-border backdrop-blur-md",
+          isRelic ? "bg-[var(--rail)]/90" : "bg-card/90"
+        )}
+        style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}
       >
-        <Menu size={20} />
-      </button>
+        <div className="h-14 flex items-center px-4">
+          <button
+            onClick={() => setMobileOpen(true)}
+            className="p-2 -ml-2 text-foreground"
+            aria-label="Open navigation"
+          >
+            <Menu size={22} />
+          </button>
+          <div className="flex-1 flex items-center justify-center gap-2.5 min-w-0 px-2">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/brand/relic/shield-bronze-lg.png" alt="" className="h-6 w-6 object-contain shrink-0" />
+            <span className="font-blueprint font-bold text-lg tracking-[0.08em] text-foreground">AXIOM</span>
+            {pageTitle && (
+              <span className="font-blueprint text-sm tracking-[0.1em] text-muted truncate">{pageTitle}</span>
+            )}
+          </div>
+          {/* Spacer matches the hamburger width so the center group stays centered */}
+          <div className="w-10 shrink-0" />
+        </div>
+      </header>
 
       {/* Mobile drawer */}
       {mobileOpen && (
