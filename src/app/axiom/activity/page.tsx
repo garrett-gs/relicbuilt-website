@@ -40,7 +40,7 @@ export default function ActivityLogPage() {
   return (
     <div>
       <div className="mb-6">
-        <h1 className="text-2xl font-heading font-bold">Activity Log</h1>
+        <h1 className="font-blueprint font-bold text-2xl lg:text-3xl tracking-[0.06em] leading-none text-foreground">ACTIVITY</h1>
         <p className="text-muted text-sm mt-1">{entries.length} entries</p>
       </div>
 

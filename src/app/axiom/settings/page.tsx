@@ -278,7 +278,7 @@ export default function SettingsPage() {
   return (
     <div>
       <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-heading font-bold">Settings</h1>
+        <h1 className="font-blueprint font-bold text-2xl lg:text-3xl tracking-[0.06em] leading-none text-foreground">SETTINGS</h1>
         <SaveButton dirty={dirty} saved={saved} onClick={save} size="sm" label="Save" />
       </div>
 

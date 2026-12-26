@@ -71,7 +71,7 @@ export default function BuildCalendarPage() {
   return (
     <div>
       <div className="flex items-center justify-between mb-4">
-        <h1 className="text-2xl font-heading font-bold">Build Calendar</h1>
+        <h1 className="font-blueprint font-bold text-2xl lg:text-3xl tracking-[0.06em] leading-none text-foreground">BUILD CALENDAR</h1>
         <button
           onClick={() => setSharePanel((s) => !s)}
           className="flex items-center gap-1.5 border border-border px-3 py-1.5 text-sm text-muted hover:text-foreground hover:border-accent transition-colors"

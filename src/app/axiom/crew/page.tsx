@@ -317,7 +317,7 @@ export default function CrewPage() {
       {/* Header */}
       <div className="flex items-center justify-between mb-5">
         <div>
-          <h1 className="text-2xl font-heading font-bold tracking-wide">Crew</h1>
+          <h1 className="font-blueprint font-bold text-2xl lg:text-3xl tracking-[0.06em] leading-none text-foreground">CREW</h1>
           <p className="text-muted text-sm mt-1">
             {tab === "live" ? "Real-time view of who's on the clock" : "Review, correct, and approve logged hours"}
           </p>

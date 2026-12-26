@@ -10,7 +10,7 @@ export default function BarDesignerPage() {
     <div className="max-w-5xl">
       <div className="mb-5 flex items-center gap-2">
         <Martini size={22} className="text-accent" />
-        <h1 className="text-2xl font-heading font-bold">Bar Designer</h1>
+        <h1 className="font-blueprint font-bold text-2xl lg:text-3xl tracking-[0.06em] leading-none text-foreground">BAR DESIGN</h1>
       </div>
       <p className="mb-5 text-sm text-muted">
         Design, detail, and price a bar. Pick a shape and overall size — the

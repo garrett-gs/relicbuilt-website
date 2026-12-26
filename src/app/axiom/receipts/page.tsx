@@ -241,7 +241,7 @@ export default function ReceiptsPage() {
           <Link href="/axiom/dashboard" className="inline-flex items-center gap-1.5 text-xs text-muted hover:text-accent transition-colors mb-2">
             <ArrowLeft size={12} /> Back to Axiom
           </Link>
-          <h1 className="text-2xl font-heading font-bold">Receipts</h1>
+          <h1 className="font-blueprint font-bold text-2xl lg:text-3xl tracking-[0.06em] leading-none text-foreground">RECEIPTS</h1>
           <p className="text-muted text-sm mt-0.5">{filtered.length} receipt{filtered.length !== 1 ? "s" : ""} · {money(total)} total</p>
         </div>
         <a

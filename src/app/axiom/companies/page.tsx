@@ -45,7 +45,7 @@ export default function CompaniesPage() {
   return (
     <div>
       <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-heading font-bold">Companies</h1>
+        <h1 className="font-blueprint font-bold text-2xl lg:text-3xl tracking-[0.06em] leading-none text-foreground">COMPANIES</h1>
         <Button onClick={() => setShowCreate(true)} size="sm"><Plus size={14} className="mr-1" /> New Company</Button>
       </div>
 

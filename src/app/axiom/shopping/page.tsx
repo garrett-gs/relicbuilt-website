@@ -167,7 +167,7 @@ export default function ShoppingPage() {
     <div className="max-w-4xl">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">Shopping</h1>
+          <h1 className="font-blueprint font-bold text-2xl lg:text-3xl tracking-[0.06em] leading-none text-foreground">SHOPPING</h1>
           <p className="text-muted text-sm mt-0.5">
             Tools, materials, anything else to pick up. Check items off as you grab them.
           </p>

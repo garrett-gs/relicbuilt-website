@@ -91,7 +91,7 @@ export default function InventoryPage() {
           <Link href="/axiom/dashboard" className="inline-flex items-center gap-1.5 text-xs text-muted hover:text-accent transition-colors mb-2">
             <ArrowLeft size={12} /> Back to Axiom
           </Link>
-          <h1 className="text-xl font-heading font-bold text-foreground tracking-wide mb-4">Inventory</h1>
+          <h1 className="font-blueprint font-bold text-2xl lg:text-3xl tracking-[0.06em] leading-none text-foreground">INVENTORY</h1>
           <div className="flex gap-0">
             {tabs.map((t) => (
               <button

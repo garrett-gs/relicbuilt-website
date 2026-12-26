@@ -59,7 +59,7 @@ export default function PartsStudioPage() {
     <div className="max-w-3xl">
       <div className="mb-5 flex items-center gap-2">
         <Ruler size={22} className="text-accent" />
-        <h1 className="text-2xl font-heading font-bold">Parts Studio</h1>
+        <h1 className="font-blueprint font-bold text-2xl lg:text-3xl tracking-[0.06em] leading-none text-foreground">PARTS STUDIO</h1>
       </div>
       <p className="mb-5 text-sm text-muted">
         Parametric 2D profiles. Set the dimensions, then <strong>Save to Library</strong> to reuse the

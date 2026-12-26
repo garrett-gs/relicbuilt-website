@@ -53,7 +53,7 @@ export default function PartsLibraryPage() {
     <div className="p-6 max-w-5xl mx-auto">
       <div className="flex items-center gap-3 mb-1">
         <Library size={22} className="text-accent" />
-        <h1 className="text-2xl font-bold">Parts Library</h1>
+        <h1 className="font-blueprint font-bold text-2xl lg:text-3xl tracking-[0.06em] leading-none text-foreground">PARTS</h1>
       </div>
       <p className="text-sm text-muted mb-6">
         Reusable parametric parts. Save parts here from <Link href="/axiom/parts-studio" className="text-accent hover:underline">Parts Studio</Link> or any project, then pull them onto a project from its Parts section.

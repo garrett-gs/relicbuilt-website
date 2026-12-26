@@ -171,7 +171,7 @@ export default function ProjectLibraryPage() {
     <div className="p-6 max-w-6xl mx-auto">
       <div className="flex items-center gap-3 mb-1">
         <Library size={22} className="text-accent" />
-        <h1 className="text-2xl font-bold">Project Library</h1>
+        <h1 className="font-blueprint font-bold text-2xl lg:text-3xl tracking-[0.06em] leading-none text-foreground">PROJECT LIBRARY</h1>
       </div>
       <p className="text-sm text-muted mb-6">
         Completed builds with an estimated-vs-actual postmortem. Link a rebuild to its predecessor to see how it changed over time.

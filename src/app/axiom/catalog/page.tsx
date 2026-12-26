@@ -161,7 +161,7 @@ export default function CatalogPage() {
       {/* Left: catalog + product list */}
       <div className="w-72 flex-shrink-0 flex flex-col">
         <div className="flex items-center justify-between mb-3">
-          <h1 className="text-2xl font-heading font-bold">Catalog</h1>
+          <h1 className="font-blueprint font-bold text-2xl lg:text-3xl tracking-[0.06em] leading-none text-foreground">CATALOG</h1>
         </div>
 
         {/* Catalog selector */}
@@ -551,6 +551,7 @@ function ProductDetail({ product, onUpdate, onDelete }: {
       {/* Cost breakdown */}
       <div className="border border-border bg-card p-4">
         <p className={lbl}>Cost Breakdown</p>
+        <div className="overflow-x-auto -mx-4 px-4 lg:mx-0 lg:px-0">
         <table className="w-full text-sm">
           <tbody>
             <tr><td className="py-1 text-muted">Materials</td><td className="py-1 text-right font-mono">{money(materialsTotal)}</td></tr>
@@ -581,6 +582,7 @@ function ProductDetail({ product, onUpdate, onDelete }: {
             </tr>
           </tbody>
         </table>
+        </div>
       </div>
 
       {/* Documents */}
@@ -676,6 +678,7 @@ function MaterialsSection({ items, onChange, subtotal }: {
       {items.length === 0 ? (
         <p className="text-xs text-muted italic px-4 py-3">No materials yet.</p>
       ) : (
+        <div className="overflow-x-auto -mx-4 px-4 lg:mx-0 lg:px-0">
         <table className="w-full text-sm">
           <thead>
             <tr className="text-[10px] uppercase tracking-wider text-muted border-b border-border">
@@ -733,6 +736,7 @@ function MaterialsSection({ items, onChange, subtotal }: {
             })}
           </tbody>
         </table>
+        </div>
       )}
 
       {pickingForId && (
@@ -852,6 +856,7 @@ function PartsSection({ items, onChange, subtotal }: {
       {items.length === 0 ? (
         <p className="text-xs text-muted italic px-4 py-3">No parts yet — use this for hardware, fasteners, components, etc.</p>
       ) : (
+        <div className="overflow-x-auto -mx-4 px-4 lg:mx-0 lg:px-0">
         <table className="w-full text-sm">
           <thead>
             <tr className="text-[10px] uppercase tracking-wider text-muted border-b border-border">
@@ -886,6 +891,7 @@ function PartsSection({ items, onChange, subtotal }: {
             ))}
           </tbody>
         </table>
+        </div>
       )}
     </SectionShell>
   );
@@ -908,6 +914,7 @@ function LaborSection({ items, onChange, subtotal }: {
       {items.length === 0 ? (
         <p className="text-xs text-muted italic px-4 py-3">No labor entries yet.</p>
       ) : (
+        <div className="overflow-x-auto -mx-4 px-4 lg:mx-0 lg:px-0">
         <table className="w-full text-sm">
           <thead>
             <tr className="text-[10px] uppercase tracking-wider text-muted border-b border-border">
@@ -938,6 +945,7 @@ function LaborSection({ items, onChange, subtotal }: {
             ))}
           </tbody>
         </table>
+        </div>
       )}
     </SectionShell>
   );
@@ -1027,6 +1035,7 @@ function TrackedTimeSection({ productId, onApply, currentLaborCount }: {
           </p>
         ) : (
           <>
+            <div className="overflow-x-auto -mx-4 px-4 lg:mx-0 lg:px-0">
             <table className="w-full text-sm mb-3">
               <thead>
                 <tr className="text-[10px] uppercase tracking-wider text-muted border-b border-border">
@@ -1056,6 +1065,7 @@ function TrackedTimeSection({ productId, onApply, currentLaborCount }: {
                 </tr>
               </tbody>
             </table>
+            </div>
 
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <p className="text-xs text-muted">

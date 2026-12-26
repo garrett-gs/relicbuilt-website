@@ -74,7 +74,7 @@ export default function ExpensesPage() {
   return (
     <div>
       <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-heading font-bold">Expenses</h1>
+        <h1 className="font-blueprint font-bold text-2xl lg:text-3xl tracking-[0.06em] leading-none text-foreground">EXPENSES</h1>
         <Button onClick={() => setShowCreate(true)} size="sm"><Plus size={14} className="mr-1" /> New Expense</Button>
       </div>
 
