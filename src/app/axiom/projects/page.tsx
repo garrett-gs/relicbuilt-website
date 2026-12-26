@@ -3280,10 +3280,10 @@ function RelicProposalDocument({
           <div className="text-base mt-1" style={{ color: MUTED }}>Architectural Furnishings &amp; Objects</div>
         </div>
         <div className="ml-auto text-right">
-          {profile.address && <div className="font-mono text-base" style={{ color: MUTED }}>{profile.address}</div>}
-          {addressLine2 && <div className="font-mono text-base mt-0.5" style={{ color: MUTED }}>{addressLine2}</div>}
+          {profile.address && <div className="font-mono text-xs" style={{ color: MUTED }}>{profile.address}</div>}
+          {addressLine2 && <div className="font-mono text-xs mt-0.5" style={{ color: MUTED }}>{addressLine2}</div>}
           {(profile.website || profile.phone) && (
-            <div className="font-mono text-base mt-0.5" style={{ color: MUTED }}>
+            <div className="font-mono text-xs mt-0.5" style={{ color: MUTED }}>
               {profile.website}{profile.website && profile.phone ? " · " : ""}{profile.phone}
             </div>
           )}
@@ -3422,8 +3422,8 @@ function RelicProposalDocument({
       {/* Terms */}
       {biz.terms_text && (
         <div className="px-10 pt-5 pb-6 print:px-8" style={{ borderTop: `1px solid ${BORDER}` }}>
-          <div className="font-blueprint font-bold uppercase text-[17px] mb-2" style={{ color: BRONZE, letterSpacing: "0.1em" }}>Terms</div>
-          <p className="text-[18px] whitespace-pre-wrap leading-relaxed" style={{ color: MUTED }}>{biz.terms_text}</p>
+          <div className="font-blueprint font-bold uppercase text-[13px] mb-2" style={{ color: BRONZE, letterSpacing: "0.1em" }}>Terms</div>
+          <p className="text-[11.5px] whitespace-pre-wrap leading-relaxed" style={{ color: MUTED }}>{biz.terms_text}</p>
         </div>
       )}
 
