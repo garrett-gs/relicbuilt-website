@@ -2858,7 +2858,14 @@ function ProposalPreview({ project, onClose, userEmail }: {
   userEmail: string;
 }) {
   const [biz, setBiz] = useState<Partial<Settings> | null>(null);
-  const [validUntil, setValidUntil] = useState("");
+  // Default "Valid until" to 30 days out — matches the Terms copy
+  // ("Valid 30 days") so the proposal says the same thing in two places by
+  // default, without Garrett having to pick a date every time.
+  const [validUntil, setValidUntil] = useState(() => {
+    const d = new Date();
+    d.setDate(d.getDate() + 30);
+    return d.toISOString().split("T")[0];
+  });
   const [showEmailForm, setShowEmailForm] = useState(false);
   const [sendTo, setSendTo] = useState(project.client_email || "");
   const [sending, setSending] = useState(false);
