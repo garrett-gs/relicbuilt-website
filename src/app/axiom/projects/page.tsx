@@ -3253,16 +3253,18 @@ function RelicProposalDocument({
       {/* Title bar */}
       <div className="flex items-center justify-between gap-4 px-8 py-3.5" style={{ background: BRONZE, color: "#fff" }}>
         <div className="font-blueprint font-bold text-lg tracking-wide">Proposal</div>
-        <div className="inline-flex" style={{ border: "1px solid #fff" }} aria-label={proposalNum}>
+        <div className="inline-flex gap-[3px]" aria-label={proposalNum}>
           {numChars.map((c, i) => (
             <span
               key={i}
-              className="font-blueprint font-bold text-center"
+              className="font-mono font-bold text-center rounded-sm"
               style={{
-                width: c === "-" ? 10 : 15,
-                lineHeight: "28px",
-                color: "#fff",
-                borderLeft: i === 0 ? "none" : "1px solid #fff",
+                width: c === "-" ? 14 : 22,
+                height: 32,
+                lineHeight: "32px",
+                fontSize: 16,
+                background: CREAM,
+                color: INK,
               }}
             >{c}</span>
           ))}
