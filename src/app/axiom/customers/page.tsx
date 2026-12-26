@@ -11,6 +11,7 @@ import Button from "@/components/ui/Button";
 import SaveButton from "@/components/ui/SaveButton";
 import AddressAutocomplete from "@/components/ui/AddressAutocomplete";
 import { cn, formatPhone, formatDate } from "@/lib/utils";
+import { ArrowLeft } from "lucide-react";
 import {
   Plus, X, Search, Trash2,
   ChevronRight, ChevronDown,
@@ -279,13 +280,24 @@ export default function CustomersPage() {
     ? companies.find((c) => c.id === showCreateContact)
     : null;
 
-  return (
-    <div className="flex gap-6" style={{ height: "calc(100vh - 6rem)" }}>
+  const hasSelection = !!(selectedCustomer || selectedCompany);
+  const clearSelection = () => {
+    setSelectedCustomerId(null);
+    setSelectedCompanyId(null);
+  };
 
-      {/* ── Left: List ── */}
-      <div className="w-72 flex-shrink-0 flex flex-col">
+  return (
+    <div className="lg:flex lg:gap-6 lg:h-[calc(100vh-6rem)]">
+
+      {/* ── List pane ── On phone: full width when nothing selected; hidden
+          when a company or contact is open (the detail takes the screen).
+          On lg+: fixed 288px rail beside the detail. */}
+      <div className={cn(
+        "flex-col lg:w-72 lg:flex-shrink-0 lg:flex lg:overflow-hidden",
+        hasSelection ? "hidden lg:flex" : "flex"
+      )}>
         <div className="flex items-center justify-between mb-4">
-          <h1 className="text-2xl font-heading font-bold">Accounts</h1>
+          <h1 className="font-blueprint font-bold text-3xl tracking-[0.06em] leading-none text-foreground">ACCOUNTS</h1>
           {nexusConnected && (
           <button
             onClick={syncFromWallflower}
@@ -314,7 +326,7 @@ export default function CustomersPage() {
           />
         </div>
 
-        <div className="flex-1 overflow-y-auto space-y-5">
+        <div className="flex-1 lg:overflow-y-auto space-y-5">
 
           {/* Companies */}
           <div>
@@ -436,8 +448,20 @@ export default function CustomersPage() {
         </div>
       </div>
 
-      {/* ── Right: Detail ── */}
-      <div className="flex-1 overflow-y-auto border-l border-border pl-6">
+      {/* ── Detail pane ── On phone: full width when something selected,
+          hidden otherwise. On lg+: always visible as the right pane. */}
+      <div className={cn(
+        "flex-1 lg:overflow-y-auto lg:border-l lg:border-border lg:pl-6",
+        hasSelection ? "block" : "hidden lg:block"
+      )}>
+        {hasSelection && (
+          <button
+            onClick={clearSelection}
+            className="lg:hidden flex items-center gap-1.5 text-sm text-muted hover:text-foreground mb-4"
+          >
+            <ArrowLeft size={16} /> Back to Accounts
+          </button>
+        )}
         {selectedCustomer ? (
           <CustomerDetail
             key={selectedCustomer.id}
