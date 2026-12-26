@@ -343,9 +343,11 @@ export default function WallflowerPage() {
               {tab === "quote_request" ? "Custom price requests — build an estimate, send the quote." : "Work on existing inventory — repairs, paint, alterations."}
             </p>
           </div>
-          <Button size="sm" onClick={() => setShowCreate(true)} className="lg:hidden shrink-0">
-            <Plus size={14} className="mr-1" /> New
-          </Button>
+          <span className="lg:hidden shrink-0">
+            <Button size="sm" onClick={() => setShowCreate(true)}>
+              <Plus size={14} className="mr-1" /> New
+            </Button>
+          </span>
         </div>
         <div className="flex items-center gap-2">
           {clientOptions.length > 0 && (
@@ -370,9 +372,11 @@ export default function WallflowerPage() {
               className="w-full lg:w-56 bg-card border border-border pl-9 pr-3 py-2.5 text-sm text-foreground focus:outline-none focus:border-accent"
             />
           </div>
-          <Button size="sm" onClick={() => setShowCreate(true)} className="hidden lg:inline-flex shrink-0">
-            <Plus size={14} className="mr-1" /> New
-          </Button>
+          <span className="hidden lg:inline-flex shrink-0">
+            <Button size="sm" onClick={() => setShowCreate(true)}>
+              <Plus size={14} className="mr-1" /> New
+            </Button>
+          </span>
         </div>
       </div>
 
