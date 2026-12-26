@@ -86,7 +86,6 @@ export function generateProposalHtml(
     <div style="background:${BRONZE};padding:11px 32px;">
       <img src="${siteBase}/brand/relic/${slug}.png" alt="${esc(alt)}" width="260" height="20" style="width:260px;height:20px;display:block;max-width:100%;" />
     </div>`;
-    const numChars = String(proposalNum).split("");
     const relicWrap = forEmail
       ? `style="max-width:680px;margin:0 auto;font-family:Arial,Helvetica,sans-serif;color:${INK};background:#fff;border:1px solid ${BRONZE};"`
       : `style="max-width:760px;margin:0 auto;font-family:Arial,Helvetica,sans-serif;color:${INK};background:#fff;border:1px solid ${BRONZE};"`;
@@ -140,9 +139,7 @@ export function generateProposalHtml(
         </td>
         <td style="width:32px;">&nbsp;</td>
         <td style="vertical-align:middle;text-align:right;">
-          <div style="display:inline-block;border:1px solid #fff;" aria-label="${esc(proposalNum)}">
-            ${numChars.map((c, i) => `<span style="display:inline-block;width:${c === "-" ? 10 : 15}px;line-height:28px;text-align:center;color:#fff;font-family:'Courier New',monospace;font-weight:bold;${i === 0 ? "" : "border-left:1px solid #fff;"}">${esc(c)}</span>`).join("")}
-          </div>
+          <span style="display:inline-block;background:${INK};color:#f6ead5;font-family:'Courier New',monospace;font-weight:bold;font-size:15px;letter-spacing:0.14em;padding:7px 16px;border-radius:2px;white-space:nowrap;" aria-label="${esc(proposalNum)}">${esc(proposalNum)}</span>
         </td>
       </tr>
     </table>
@@ -785,7 +782,6 @@ export function generateEstimateProposalHtml({
     const shieldUrl = `${siteBase}/brand/relic/shield-bronze-lg.png`;
     const wordmarkUrl = `${siteBase}/brand/relic/wordmark.png`;
     const proposalLabelUrl = `${siteBase}/brand/relic/proposal-label.png`;
-    const numChars = String(estimate.estimate_number || "").split("");
     // Centered address strip for the footer; map-link wrapping defeats
     // Gmail's blue auto-link styling.
     const streetLine = biz.biz_address || "";
@@ -813,9 +809,7 @@ export function generateEstimateProposalHtml({
             </td>
             <td style="width:32px;">&nbsp;</td>
             <td style="vertical-align:middle;text-align:right;">
-              <div style="display:inline-block;border:1px solid #fff;">
-                ${numChars.map((c, i) => `<span style="display:inline-block;width:${c === "-" ? 10 : 15}px;line-height:28px;text-align:center;color:#fff;font-family:'Courier New',monospace;font-weight:bold;${i === 0 ? "" : "border-left:1px solid #fff;"}">${esc(c)}</span>`).join("")}
-              </div>
+              <span style="display:inline-block;background:${INK};color:#f6ead5;font-family:'Courier New',monospace;font-weight:bold;font-size:15px;letter-spacing:0.14em;padding:7px 16px;border-radius:2px;white-space:nowrap;" aria-label="${esc(String(estimate.estimate_number || ""))}">${esc(String(estimate.estimate_number || ""))}</span>
             </td>
           </tr>
         </table>
