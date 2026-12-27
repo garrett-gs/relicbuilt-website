@@ -3832,12 +3832,12 @@ function RelicProposalDocument({
               <div className="font-mono font-bold text-lg" style={{ color: INK }}>{money(displayTotal)}</div>
             </div>
             {project.proposal_deposit_percent != null && project.proposal_deposit_percent > 0 && project.proposal_deposit_percent < 100 && (
-              <div className="font-blueprint px-3.5 pb-3 pt-2 text-[13px] leading-relaxed" style={{ color: MUTED, borderTop: `1px solid ${BORDER}` }}>
-                <div>
+              <div className="font-blueprint px-3.5 pb-3 pt-2 text-[11px] leading-snug" style={{ color: MUTED, borderTop: `1px solid ${BORDER}` }}>
+                <div className="whitespace-nowrap">
                   <span className="font-bold" style={{ color: INK }}>{money(Math.round(displayTotal * project.proposal_deposit_percent) / 100)}</span>{" "}
                   deposit ({project.proposal_deposit_percent}%) due immediately to schedule
                 </div>
-                <div>
+                <div className="whitespace-nowrap">
                   <span className="font-bold" style={{ color: INK }}>{money(Math.round(displayTotal * (100 - project.proposal_deposit_percent)) / 100)}</span>{" "}
                   balance due on completion, prior to delivery
                 </div>
