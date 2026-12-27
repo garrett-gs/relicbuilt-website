@@ -257,8 +257,9 @@ export async function POST(req: NextRequest) {
 
     // Nexus 2.0: if this estimate was built from a nexus2 request, fire
     // estimate.sent (first time) or estimate.revised (every time after).
-    // We discriminate by the WO's current status — "estimated" means we've
-    // already sent one. Then flip the WO to "estimated" + link the estimate.
+    // Discriminator is estimate.sent_to_wr_at being null *before* this call --
+    // WO.status isn't reliable because createEstimateFromQuoteRequest already
+    // flips the WO to "estimated" at estimate-creation time.
     try {
       const { data: wo } = await axiom
         .from("wallflower_work_orders")
@@ -272,14 +273,16 @@ export async function POST(req: NextRequest) {
           axiom_id: estimate.id as string,
           total_dollars: total,
         };
-        if (wo.status === "estimated") {
+        if (estimate.sent_to_wr_at) {
           await publishEstimateRevised(args);
         } else {
           await publishEstimateSent(args);
-          await axiom
-            .from("wallflower_work_orders")
-            .update({ status: "estimated", updated_at: new Date().toISOString() })
-            .eq("id", wo.id);
+          if (wo.status !== "estimated") {
+            await axiom
+              .from("wallflower_work_orders")
+              .update({ status: "estimated", updated_at: new Date().toISOString() })
+              .eq("id", wo.id);
+          }
         }
       }
     } catch (err) {
