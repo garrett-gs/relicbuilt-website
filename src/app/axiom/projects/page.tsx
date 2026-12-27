@@ -3462,7 +3462,7 @@ function ProposalPreview({ project, onClose, userEmail }: {
               // clobber the auto-populated email on every form re-open.
               if (!sendTo) setSendTo(project.client_email || "");
             }}
-            className="flex items-center gap-1.5 border border-gray-300 px-3 py-1.5 text-sm rounded hover:bg-gray-50"
+            className="flex items-center gap-1.5 bg-gray-500 text-white px-4 py-1.5 text-sm rounded hover:bg-gray-600"
           >
             <Send size={14} /> Email
           </button>
