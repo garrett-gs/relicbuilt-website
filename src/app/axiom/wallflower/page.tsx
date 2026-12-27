@@ -132,13 +132,50 @@ export default function WallflowerPage() {
   // Flat shop labor rate ($/hr) for record-only labor bills, from the Internal
   // Client Identity in Settings (relic_profile on the Relic home, else top-level).
   const [flatLaborRate, setFlatLaborRate] = useState(0);
+  // woId → hero url, resolved through estimate → custom_work.image_url. Lets
+  // a WR Hub card show the project's hero once it's progressed to a Relic.
+  const [heroByWo, setHeroByWo] = useState<Record<string, string>>({});
 
   const load = useCallback(async () => {
     const { data } = await axiom
       .from("wallflower_work_orders")
       .select("*")
       .order("created_at", { ascending: false });
-    if (data) setOrders(data);
+    if (!data) return;
+    setOrders(data);
+
+    // Two-hop: WO.estimate_id → estimate.custom_work_id → custom_work.image_url.
+    // One query per hop, then build the woId → heroUrl map.
+    const estimateIds = (data as WallflowerWorkOrder[])
+      .map((wo) => wo.estimate_id)
+      .filter((id): id is string => !!id);
+    if (estimateIds.length === 0) { setHeroByWo({}); return; }
+    const { data: ests } = await axiom
+      .from("estimates")
+      .select("id,custom_work_id")
+      .in("id", estimateIds);
+    const estToCW: Record<string, string> = {};
+    for (const e of (ests || []) as { id: string; custom_work_id?: string }[]) {
+      if (e.custom_work_id) estToCW[e.id] = e.custom_work_id;
+    }
+    const cwIds = Object.values(estToCW);
+    if (cwIds.length === 0) { setHeroByWo({}); return; }
+    const { data: cws } = await axiom
+      .from("custom_work")
+      .select("id,image_url")
+      .in("id", cwIds);
+    const cwToHero: Record<string, string> = {};
+    for (const c of (cws || []) as { id: string; image_url?: string }[]) {
+      if (c.image_url) cwToHero[c.id] = c.image_url;
+    }
+    const map: Record<string, string> = {};
+    for (const wo of data as WallflowerWorkOrder[]) {
+      const estId = wo.estimate_id;
+      const cwId = estId ? estToCW[estId] : undefined;
+      const hero = cwId ? cwToHero[cwId] : undefined;
+      if (hero) map[wo.id] = hero;
+    }
+    setHeroByWo(map);
   }, []);
 
   useEffect(() => { load(); }, [load]);
@@ -464,12 +501,13 @@ export default function WallflowerPage() {
           <div className="flex-1 overflow-y-auto space-y-2.5 pb-4">
             {list.map((wo) => {
               const active = selected?.id === wo.id;
-              // Thumbnail falls back through: Wallflower-inbound item photo →
-              // Wallflower-inbound reference photo → photos we uploaded on the
-              // work-order detail view (wo.images). The last one is what Garrett
-              // adds while estimating, so without it in the chain the card
-              // thumbnail never reflects photos added on our side.
-              const thumbUrl = wo.item_image_url || wo.reference_images?.[0]?.url || wo.images?.[0];
+              // Thumbnail falls back through: project hero (once the WO has
+              // progressed to a Relic with image_url set) → Wallflower-inbound
+              // item photo → Wallflower-inbound reference photo → photos we
+              // uploaded on the work-order detail view (wo.images). Hero wins
+              // because once Garrett picks one, that's the card he wants to see.
+              const projectHero = heroByWo[wo.id];
+              const thumbUrl = projectHero || wo.item_image_url || wo.reference_images?.[0]?.url || wo.images?.[0];
               const imgCount = (wo.item_image_url ? 1 : 0) + (wo.reference_images?.length || 0) + (wo.images?.length || 0);
               const statusKey = tabColumnKeys.has(wo.status) ? wo.status : "__other";
               const statusLabel = boardColumns.find((c) => c.key === statusKey)?.label || wo.status;
