@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 export const RELIC_TABS = [
   { key: "overview", label: "Overview" },
   { key: "estimate", label: "Estimate" },
+  { key: "proposal", label: "Proposal" },
   { key: "design", label: "Design" },
   { key: "orders", label: "Orders" },
   { key: "time", label: "Time" },

@@ -2095,6 +2095,8 @@ function ProjectDetail({ project, onUpdate, onDelete, onTogglePortal, onGenerate
       )}
       </>)}
 
+      {pane("proposal", <ProposalTab project={project} linkedEstimateId={linkedEstimateId} onUpdate={onUpdate} />)}
+
       {pane("overview", <>
       {/* Project Details */}
       <div className="bg-card border border-border border-t-2 border-t-accent/30 p-4">
@@ -2883,6 +2885,211 @@ function Field({ label, value, onChange, type = "text", required, prefix, highli
             highlight ? "border-orange-400 text-orange-400" : "border-border text-foreground"
           )}
         />
+      </div>
+    </div>
+  );
+}
+
+// ── Proposal Tab (Relic side) ────────────────────────────────────────────────
+// The new home for client-facing proposal composition. Owns scope + highlights
+// (persisted to custom_work.proposal_scope / proposal_highlights). Pulls the
+// quoted total live from the linked estimate. Preview button renders through
+// generateProposalHtml so this and the emailed proposal always match.
+//
+// Phase 2: images, documents, cover, deposit %, and valid-until move here too
+// (schema already carries proposal_images / proposal_cost_section; the rest
+// needs a small migration).
+
+function ProposalTab({ project, linkedEstimateId, onUpdate }: {
+  project: CustomWork;
+  linkedEstimateId: string | null;
+  onUpdate: (u: Partial<CustomWork>) => void;
+}) {
+  const [biz, setBiz] = useState<Partial<Settings> | null>(null);
+  const [est, setEst] = useState<{ number: string; total: number } | null>(null);
+  const [scope, setScope] = useState(project.proposal_scope?.body || "");
+  const [highlights, setHighlights] = useState<ProposalHighlight[]>(project.proposal_highlights || []);
+
+  useEffect(() => {
+    axiom
+      .from("settings")
+      .select("biz_name,biz_phone,biz_address,biz_city,biz_state,biz_zip,terms_text,relic_profile")
+      .limit(1)
+      .single()
+      .then(({ data }) => setBiz(data || {}));
+  }, []);
+
+  useEffect(() => {
+    if (!linkedEstimateId) { setEst(null); return; }
+    axiom
+      .from("estimates")
+      .select("estimate_number,line_items,labor_items,markup_percent,adjustment")
+      .eq("id", linkedEstimateId)
+      .single()
+      .then(({ data }) => {
+        if (!data) { setEst(null); return; }
+        const li = (data.line_items || []) as EstimateLineItem[];
+        const lb = (data.labor_items || []) as EstimateLaborItem[];
+        const mat = li.reduce((s, x) => s + (x.quantity || 0) * (x.unit_price || 0), 0);
+        const lab = lb.reduce((s, x) => s + (x.cost || 0), 0);
+        const mkp = (mat + lab) * ((data.markup_percent || 0) / 100);
+        const adj = (data as { adjustment?: number }).adjustment || 0;
+        setEst({ number: data.estimate_number, total: mat + lab + mkp + adj });
+      });
+  }, [linkedEstimateId]);
+
+  // Push the live estimate total onto quoted_amount so the generated proposal's
+  // Quoted Amount block matches without any manual step.
+  useEffect(() => {
+    if (!est) return;
+    if ((project.quoted_amount || 0) === est.total) return;
+    onUpdate({ quoted_amount: est.total });
+    // Intentionally depends only on the resolved total, not project — otherwise
+    // the onUpdate round-trip retriggers.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [est?.total]);
+
+  // Debounced autosave for scope.
+  useEffect(() => {
+    const t = setTimeout(() => {
+      if ((project.proposal_scope?.body || "") === scope) return;
+      onUpdate({ proposal_scope: { body: scope, included: true } });
+    }, 600);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scope]);
+
+  // Debounced autosave for highlights.
+  useEffect(() => {
+    const t = setTimeout(() => {
+      onUpdate({ proposal_highlights: highlights });
+    }, 600);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [highlights]);
+
+  function openPreview() {
+    if (!biz) return;
+    const proposalNum = `PROP-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
+    const validUntil = new Date(Date.now() + 30 * 86400000).toISOString().split("T")[0];
+    const html = generateProposalHtml(project, proposalBiz(project.entity, biz), {
+      proposalNum,
+      validUntil,
+      forEmail: false,
+    });
+    const w = window.open("", "_blank");
+    if (!w) { alert("Pop-up blocked — allow pop-ups for this site to preview."); return; }
+    w.document.open();
+    w.document.write(html);
+    w.document.close();
+  }
+
+  const statusLabel = project.proposal_status || "Draft";
+
+  return (
+    <div className="space-y-6">
+
+      {/* Linked estimate reference */}
+      {linkedEstimateId && est ? (
+        <div className="bg-[#0a0a0a] text-white px-5 py-4 flex items-center gap-5">
+          <div className="flex-1 min-w-0">
+            <p className="text-[10px] uppercase tracking-[0.14em] text-gray-400 font-bold">Pulled from estimate</p>
+            <p className="mt-1 text-sm font-mono text-gray-100 truncate">{est.number}</p>
+          </div>
+          <div className="text-right shrink-0">
+            <p className="text-[10px] uppercase tracking-[0.14em] text-gray-400 font-bold">Quoted total</p>
+            <p className="mt-1 text-xl font-mono font-bold">{money(est.total)}</p>
+          </div>
+        </div>
+      ) : (
+        <div className="bg-[#fafaf9] border border-border p-4 text-sm text-muted">
+          No linked estimate yet. Build one in the Estimate tab — its total flows into the proposal&apos;s Quoted Amount block.
+        </div>
+      )}
+
+      {/* Scope of work */}
+      <div className="bg-card border border-border border-t-2 border-t-accent/30">
+        <div className="px-4 py-3 border-b border-border text-xs font-semibold uppercase tracking-[0.1em] text-foreground">Scope of work</div>
+        <div className="p-4">
+          <textarea
+            value={scope}
+            onChange={(e) => setScope(e.target.value)}
+            rows={5}
+            placeholder={'e.g. 14\' solid walnut dining table, 40" wide × 29¾" tall, built from 8/4 stock…'}
+            className="w-full border border-border px-3 py-2 text-sm text-foreground bg-background resize-y font-sans focus:outline-none focus:border-accent"
+          />
+          <p className="mt-2 text-[11px] text-muted">Prints as the body of the Project section on the client proposal.</p>
+        </div>
+      </div>
+
+      {/* Highlights */}
+      <div className="bg-card border border-border border-t-2 border-t-accent/30">
+        <div className="px-4 py-3 border-b border-border flex items-center justify-between">
+          <span className="text-xs font-semibold uppercase tracking-[0.1em] text-foreground">Highlights</span>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => setHighlights([...highlights, { title: "", body: "", included: true }])}
+          >
+            <Plus size={12} className="mr-1" /> Add highlight
+          </Button>
+        </div>
+        <div className="p-4 space-y-3">
+          {highlights.length === 0 ? (
+            <p className="text-sm text-muted italic">No highlights yet. Each highlight prints as a bronze-bordered callout in the proposal&apos;s Project Highlights section.</p>
+          ) : (
+            highlights.map((h, i) => (
+              <div key={i} className="border-l-[3px] border-accent/80 pl-3 py-1 flex items-start gap-2">
+                <div className="flex-1 space-y-1">
+                  <input
+                    value={h.title}
+                    onChange={(e) => {
+                      const u = [...highlights];
+                      u[i] = { ...u[i], title: e.target.value };
+                      setHighlights(u);
+                    }}
+                    placeholder="Title"
+                    className="w-full border-0 bg-transparent text-sm font-semibold text-foreground focus:outline-none px-0"
+                  />
+                  <textarea
+                    value={h.body}
+                    onChange={(e) => {
+                      const u = [...highlights];
+                      u[i] = { ...u[i], body: e.target.value };
+                      setHighlights(u);
+                    }}
+                    placeholder="Describe this highlight…"
+                    rows={2}
+                    className="w-full border-0 bg-transparent text-xs text-muted focus:outline-none resize-y px-0"
+                  />
+                </div>
+                <button
+                  onClick={() => setHighlights(highlights.filter((_, j) => j !== i))}
+                  className="text-muted hover:text-foreground"
+                  aria-label="Remove highlight"
+                >
+                  <X size={14} />
+                </button>
+              </div>
+            ))
+          )}
+        </div>
+      </div>
+
+      {/* Phase 1 note */}
+      <div className="border border-dashed border-border bg-[#fafaf9] p-4 text-xs text-muted leading-relaxed">
+        <strong className="text-foreground">Phase 1 scope:</strong> Scope + Highlights live here and flow through to the generated proposal.
+        Images, documents, cover image, deposit %, and valid-until date still live on the linked estimate for now (and the proposal renderer still pulls them from there) — they&apos;ll move into this tab in Phase 2 after a small migration to <code className="font-mono text-[11px]">custom_work</code>.
+      </div>
+
+      {/* Actions */}
+      <div className="flex items-center gap-3 flex-wrap">
+        <span className="text-[10px] uppercase tracking-[0.14em] text-muted font-bold">Proposal status</span>
+        <span className="px-3 py-1 text-[11px] font-semibold uppercase tracking-wide bg-foreground/10 text-foreground">{statusLabel}</span>
+        <div className="flex-1" />
+        <Button onClick={openPreview} variant="outline">
+          <FileText size={14} className="mr-1.5" /> Preview proposal
+        </Button>
       </div>
     </div>
   );
