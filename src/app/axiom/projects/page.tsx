@@ -213,8 +213,16 @@ function EstimatePanel({ projectId, reloadKey = 0 }: { projectId: string; reload
   // Nothing to show for manually-created projects with no linked estimate.
   if (!loaded || !estimate) return null;
 
-  const lineItems = estimate.line_items || [];
-  const laborItems = estimate.labor_items || [];
+  // Hide blank stub rows the editor creates when you click "Add Material" /
+  // "Add Labor" — they get autosaved as empty placeholders before you fill
+  // them in, and leaving them in the summary shows ugly "—" rows and skews
+  // the subtotal low until the typing catches up.
+  const lineItems = (estimate.line_items || []).filter(
+    (li) => (li.description && li.description.trim()) || li.quantity > 0 || li.unit_price > 0,
+  );
+  const laborItems = (estimate.labor_items || []).filter(
+    (li) => (li.description && li.description.trim()) || li.hours > 0 || li.cost > 0,
+  );
   const images = estimate.images || [];
   const materialsTotal = lineItems.reduce((s, li) => s + (li.quantity || 0) * (li.unit_price || 0), 0);
   const laborTotal = laborItems.reduce((s, li) => s + (li.cost || 0), 0);
