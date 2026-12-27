@@ -757,281 +757,45 @@ export function generateEstimateProposalHtml({
   ` : "";
 
   // ── RELIC estimate proposal ─────────────────────────────────────────
-  // Entire bronze-on-white render. Same multi-page structure (cover +
-  // body card, acceptance block, Investment section) but reskinned to
-  // match the RELIC invoice/proposal documents. Preserves acceptance,
-  // approveUrl, hideAcceptance, forEmail and cover-page behavior.
+  // Delegate to generateProposalHtml so the estimate preview matches the
+  // project proposal (PROP-…) byte-for-byte. Estimate fields map onto a
+  // CustomWork-shaped object: the scope body becomes the project
+  // description so the Project section carries the narrative; totals.total
+  // becomes quoted_amount; proposal_cost_section is omitted so no per-line
+  // pricing table appears (RELIC rule — client sees one lump sum).
   if (isRelic) {
-    const BRONZE = "#906a3a";
-    const GRAPHITE = "#5a594f";
-    const INK = "#1a1a17";
-    const MUTED = "#6b6a63";
-    const BORDER = "#e5e0d8";
-    const CREAM = "#f8f4ea";
-    const siteBase = (process.env.NEXT_PUBLIC_SITE_URL || "https://axiom.relicbuilt.com").replace(/\/+$/, "");
-    const shieldUrl = `${siteBase}/brand/relic/shield-bronze-lg.png`;
-    const wordmarkUrl = `${siteBase}/brand/relic/wordmark.png`;
-    const proposalLabelUrl = `${siteBase}/brand/relic/proposal-label.png`;
-    // Centered address strip for the footer; map-link wrapping defeats
-    // Gmail's blue auto-link styling.
-    const streetLine = biz.biz_address || "";
-    const cityStateLine = addressLine2;
-    const fullAddr = [streetLine, cityStateLine].filter(Boolean).join(", ");
-    const mapsHref = fullAddr ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(fullAddr)}` : "";
-    const noLinkStyle = `color:${MUTED};text-decoration:none;`;
-    const addrLink = (txt: string) => mapsHref
-      ? `<a href="${mapsHref}" style="${noLinkStyle}">${esc(txt)}</a>`
-      : esc(txt);
-    const telHref = (biz.biz_phone || "").replace(/\D+/g, "");
-    const website = biz.website ?? "relicbuilt.com";
-    const contactLinked = [
-      website ? `<a href="https://${esc(website)}" style="${noLinkStyle}">${esc(website)}</a>` : "",
-      biz.biz_phone && telHref ? `<a href="tel:${telHref}" style="${noLinkStyle}">${esc(biz.biz_phone)}</a>` : "",
-    ].filter(Boolean).join(' · ');
-    // Shared title bar + masthead block, reused on both the cover and the
-    // body card.
-    const titleBar = `
-      <div style="background:${GRAPHITE};color:#fff;padding:16px 32px;">
-        <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
-          <tr>
-            <td style="vertical-align:middle;width:1%;white-space:nowrap;">
-              <img src="${proposalLabelUrl}" alt="Proposal" width="170" height="28" style="width:170px;height:28px;display:block;" />
-            </td>
-            <td style="width:32px;">&nbsp;</td>
-            <td style="vertical-align:middle;text-align:right;">
-              <div style="display:inline-block;" aria-label="${esc(String(estimate.estimate_number || ""))}">
-                ${String(estimate.estimate_number || "").split("").map((c) => `<span style="display:inline-block;width:${c === "-" ? 18 : 28}px;height:36px;line-height:36px;margin-right:3px;text-align:center;background:#ffffff;color:#6b6a63;font-family:Georgia,'Times New Roman',serif;font-weight:bold;font-size:22px;">${esc(c)}</span>`).join("")}
-              </div>
-            </td>
-          </tr>
-        </table>
-      </div>`;
-    const masthead = `
-      <div style="padding:24px 32px 20px;text-align:center;">
-        <table role="presentation" cellspacing="0" cellpadding="0" style="margin:0 auto;">
-          <tr>
-            <td style="padding-right:18px;vertical-align:middle;">
-              <img src="${shieldUrl}" alt="" width="60" height="60" style="width:60px;height:60px;border-radius:50%;border:1px solid ${INK};display:block;" />
-            </td>
-            <td style="vertical-align:middle;">
-              <img src="${wordmarkUrl}" alt="RELIC — Architectural Furnishings & Objects" width="304" height="46" style="width:304px;height:46px;display:block;" />
-            </td>
-          </tr>
-        </table>
-      </div>`;
-
-    const relicWrap = forEmail
-      ? `style="max-width:680px;margin:0 auto;font-family:Arial,Helvetica,sans-serif;color:${INK};background:#fff;"`
-      : `style="max-width:760px;margin:0 auto;font-family:Arial,Helvetica,sans-serif;color:${INK};"`;
-    const relicCardStyle = forEmail
-      ? `background:#fff;border:1px solid ${BRONZE};`
-      : `background:#fff;border:1px solid ${BRONZE};box-shadow:0 2px 12px rgba(0,0,0,0.06);`;
-
-    // Cover page (optional) — bronze title bar, shield + wordmark, project
-    // name, prepared-for line, cover image hero.
-    const relicCoverHtml = coverImage ? `
-    <section class="proposal-page proposal-cover" style="${relicCardStyle}page-break-after:always;min-height:8.25in;display:flex;flex-direction:column;">
-      ${masthead}
-      ${titleBar}
-      <div style="padding:28px 32px;text-align:center;">
-        <h1 style="margin:0;font-family:Georgia,'Times New Roman',serif;font-weight:bold;font-size:28px;color:${INK};letter-spacing:0.02em;">${esc(estimate.project_name || "")}</h1>
-        <p style="margin:10px 0 0;font-size:15px;color:${MUTED};">Prepared for <strong style="color:${INK};font-weight:600;">${esc(preparedFor)}</strong></p>
-        <p style="margin:6px 0 0;font-family:'Courier New',monospace;font-size:12px;color:${MUTED};">${esc(estimate.estimate_number)} &middot; ${dateText}</p>
-      </div>
-      <div style="flex:1;display:flex;align-items:center;justify-content:center;padding:0 32px 32px;">
-        <img src="${coverImage}" alt="Project cover" style="max-width:100%;max-height:5.25in;object-fit:contain;border:1px solid ${BORDER};" />
-      </div>
-    </section>` : "";
-
-    // Section bar — Blueprint PNG for every bronze header; the <img> src
-    // is a baked asset (scripts/render-relic-blueprint-assets.ts) because
-    // email clients strip @font-face.
-    const bar = (slug: string, alt: string) => `
-    <div style="background:${BRONZE};padding:11px 32px;">
-      <img src="${siteBase}/brand/relic/${slug}.png" alt="${esc(alt)}" width="260" height="20" style="width:260px;height:20px;display:block;max-width:100%;" />
-    </div>`;
-
-    const relicHighlights = highlights.length > 0 ? `
-      ${bar("section-project-highlights", "Project highlights")}
-      <div style="padding:20px 32px;border-bottom:1px solid ${BORDER};">
-        ${highlights.map((h) => `
-          <div style="margin-bottom:14px;padding:14px 16px;background:${CREAM};border-left:3px solid ${BRONZE};page-break-inside:avoid;">
-            ${h.title ? `<div style="font-weight:600;font-size:14.5px;color:${INK};margin-bottom:4px;">${esc(h.title)}</div>` : ""}
-            ${h.body ? `<p style="margin:0;font-size:13px;color:${INK};line-height:1.7;white-space:pre-wrap;">${esc(h.body)}</p>` : ""}
-          </div>`).join("")}
-      </div>` : "";
-
-    const relicScope = scope ? `
-      ${bar("section-scope-of-work", "Scope of work")}
-      <div style="padding:20px 32px;border-bottom:1px solid ${BORDER};page-break-inside:avoid;">
-        <p style="margin:0;font-size:13.5px;color:${INK};line-height:1.7;white-space:pre-wrap;">${esc(scope)}</p>
-      </div>` : "";
-
-    const relicFinalDrawing = finalDrawing ? `
-      ${bar("section-final-drawing", "Final drawing")}
-      <div style="padding:16px 32px;border-bottom:1px solid ${BORDER};page-break-inside:avoid;">
-        <img src="${finalDrawing}" alt="Final drawing" style="width:100%;display:block;border:1px solid ${BORDER};" />
-      </div>` : "";
-
-    const relicProjectImages = projectImages.length > 0 ? `
-      ${bar("section-project-images", "Project images")}
-      <div style="padding:16px 32px;border-bottom:1px solid ${BORDER};">
-        <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
-          ${projectImages.reduce<string[][]>((rows, img, i) => {
-            if (i % 2 === 0) rows.push([]);
-            rows[rows.length - 1].push(img);
-            return rows;
-          }, []).map((row) => `
-          <tr>
-            ${row.map((url) => `<td style="width:50%;padding:4px;vertical-align:top;"><img src="${url}" alt="" style="width:100%;display:block;object-fit:cover;border:1px solid ${BORDER};" /></td>`).join("")}
-            ${row.length < 2 ? '<td style="width:50%;"></td>' : ""}
-          </tr>`).join("")}
-        </table>
-      </div>` : "";
-
-    const relicSchedule = scheduleItems.length > 0 ? `
-      ${bar("section-schedule", "Schedule")}
-      <div style="padding:8px 32px 16px;border-bottom:1px solid ${BORDER};page-break-inside:avoid;">
-        <table style="width:100%;border-collapse:collapse;">
-          ${scheduleItems.map((s) => `
-            <tr>
-              <td style="padding:10px 0;border-bottom:1px solid ${BORDER};font-size:13.5px;font-weight:600;color:${INK};">${esc(s.phase)}</td>
-              <td style="padding:10px 0;border-bottom:1px solid ${BORDER};font-size:13px;color:${MUTED};text-align:right;font-family:'Courier New',monospace;">${esc(s.timing)}</td>
-            </tr>`).join("")}
-        </table>
-      </div>` : "";
-
-    const clipRelic = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="${BRONZE}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:6px;"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>`;
-    const relicDocuments = documents.length > 0 ? `
-      ${bar("section-attachments", "Attachments")}
-      <div style="padding:14px 32px;border-bottom:1px solid ${BORDER};page-break-inside:avoid;">
-        ${documents.map((d) => `<a href="${d.url}" style="display:block;margin:0 0 7px;font-size:13px;color:${BRONZE};text-decoration:none;">${clipRelic}${esc(d.name || "Document")}</a>`).join("")}
-      </div>` : "";
-
-    // Investment — lump-sum Total + optional deposit/balance row; cream
-    // "Project Total" highlight block.
-    const relicCost = `
-      ${bar("section-investment", "Investment")}
-      <div style="padding:20px 32px;border-bottom:1px solid ${BORDER};page-break-inside:avoid;">
-        <table style="width:100%;border-collapse:collapse;">
-          <tr style="border-top:2px solid ${BRONZE};border-bottom:1px solid ${BORDER};">
-            <td style="padding:14px 0;font-size:16px;font-weight:bold;color:${INK};">Project total</td>
-            <td style="padding:14px 0;text-align:right;font-size:20px;font-family:'Courier New',monospace;font-weight:bold;color:${INK};">${money(totals.total)}</td>
-          </tr>
-          ${showSchedule ? `
-          <tr>
-            <td style="padding:12px 0 4px;font-size:13px;color:${MUTED};">Deposit (${depositPct}%) — to schedule &amp; begin work</td>
-            <td style="padding:12px 0 4px;text-align:right;font-size:14px;font-family:'Courier New',monospace;color:${INK};">${money(depositAmt)}</td>
-          </tr>
-          <tr>
-            <td style="padding:2px 0;font-size:13px;color:${MUTED};">Balance (${100 - depositPct}%) — due on completion</td>
-            <td style="padding:2px 0;text-align:right;font-size:14px;font-family:'Courier New',monospace;color:${INK};">${money(balanceAmt)}</td>
-          </tr>` : ""}
-        </table>
-        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-top:14px;background:${CREAM};border:1px solid ${BRONZE};">
-          <tr>
-            <td style="padding:12px 18px;vertical-align:middle;font-family:Georgia,'Times New Roman',serif;font-weight:bold;text-transform:uppercase;font-size:14px;letter-spacing:0.08em;color:${BRONZE};">Quoted amount</td>
-            <td style="padding:12px 18px 12px 24px;vertical-align:middle;text-align:right;font-family:'Courier New',monospace;font-weight:bold;font-size:16px;color:${INK};white-space:nowrap;">${money(totals.total)}</td>
-          </tr>
-        </table>
-        <p style="margin:14px 0 0;font-size:11.5px;color:${MUTED};font-style:italic;line-height:1.5;">
-          This proposal is valid through <strong style="color:${INK};font-style:normal;">${expiresText}</strong>.
-        </p>
-      </div>`;
-
-    const relicTerms = biz.terms_text ? `
-      <div style="padding:20px 32px;border-bottom:1px solid ${BORDER};page-break-inside:avoid;">
-        <div style="font-family:Georgia,'Times New Roman',serif;font-weight:bold;text-transform:uppercase;font-size:11px;letter-spacing:0.1em;color:${BRONZE};margin-bottom:8px;">Terms</div>
-        <p style="margin:0;font-size:11.5px;color:${MUTED};white-space:pre-wrap;line-height:1.6;">${esc(biz.terms_text)}</p>
-      </div>` : "";
-
-    const relicAcceptance = hideAcceptance
-      ? ""
-      : approveUrl
-      ? `
-      <div style="padding:28px 32px;background:${CREAM};border-top:1px solid ${BRONZE};border-bottom:1px solid ${BRONZE};text-align:center;page-break-inside:avoid;">
-        <div style="font-family:Georgia,'Times New Roman',serif;font-weight:bold;font-size:15px;color:${INK};margin-bottom:6px;">Ready to move forward?</div>
-        <p style="margin:0 0 16px;font-size:13px;color:${MUTED};line-height:1.6;">${esc(acceptanceStatement)}</p>
-        <a href="${approveUrl}" style="display:inline-block;background:${BRONZE};color:#fff;text-decoration:none;padding:14px 36px;font-size:15px;font-weight:bold;letter-spacing:0.04em;font-family:Georgia,'Times New Roman',serif;">Review &amp; Sign &rarr;</a>
-        <p style="margin:12px 0 0;font-size:11px;color:${MUTED};">By approving, you agree to the scope and pricing of this proposal.</p>
-      </div>`
-      : `
-      <div style="padding:28px 32px;border-top:1px solid ${BORDER};page-break-inside:avoid;">
-        <div style="font-family:Georgia,'Times New Roman',serif;font-weight:bold;text-transform:uppercase;font-size:11px;letter-spacing:0.1em;color:${BRONZE};margin-bottom:10px;">Acceptance</div>
-        <p style="margin:0 0 24px;font-size:12.5px;color:${INK};line-height:1.6;">${esc(acceptanceStatement)}</p>
-        <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
-          <tr>
-            <td style="width:70%;padding-right:24px;vertical-align:bottom;">
-              <div style="border-bottom:1px solid ${INK};height:36px;"></div>
-              <p style="margin:6px 0 0;font-size:11px;color:${MUTED};text-transform:uppercase;letter-spacing:0.1em;">Client signature</p>
-            </td>
-            <td style="width:30%;vertical-align:bottom;">
-              <div style="border-bottom:1px solid ${INK};height:36px;"></div>
-              <p style="margin:6px 0 0;font-size:11px;color:${MUTED};text-transform:uppercase;letter-spacing:0.1em;">Date</p>
-            </td>
-          </tr>
-        </table>
-      </div>`;
-
-    return `
-<style>
-  @media print {
-    .proposal-page { box-shadow: none !important; border: none !important; }
-    .proposal-page-gap { display: none !important; }
-  }
-</style>
-<div ${relicWrap}>
-
-  ${relicCoverHtml}
-  ${coverImage ? pageGapHtml : ""}
-
-  <section class="proposal-page proposal-body" style="${relicCardStyle}">
-
-    ${masthead}
-    ${titleBar}
-
-    <!-- Prepared For + Meta -->
-    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-bottom:1px solid ${BORDER};">
-      <tr>
-        <td style="width:50%;padding:22px 16px 22px 32px;vertical-align:top;">
-          <div style="font-family:Georgia,'Times New Roman',serif;font-weight:bold;text-transform:uppercase;font-size:11px;letter-spacing:0.1em;color:${BRONZE};">Prepared for</div>
-          <div style="margin-top:8px;font-weight:600;font-size:15px;color:${INK};">${esc(preparedFor)}</div>
-          ${showClientAddress ? `<div style="font-size:12.5px;color:${MUTED};margin-top:4px;">${esc(clientAddress!)}</div>` : ""}
-        </td>
-        <td style="width:50%;padding:22px 32px 22px 16px;vertical-align:top;">
-          <div style="font-family:Georgia,'Times New Roman',serif;font-weight:bold;text-transform:uppercase;font-size:11px;letter-spacing:0.1em;color:${BRONZE};">Project</div>
-          <div style="margin-top:8px;font-weight:600;font-size:15px;color:${INK};">${esc(estimate.project_name || "—")}</div>
-          ${showProjectAddress ? `<div style="font-size:12.5px;color:${MUTED};margin-top:4px;">${esc(projectAddress!)}</div>` : ""}
-          <div style="margin-top:10px;font-family:'Courier New',monospace;font-size:12px;color:${MUTED};">${esc(estimate.estimate_number)} &middot; ${dateText}</div>
-        </td>
-      </tr>
-    </table>
-
-    ${relicHighlights}
-    ${relicScope}
-    ${relicFinalDrawing}
-    ${relicProjectImages}
-    ${relicSchedule}
-    ${relicDocuments}
-    ${relicCost}
-    ${relicTerms}
-    ${relicAcceptance}
-
-    <!-- Footer — centered address + "Thank you — RELIC" -->
-    <div style="background:${CREAM};border-top:1px solid ${BORDER};padding:18px 32px;text-align:center;font-size:12px;color:${MUTED};">
-      ${(streetLine || cityStateLine || contactLinked) ? `
-      <div style="font-family:'Courier New',monospace;font-size:12px;color:${MUTED};line-height:1.6;">
-        ${[streetLine ? addrLink(streetLine) : "", cityStateLine ? addrLink(cityStateLine) : "", contactLinked]
-          .filter(Boolean)
-          .join(' <span style="color:' + MUTED + ';">&nbsp;·&nbsp;</span> ')}
-      </div>
-      <div style="margin-top:8px;font-family:Georgia,'Times New Roman',serif;font-size:12px;color:${MUTED};letter-spacing:0.04em;">Thank you &mdash; RELIC</div>
-      ` : `<div>Thank you &mdash; RELIC</div>`}
-    </div>
-
-  </section>
-
-</div>`;
+    const projectShape = {
+      id: estimate.id,
+      entity: "relic" as const,
+      project_name: estimate.project_name || "",
+      client_name: estimate.client_name || "",
+      client_email: estimate.client_email || "",
+      client_phone: estimate.client_phone,
+      company_name: clientCompany,
+      project_description: estimate.proposal_scope?.body || "",
+      start_date: estimate.start_date,
+      due_date: estimate.due_date,
+      quoted_amount: totals.total,
+      proposal_highlights: estimate.proposal_highlights,
+      proposal_images: estimate.proposal_images,
+      proposal_images_included: estimate.proposal_images_included,
+      // required-but-unused fields to satisfy the CustomWork shape
+      status: "quoted" as const,
+      actual_cost: 0,
+      materials: [],
+      labor_log: [],
+      inspiration_images: [],
+      portal_enabled: false,
+      portal_stage: "not_started" as const,
+      created_at: "",
+      updated_at: "",
+    } as unknown as CustomWork;
+    return generateProposalHtml(projectShape, biz, {
+      proposalNum: estimate.estimate_number || "",
+      validUntil: estimate.proposal_expires_at,
+      forEmail,
+      approveUrl,
+    });
   }
 
   return `
