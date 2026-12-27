@@ -3706,8 +3706,59 @@ function RelicProposalDocument({
   const balanceAtCompletion = Math.max(0, costTotal - deposit);
   const displayTotal = costSection && costSection.show_total !== false ? costTotal : quotedAmount;
 
+  // Cover image — prefer the Proposal tab's dedicated Cover upload, fall
+  // back to the first gallery image, then to the Relic's hero image so
+  // older records without a dedicated cover still get one.
+  const coverImage = project.proposal_cover_image_url
+    || (project.proposal_images || [])[0]
+    || project.image_url
+    || "";
+
   return (
     <div className="max-w-5xl mx-auto my-8 bg-white print:my-0 print:max-w-none print:shadow-none shadow-sm" style={{ color: INK, border: `1px solid ${BRONZE}` }}>
+
+      {/* Cover page — lead the proposal with shield + RELIC wordmark on
+          top, cover image in the middle, and the project name centered in
+          whatever space is left between the image and the sheet bottom.
+          Breaks to its own page on print. */}
+      <div
+        className="flex flex-col print:break-after-page print:min-h-screen"
+        style={{ minHeight: 1120, borderBottom: `1px solid ${BORDER}` }}
+      >
+        {/* Top: shield + RELIC wordmark */}
+        <div className="flex flex-col items-center gap-3.5" style={{ padding: "72px 48px 32px" }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/brand/relic/shield-bronze-lg.png" alt="" style={{ width: 96, height: 96, borderRadius: "50%", border: `1px solid ${INK}` }} />
+          <div className="font-blueprint font-bold leading-none" style={{ fontSize: 72, color: INK, letterSpacing: "0.06em" }}>RELIC</div>
+          <div className="font-blueprint uppercase font-bold" style={{ fontSize: 12, color: MUTED, letterSpacing: "0.26em" }}>Architectural Furnishings &amp; Objects</div>
+        </div>
+
+        {/* Image */}
+        <div className="flex justify-center" style={{ padding: "32px 48px 0" }}>
+          {coverImage ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={coverImage}
+              alt={project.project_name}
+              style={{ maxWidth: "100%", maxHeight: 520, objectFit: "contain", border: `1px solid ${BORDER}` }}
+            />
+          ) : (
+            <div className="flex items-center justify-center" style={{ width: 640, height: 420, border: `1px dashed ${BORDER}` }}>
+              <span className="font-blueprint font-bold uppercase" style={{ color: MUTED, fontSize: 12, letterSpacing: "0.3em" }}>Cover image</span>
+            </div>
+          )}
+        </div>
+
+        {/* Lower section — vertically centered between the image and the
+            sheet bottom. */}
+        <div className="flex flex-col items-center justify-center" style={{ flex: 1, padding: "0 48px", gap: 10 }}>
+          <div className="font-blueprint font-bold uppercase" style={{ fontSize: 11, color: BRONZE, letterSpacing: "0.34em" }}>Proposal for</div>
+          <div className="font-blueprint font-bold text-center leading-tight" style={{ fontSize: 48, color: INK, letterSpacing: "0.02em" }}>{project.project_name}</div>
+          {project.client_name && (
+            <div className="font-blueprint font-bold uppercase" style={{ fontSize: 13, color: MUTED, letterSpacing: "0.22em", marginTop: 6 }}>{project.client_name}</div>
+          )}
+        </div>
+      </div>
 
       {/* Title bar */}
       <div className="flex items-center justify-between gap-4 px-8 py-3.5" style={{ background: BRONZE, color: "#fff" }}>
@@ -3951,6 +4002,43 @@ function RelicProposalDocument({
           <p className="text-[11.5px] whitespace-pre-wrap leading-relaxed" style={{ color: MUTED }}>{project.proposal_terms || biz.terms_text}</p>
         </div>
       )}
+
+      {/* Acceptance — the sign-off lives on the proposal itself. Prints as
+          its own page (break-before) with the agreement statement and
+          three signature lines. When the Relic's proposal has already been
+          approved, it fills in the approval timestamp. */}
+      <div className="px-10 pt-6 pb-10 print:px-8 print:break-before-page" style={{ borderTop: `1px solid ${BRONZE}`, background: "#fff" }}>
+        <div className="font-blueprint font-bold uppercase text-[14px] mb-3" style={{ color: BRONZE, letterSpacing: "0.12em" }}>Acceptance</div>
+        <p className="text-[12.5px] leading-relaxed mb-8" style={{ color: INK }}>
+          By signing below, {project.client_name || "Client"} accepts the scope, pricing, schedule, and terms of this proposal.
+          Signature authorizes RELIC to begin the work as described and, where a deposit is listed, to collect that deposit to hold the production slot.
+        </p>
+
+        <div className="grid grid-cols-[1.4fr_1fr] gap-10 mt-10">
+          <div>
+            <div style={{ borderBottom: `1px solid ${INK}`, height: 44 }} />
+            <div className="font-blueprint font-bold uppercase text-[10px] mt-1.5" style={{ color: MUTED, letterSpacing: "0.22em" }}>Printed name</div>
+          </div>
+          <div>
+            <div style={{ borderBottom: `1px solid ${INK}`, height: 44 }} />
+            <div className="font-blueprint font-bold uppercase text-[10px] mt-1.5" style={{ color: MUTED, letterSpacing: "0.22em" }}>Date</div>
+          </div>
+        </div>
+
+        <div className="mt-8">
+          <div style={{ borderBottom: `1px solid ${INK}`, height: 60 }} />
+          <div className="font-blueprint font-bold uppercase text-[10px] mt-1.5" style={{ color: MUTED, letterSpacing: "0.22em" }}>Signature</div>
+        </div>
+
+        {project.proposal_status === "approved" && project.proposal_approved_at && (
+          <div className="mt-8 px-4 py-3" style={{ background: CREAM, border: `1px solid ${BRONZE}` }}>
+            <div className="font-blueprint font-bold uppercase text-[10px]" style={{ color: BRONZE, letterSpacing: "0.22em" }}>Approved</div>
+            <div className="text-[13px] mt-0.5" style={{ color: INK }}>
+              {project.client_name || "Client"} · {fmtDate(project.proposal_approved_at.split("T")[0])}
+            </div>
+          </div>
+        )}
+      </div>
 
       {/* Footer */}
       <div className="px-10 py-3.5 print:px-8 flex justify-between items-center text-base" style={{ background: CREAM, borderTop: `1px solid ${BORDER}`, color: MUTED }}>
