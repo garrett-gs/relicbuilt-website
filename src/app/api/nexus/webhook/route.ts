@@ -104,8 +104,22 @@ export async function POST(req: NextRequest) {
   }
 
   const db = axiomAdmin();
-  try {
-    switch (type) {
+  const response = await runHandler();
+  // If the handler failed with 5xx after we recorded the event id, clear it
+  // so Nexus's next retry actually re-processes instead of hitting
+  // {duplicate:true} forever.
+  if (response.status >= 500) {
+    try {
+      await db.from("processed_events").delete().eq("event_id", event_id);
+    } catch {
+      /* best-effort; a stuck dedup row can be cleared manually */
+    }
+  }
+  return response;
+
+  async function runHandler(): Promise<NextResponse> {
+    try {
+      switch (type) {
       case "request.created": {
         const d = data as RequestCreatedData;
         if (!d.nexus_id || !d.item_name || !d.billing_type) {
@@ -215,10 +229,11 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ ok: true });
       }
 
-      default:
-        return bad(422, { error: `Unknown event type: ${type}` });
+        default:
+          return bad(422, { error: `Unknown event type: ${type}` });
+      }
+    } catch (err) {
+      return bad(500, { error: err instanceof Error ? err.message : "Internal error" });
     }
-  } catch (err) {
-    return bad(500, { error: err instanceof Error ? err.message : "Internal error" });
   }
 }
