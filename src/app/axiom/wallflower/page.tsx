@@ -464,8 +464,13 @@ export default function WallflowerPage() {
           <div className="flex-1 overflow-y-auto space-y-2.5 pb-4">
             {list.map((wo) => {
               const active = selected?.id === wo.id;
-              const thumbUrl = wo.item_image_url || wo.reference_images?.[0]?.url;
-              const imgCount = (wo.item_image_url ? 1 : 0) + (wo.reference_images?.length || 0);
+              // Thumbnail falls back through: Wallflower-inbound item photo →
+              // Wallflower-inbound reference photo → photos we uploaded on the
+              // work-order detail view (wo.images). The last one is what Garrett
+              // adds while estimating, so without it in the chain the card
+              // thumbnail never reflects photos added on our side.
+              const thumbUrl = wo.item_image_url || wo.reference_images?.[0]?.url || wo.images?.[0];
+              const imgCount = (wo.item_image_url ? 1 : 0) + (wo.reference_images?.length || 0) + (wo.images?.length || 0);
               const statusKey = tabColumnKeys.has(wo.status) ? wo.status : "__other";
               const statusLabel = boardColumns.find((c) => c.key === statusKey)?.label || wo.status;
               const dot = STATUS_COLORS[statusKey] || "#6b7280";
