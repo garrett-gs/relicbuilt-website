@@ -4026,40 +4026,58 @@ function RelicProposalDocument({
         </div>
       )}
 
-      {/* Acceptance — the sign-off lives on the proposal itself. Prints as
-          its own page (break-before) with the agreement statement and
-          three signature lines. When the Relic's proposal has already been
-          approved, it fills in the approval timestamp. */}
-      <div className="px-10 pt-6 pb-10 print:px-8 print:break-before-page" style={{ borderTop: `1px solid ${BRONZE}`, background: "#fff" }}>
-        <div className="font-blueprint font-bold uppercase text-[14px] mb-3" style={{ color: BRONZE, letterSpacing: "0.12em" }}>Acceptance</div>
-        <p className="text-[12.5px] leading-relaxed mb-8" style={{ color: INK }}>
-          By signing below, {project.client_name || "Client"} accepts the scope, pricing, schedule, and terms of this proposal.
-          Signature authorizes RELIC to begin the work as described and, where a deposit is listed, to collect that deposit to hold the production slot.
-        </p>
-
-        <div className="grid grid-cols-[1.4fr_1fr] gap-10 mt-10">
+      {/* Approve & Pay — virtual sign-off. The client types their name
+          (that's the e-signature) and clicks Approve, which marks the
+          proposal approved and pulls the deposit in the same transaction.
+          In Axiom's own preview the fields are inert for demo only; the
+          live client-facing page passes a real handler. When the proposal
+          is already approved, the sign-off collapses to a stamped
+          confirmation. */}
+      <div className="px-10 pt-6 pb-10 print:px-8 print:break-before-page" style={{ borderTop: `1px solid ${BRONZE}`, background: CREAM }}>
+        {project.proposal_status === "approved" && project.proposal_approved_at ? (
           <div>
-            <div style={{ borderBottom: `1px solid ${INK}`, height: 44 }} />
-            <div className="font-blueprint font-bold uppercase text-[10px] mt-1.5" style={{ color: MUTED, letterSpacing: "0.22em" }}>Printed name</div>
-          </div>
-          <div>
-            <div style={{ borderBottom: `1px solid ${INK}`, height: 44 }} />
-            <div className="font-blueprint font-bold uppercase text-[10px] mt-1.5" style={{ color: MUTED, letterSpacing: "0.22em" }}>Date</div>
-          </div>
-        </div>
-
-        <div className="mt-8">
-          <div style={{ borderBottom: `1px solid ${INK}`, height: 60 }} />
-          <div className="font-blueprint font-bold uppercase text-[10px] mt-1.5" style={{ color: MUTED, letterSpacing: "0.22em" }}>Signature</div>
-        </div>
-
-        {project.proposal_status === "approved" && project.proposal_approved_at && (
-          <div className="mt-8 px-4 py-3" style={{ background: CREAM, border: `1px solid ${BRONZE}` }}>
-            <div className="font-blueprint font-bold uppercase text-[10px]" style={{ color: BRONZE, letterSpacing: "0.22em" }}>Approved</div>
-            <div className="text-[13px] mt-0.5" style={{ color: INK }}>
-              {project.client_name || "Client"} · {fmtDate(project.proposal_approved_at.split("T")[0])}
+            <div className="font-blueprint font-bold uppercase text-[14px] mb-2" style={{ color: BRONZE, letterSpacing: "0.12em" }}>Approved</div>
+            <div className="text-[14px]" style={{ color: INK }}>
+              Signed by <strong>{project.client_name || "Client"}</strong> on {fmtDate(project.proposal_approved_at.split("T")[0])}.
+            </div>
+            <div className="text-[12px] mt-1.5" style={{ color: MUTED }}>
+              Deposit charged in the same transaction. Project is scheduled and queued for production.
             </div>
           </div>
+        ) : (
+          <>
+            <div className="font-blueprint font-bold uppercase text-[14px] mb-3" style={{ color: BRONZE, letterSpacing: "0.12em" }}>Approve &amp; Pay Deposit</div>
+            <p className="text-[12.5px] leading-relaxed mb-5" style={{ color: INK }}>
+              Typing your full legal name below is your electronic signature. It accepts the scope,
+              pricing, schedule, and terms of this proposal and authorizes RELIC to charge the
+              deposit shown in the Quoted Amount block above. On submit, you&apos;ll be taken
+              straight to payment — approval and deposit happen in one step.
+            </p>
+            <div className="grid grid-cols-[1.4fr_auto] gap-3 items-end">
+              <div>
+                <label className="font-blueprint font-bold uppercase text-[10px]" style={{ color: MUTED, letterSpacing: "0.22em" }}>Your full legal name</label>
+                <input
+                  type="text"
+                  defaultValue={project.client_name || ""}
+                  placeholder="Jane A. Smith"
+                  disabled
+                  className="w-full mt-1 bg-white px-3 py-2.5 text-[15px] font-mono disabled:opacity-60"
+                  style={{ border: `1px solid ${BORDER}`, color: INK }}
+                />
+              </div>
+              <button
+                type="button"
+                disabled
+                className="font-blueprint font-bold uppercase text-[13px] px-6 py-3 disabled:opacity-60"
+                style={{ background: BRONZE, color: "#fff", letterSpacing: "0.14em", border: `1px solid ${BRONZE}` }}
+              >
+                Approve &amp; Pay &rarr;
+              </button>
+            </div>
+            <div className="text-[11px] mt-3" style={{ color: MUTED }}>
+              Preview — on the client&apos;s own view these fields are live and charge the deposit through Stripe on submit.
+            </div>
+          </>
         )}
       </div>
 
