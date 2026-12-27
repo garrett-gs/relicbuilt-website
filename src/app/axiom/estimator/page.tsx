@@ -2785,69 +2785,9 @@ Keep it concise with bullet points. This is for troubleshooting later.` },
       </div>
       </div>
 
-      {/* Sales Notes — append-only communication log under client info */}
-      <div className="bg-card border border-border border-t-2 border-t-accent/30 p-4" data-sec="info">
-        <div className="flex items-center justify-between mb-3">
-          <h3 className="text-sm font-semibold text-foreground border-l-2 border-accent pl-3">
-            Sales Notes <span className="text-muted text-xs font-normal ml-1.5">({salesNotes.length})</span>
-          </h3>
-        </div>
-        <p className="text-xs text-muted mb-3">
-          Track communication, calls, site visits, and decisions on this estimate. Notes are timestamped and cannot be edited once added.
-        </p>
-
-        {/* Add note form */}
-        <div className="flex gap-2 mb-4">
-          <textarea
-            value={newSalesNote}
-            onChange={(e) => setNewSalesNote(e.target.value)}
-            onKeyDown={(e) => {
-              // ⌘/Ctrl + Enter to submit quickly
-              if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
-                e.preventDefault();
-                addSalesNote();
-              }
-            }}
-            placeholder="Note — e.g. Called client 2pm, agreed to add the corner cabinet at +$400. Wants painted finish."
-            rows={2}
-            className="flex-1 bg-background border border-border px-3 py-2 text-sm text-foreground focus:outline-none focus:border-accent resize-y min-h-[60px]"
-          />
-          <Button
-            onClick={addSalesNote}
-            disabled={!newSalesNote.trim() || addingSalesNote}
-            className="self-stretch"
-          >
-            {addingSalesNote ? "Adding…" : "Add Note"}
-          </Button>
-        </div>
-
-        {/* Notes list — newest first, read-only */}
-        {salesNotes.length === 0 ? (
-          <p className="text-xs text-muted italic">No notes yet. Add one above.</p>
-        ) : (
-          <div className="space-y-2 max-h-80 overflow-y-auto">
-            {[...salesNotes].reverse().map((n, i) => {
-              const dt = new Date(n.created_at);
-              return (
-                <div key={`${n.created_at}-${i}`} className="bg-background border-l-2 border-accent/40 px-3 py-2">
-                  <div className="flex items-center justify-between mb-1 text-xs text-muted">
-                    <span className="font-medium text-foreground/80">
-                      {n.author ? n.author.split("@")[0] : "Team"}
-                    </span>
-                    <span title={dt.toISOString()}>
-                      {dt.toLocaleString("en-US", {
-                        month: "short", day: "numeric", year: "numeric",
-                        hour: "numeric", minute: "2-digit",
-                      })}
-                    </span>
-                  </div>
-                  <p className="text-sm text-foreground whitespace-pre-wrap">{n.text}</p>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
+      {/* Sales notes moved to the Relic's Notes tab (Phase 2 — see
+          axiom-migration-v58). Existing estimates.sales_notes are backfilled
+          onto custom_work.sales_notes so nothing is lost. */}
 
       {/* Tagged notes — the threaded Notes feature, two-way with the Notes page
           (and anything Claude adds over MCP) for this quote. */}
@@ -3084,11 +3024,10 @@ Keep it concise with bullet points. This is for troubleshooting later.` },
 
       {!skin && pricingBlock}
 
-      {/* Notes */}
-      <div data-sec="info">
-        <label className="text-xs uppercase tracking-wider text-muted block mb-1.5">Notes</label>
-        <textarea value={notes} onChange={(e) => { setNotes(e.target.value); markDirty(); }} className="w-full bg-card border border-border px-4 py-3 text-foreground text-sm focus:outline-none focus:border-accent min-h-[80px] resize-y" />
-      </div>
+      {/* Notes field removed (Phase 2). Internal notes now live on the
+          Relic's Notes tab; client-facing notes live on the Proposal tab.
+          `notes` state is still here so the chat-recap append path keeps
+          working — it writes into estimates.notes on save. */}
 
       {/* Internal (Nexus) requests send no client-facing proposal — the at-cost
           total posts back to Nexus, where Wallflower sends the quote. */}
@@ -3108,457 +3047,14 @@ Keep it concise with bullet points. This is for troubleshooting later.` },
         </div>
       )}
 
-      {/* Proposal — moved from project detail. Build the client-facing proposal here. */}
-      <div data-ext-only className="bg-card border border-border border-t-2 border-t-accent/30 p-4" data-sec="proposal">
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="text-sm font-semibold text-foreground border-l-2 border-accent pl-3">
-            Proposal
-          </h3>
-          <span
-            className={`text-[10px] uppercase tracking-wider px-2 py-1 border ${
-              proposalStatus === "approved" ? "border-green-500 text-green-400 bg-green-500/10"
-                : proposalStatus === "sent" ? "border-blue-400 text-blue-400 bg-blue-400/10"
-                : "border-muted text-muted"
-            }`}
-          >
-            {proposalStatus === "approved" ? "Approved by Client" : proposalStatus === "sent" ? "Sent" : "Draft"}
-          </span>
-        </div>
-
-        {proposalStatus === "approved" && proposalApprovedAt && (
-          <p className="text-xs text-green-400 mb-3">
-            Approved {new Date(proposalApprovedAt).toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })}
-          </p>
-        )}
-        {proposalStatus === "sent" && proposalSentAt && (
-          <p className="text-xs text-blue-400 mb-3">
-            Sent {new Date(proposalSentAt).toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })}
-          </p>
-        )}
-
-        {/* Highlights */}
-        <div className="mb-4">
-          <div className="flex items-center justify-between mb-2">
-            <p className="text-xs uppercase tracking-wider text-muted">Highlights</p>
-            <button onClick={addHighlight} className="text-accent text-xs flex items-center gap-1">
-              <Plus size={12} /> Add Highlight
-            </button>
-          </div>
-          {proposalHighlights.length === 0 ? (
-            <p className="text-muted text-xs italic">No highlights yet. Add bullet points the client should see (e.g. &ldquo;Premium hardware&rdquo;, &ldquo;On-site finish&rdquo;).</p>
-          ) : (
-            <div className="space-y-2">
-              {proposalHighlights.map((h, i) => (
-                <div key={i} className="bg-background border border-border p-2">
-                  <div className="flex items-center gap-2 mb-1.5">
-                    <input
-                      value={h.title}
-                      onChange={(e) => updateHighlight(i, "title", e.target.value)}
-                      placeholder="Title"
-                      className="flex-1 bg-card border border-border px-2 py-1.5 text-sm font-medium text-foreground focus:outline-none focus:border-accent"
-                    />
-                    <button onClick={() => removeHighlight(i)} className="text-muted hover:text-red-500">
-                      <Trash2 size={12} />
-                    </button>
-                  </div>
-                  <textarea
-                    value={h.body}
-                    onChange={(e) => updateHighlight(i, "body", e.target.value)}
-                    placeholder="Description"
-                    className="w-full bg-card border border-border px-2 py-1.5 text-xs text-foreground focus:outline-none focus:border-accent min-h-[50px] resize-y"
-                  />
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* Scope */}
-        <div className="mb-4">
-          <p className="text-xs uppercase tracking-wider text-muted mb-1.5">{skin ? "Scope the client sees" : "Scope of Work"}</p>
-          <textarea
-            value={proposalScope.body}
-            onChange={(e) => { setProposalScope({ ...proposalScope, body: e.target.value }); markDirty(); }}
-            placeholder="Describe what's included in the project — materials, dimensions, finish, delivery, etc."
-            className="w-full bg-background border border-border px-3 py-2.5 text-sm text-foreground focus:outline-none focus:border-accent min-h-[100px] resize-y"
-          />
-        </div>
-
-        {/* Final Drawing — the approved build drawing shown on the proposal */}
-        <div className="mb-4">
-          <div className="flex items-center justify-between mb-2">
-            <p className="text-xs uppercase tracking-wider text-muted">Final Drawing</p>
-            <label className="text-accent text-xs flex items-center gap-1 cursor-pointer hover:text-accent/80">
-              <Plus size={12} /> {uploadingDrawing ? "Uploading…" : proposalFinalDrawing ? "Replace" : "Upload Drawing"}
-              <input
-                type="file"
-                accept="image/*"
-                disabled={uploadingDrawing}
-                className="hidden"
-                onChange={(e) => { const f = e.target.files?.[0]; if (f) uploadFinalDrawing(f); e.target.value = ""; }}
-              />
-            </label>
-          </div>
-          {proposalFinalDrawing ? (
-            <div className="relative border border-border group">
-              <img src={proposalFinalDrawing} alt="Final drawing" className="w-full object-contain max-h-64 bg-background" />
-              <button
-                type="button"
-                onClick={() => { setProposalFinalDrawing(""); markDirty(); }}
-                className="absolute top-1 right-1 bg-red-500 text-white rounded-full w-5 h-5 flex items-center justify-center text-xs opacity-0 group-hover:opacity-100 transition-opacity"
-                title="Remove drawing"
-              >
-                <X size={10} />
-              </button>
-            </div>
-          ) : (
-            <p className="text-muted text-xs italic">
-              Upload the approved build drawing (export from the bar designer / parts studio as an image, or a CAD render). Shown prominently on the proposal so the client approves the design, not just the words.
-            </p>
-          )}
-        </div>
-
-        {/* Schedule — optional phase/timing rows */}
-        <div className="mb-4">
-          <div className="flex items-center justify-between mb-2">
-            <p className="text-xs uppercase tracking-wider text-muted">Schedule <span className="text-muted/60 normal-case ml-1.5">(optional)</span></p>
-            <button
-              type="button"
-              onClick={() => { setProposalSchedule([...proposalSchedule, { phase: "", timing: "" }]); markDirty(); }}
-              className="text-accent text-xs flex items-center gap-1 hover:text-accent/80"
-            >
-              <Plus size={12} /> Add Phase
-            </button>
-          </div>
-          {proposalSchedule.length === 0 ? (
-            <p className="text-muted text-xs italic">
-              Optional. Add phases (Design &amp; approval, Fabrication, Delivery…) with a timing so the client sees the timeline alongside the design and price.
-            </p>
-          ) : (
-            <div className="space-y-2">
-              {proposalSchedule.map((row, i) => (
-                <div key={i} className="flex items-center gap-2">
-                  <input
-                    value={row.phase}
-                    placeholder="Phase (e.g. Fabrication)"
-                    onChange={(e) => { const next = [...proposalSchedule]; next[i] = { ...next[i], phase: e.target.value }; setProposalSchedule(next); markDirty(); }}
-                    className="flex-1 bg-background border border-border px-3 py-2 text-sm text-foreground focus:outline-none focus:border-accent"
-                  />
-                  <input
-                    value={row.timing}
-                    placeholder="Timing (e.g. 1–2 weeks)"
-                    onChange={(e) => { const next = [...proposalSchedule]; next[i] = { ...next[i], timing: e.target.value }; setProposalSchedule(next); markDirty(); }}
-                    className="w-40 bg-background border border-border px-3 py-2 text-sm text-foreground focus:outline-none focus:border-accent"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => { setProposalSchedule(proposalSchedule.filter((_, j) => j !== i)); markDirty(); }}
-                    className="text-muted hover:text-red-500"
-                    title="Remove phase"
-                  >
-                    <X size={14} />
-                  </button>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* Project Images — uploads for the proposal cover + body gallery */}
-        <div className="mb-4">
-          <div className="flex items-center justify-between mb-2">
-            <p className="text-xs uppercase tracking-wider text-muted">
-              Project Images <span className="text-muted/60 normal-case ml-1.5">({proposalImages.length})</span>
-            </p>
-            <label className="text-accent text-xs flex items-center gap-1 cursor-pointer hover:text-accent/80">
-              <Plus size={12} /> {uploadingImage ? "Uploading…" : "Upload Image"}
-              <input
-                type="file"
-                accept="image/*"
-                disabled={uploadingImage}
-                className="hidden"
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (file) uploadProposalImage(file);
-                  e.target.value = "";
-                }}
-              />
-            </label>
-          </div>
-          {proposalImages.length === 0 ? (
-            <p className="text-muted text-xs italic">
-              Upload photos of similar work to show the client what to expect. The first image becomes the cover by default — click any image to mark it as the cover.
-            </p>
-          ) : (
-            <div className="grid grid-cols-3 gap-2">
-              {proposalImages.map((url) => {
-                const isCover = url === coverImageUrl;
-                return (
-                  <div
-                    key={url}
-                    className={cn(
-                      "relative aspect-square border-2 group cursor-pointer",
-                      isCover ? "border-accent" : "border-border hover:border-accent/50"
-                    )}
-                    onClick={() => setAsCover(url)}
-                    title={isCover ? "Cover image" : "Click to set as cover"}
-                  >
-                    <img src={url} alt="Project" className="w-full h-full object-cover" />
-                    {isCover && (
-                      <div className="absolute top-1 left-1 bg-accent text-background text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5">
-                        Cover
-                      </div>
-                    )}
-                    <button
-                      type="button"
-                      onClick={(e) => { e.stopPropagation(); removeProposalImage(url); }}
-                      className="absolute top-1 right-1 bg-red-500 text-white rounded-full w-5 h-5 flex items-center justify-center text-xs opacity-0 group-hover:opacity-100 transition-opacity"
-                      title="Remove image"
-                    >
-                      <X size={10} />
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-          {coverImageUrl && proposalImages.length > 0 && (
-            <p className="text-[11px] text-muted mt-2 italic">
-              Cover image renders as a full first page in the proposal PDF, with the project + client name beneath.
-            </p>
-          )}
-        </div>
-
-        {/* Documents / Attachments — PDFs & files the client can download from the proposal */}
-        <div className="mb-4">
-          <div className="flex items-center justify-between mb-2">
-            <p className="text-xs uppercase tracking-wider text-muted">
-              Documents &amp; Attachments <span className="text-muted/60 normal-case ml-1.5">({proposalDocuments.length})</span>
-            </p>
-            <label className="text-accent text-xs flex items-center gap-1 cursor-pointer hover:text-accent/80">
-              <Plus size={12} /> {uploadingDoc ? "Uploading…" : "Attach File"}
-              <input
-                type="file"
-                accept=".pdf,application/pdf,.doc,.docx,.xls,.xlsx,.csv,image/*"
-                disabled={uploadingDoc}
-                className="hidden"
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (file) uploadProposalDocument(file);
-                  e.target.value = "";
-                }}
-              />
-            </label>
-          </div>
-          {proposalDocuments.length === 0 ? (
-            <p className="text-muted text-xs italic">
-              Attach a PDF or other document (spec sheet, drawing, warranty, etc.). It appears as a download link on the proposal for the client.
-            </p>
-          ) : (
-            <div className="space-y-1.5">
-              {proposalDocuments.map((doc) => (
-                <div key={doc.url} className="flex items-center justify-between gap-2 bg-card border border-border px-3 py-2">
-                  <a href={doc.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 min-w-0 text-sm text-foreground hover:text-accent">
-                    <FileText size={14} className="shrink-0 text-muted" />
-                    <span className="truncate">{doc.name}</span>
-                  </a>
-                  <button
-                    type="button"
-                    onClick={() => removeProposalDocument(doc.url)}
-                    className="text-muted hover:text-red-500 shrink-0"
-                    title="Remove attachment"
-                  >
-                    <X size={13} />
-                  </button>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* Include images toggle — gates the proposal-image gallery. */}
-        <div className="mb-4">
-          <label className="flex items-center gap-2 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={proposalImagesIncluded}
-              onChange={(e) => { setProposalImagesIncluded(e.target.checked); markDirty(); }}
-              className="accent-accent"
-            />
-            <span className="text-xs text-foreground">
-              Include {proposalImages.length} image{proposalImages.length === 1 ? "" : "s"} in the proposal
-            </span>
-          </label>
-        </div>
-
-        {/* Deposit % — overrides the global default for this estimate.
-            Pay in Full toggle disables the deposit and switches the proposal
-            language to a single "Paid in Full" line. */}
-        <div className="mb-4">
-          <p className="text-xs uppercase tracking-wider text-muted mb-1.5">Deposit %</p>
-          <div className="flex items-center gap-2 flex-wrap">
-            <input
-              type="number"
-              min={0}
-              max={100}
-              step={1}
-              value={payInFull ? "" : depositPercent}
-              onChange={(e) => { setDepositPercent(e.target.value); markDirty(); }}
-              disabled={payInFull}
-              placeholder="Use business default"
-              className={cn(
-                "w-32 bg-background border border-border px-3 py-2 text-sm text-foreground focus:outline-none focus:border-accent",
-                payInFull && "opacity-40 bg-black text-muted cursor-not-allowed"
-              )}
-            />
-            <button
-              type="button"
-              onClick={() => { setPayInFull((v) => !v); markDirty(); }}
-              className={cn(
-                "text-xs px-3 py-2 border transition-colors",
-                payInFull
-                  ? "border-green-500/60 bg-green-500/15 text-green-400"
-                  : "border-border text-muted hover:border-accent hover:text-foreground"
-              )}
-            >
-              {payInFull ? "✓ Paid in Full" : "Pay in Full"}
-            </button>
-            <span className="text-xs text-muted">
-              {payInFull
-                ? `${money(total)} due in full`
-                : depositPercent
-                  ? `Deposit ${money((total * Number(depositPercent)) / 100)} · Balance ${money(total - (total * Number(depositPercent)) / 100)}`
-                  : "Leave blank to use the deposit % from Settings"}
-            </span>
-          </div>
-        </div>
-
-        {/* Cost preview — auto-calculated from line items + labor + markup */}
-        <div className="bg-background border border-border p-3 mb-4">
-          <p className="text-xs uppercase tracking-wider text-muted mb-2">Cost (auto-calculated)</p>
-          <div className="space-y-1 text-sm">
-            <div className="flex justify-between"><span className="text-muted">Materials</span><span className="font-mono">{money(materialTotal)}</span></div>
-            <div className="flex justify-between"><span className="text-muted">Labor</span><span className="font-mono">{money(laborTotal)}</span></div>
-            {markupPct > 0 && (
-              <div className="flex justify-between"><span className="text-muted">Markup ({markupPct}%)</span><span className="font-mono">{money(markupAmount)}</span></div>
-            )}
-            <div className="flex justify-between border-t border-border pt-1 mt-1">
-              <span className="font-semibold">Total</span>
-              <span className="font-mono font-bold text-accent">{money(total)}</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Actions */}
-        <div className="flex gap-2 flex-wrap">
-          <Button variant="outline" onClick={previewProposalPdf}>
-            <FileText size={14} className="mr-1" /> Preview PDF
-          </Button>
-          <Button onClick={openEmailPreview} disabled={sendingProposal || !clientName || !clientEmail}>
-            {sendingProposal ? "Sending…" : proposalStatus === "draft" ? "Send Proposal to Client" : "Re-Send Proposal"}
-          </Button>
-          {proposalToken && (
-            <>
-              <Button variant="outline" onClick={copyProposalUrl}>
-                <Copy size={14} className="mr-1" /> Copy Link
-              </Button>
-              <Button variant="outline" onClick={() => window.open(`/proposal/${proposalToken}`, "_blank")}>
-                <ExternalLink size={14} className="mr-1" /> Open Live Proposal
-              </Button>
-              <Button variant="outline" onClick={() => openAuditTrail(estimate.id)}>
-                <FileText size={14} className="mr-1" /> Audit Trail
-              </Button>
-            </>
-          )}
-        </div>
-        {(!clientName || !clientEmail) && (
-          <p className="text-xs text-muted mt-2 italic">
-            Add a client {!clientName && !clientEmail ? "name and email" : !clientName ? "name" : "email"} above before sending the proposal.
-          </p>
-        )}
-
-        {/* Combined master proposal — one proposal/signature covering every
-            build grouped under this master. Only shown when there's more than
-            one build to combine. */}
-        {masterProjectId && masterSiblings.length > 1 && (
-          <div className="mt-4 bg-accent/5 border border-accent/40 p-3">
-            <div className="flex items-center gap-2 mb-1.5">
-              <Layers size={14} className="text-accent" />
-              <span className="text-sm font-semibold">Combined Master Proposal</span>
-              {masterMeta?.proposal_status === "approved" && <span className="text-[10px] uppercase tracking-wider bg-green-600/20 text-green-500 px-1.5 py-0.5 rounded">Signed</span>}
-              {masterMeta?.proposal_status === "sent" && <span className="text-[10px] uppercase tracking-wider bg-accent/20 text-accent px-1.5 py-0.5 rounded">Sent</span>}
-            </div>
-            <p className="text-xs text-muted mb-2.5">
-              Sends <span className="text-foreground">one proposal</span> for all {masterSiblings.length} builds under this master — the client signs once and all are approved:
-              {" "}<span className="text-foreground">{masterSiblings.map((s) => s.project_name || s.estimate_number).join(", ")}</span>.
-            </p>
-            <div className="flex gap-2 flex-wrap">
-              <Button variant="outline" onClick={previewMasterProposalPdf} disabled={previewingMaster}>
-                {previewingMaster ? <><Loader2 size={14} className="mr-1 animate-spin" /> Building…</> : <><Eye size={14} className="mr-1" /> Preview Combined</>}
-              </Button>
-              <Button onClick={sendMasterProposal} disabled={sendingMaster || !clientName || !clientEmail}>
-                {sendingMaster ? <><Loader2 size={14} className="mr-1 animate-spin" /> Sending…</> : <><Send size={14} className="mr-1" /> {masterMeta?.proposal_status === "sent" || masterMeta?.proposal_status === "approved" ? "Re-Send Combined Proposal" : "Send Combined Proposal"}</>}
-              </Button>
-              {masterMeta?.proposal_token && (
-                <>
-                  <Button variant="outline" onClick={() => { navigator.clipboard.writeText(`${window.location.origin}/proposal/master/${masterMeta.proposal_token}`); }}>
-                    <Copy size={14} className="mr-1" /> Copy Link
-                  </Button>
-                  <Button variant="outline" onClick={() => window.open(`/proposal/master/${masterMeta.proposal_token}`, "_blank")}>
-                    <ExternalLink size={14} className="mr-1" /> Open Combined Proposal
-                  </Button>
-                </>
-              )}
-            </div>
-            <p className="text-[11px] text-muted mt-2 italic">Each build still becomes its own project in the pipeline. Sent to the client email on these builds.</p>
-          </div>
-        )}
-
-        {/* Proposal expiration — so you can see at a glance whether the live
-            proposal is still valid before resending. The client's proposal
-            page hard-blocks once past the expiry; re-sending refreshes it to a
-            fresh 30-day window. Hidden once approved (expiry no longer gates). */}
-        {proposalToken && proposalStatus === "sent" && proposalExpiresAt && (() => {
-          const expMs = new Date(proposalExpiresAt).getTime();
-          const daysLeft = Math.ceil((expMs - Date.now()) / 86400000);
-          const expired = daysLeft < 0;
-          const soon = !expired && daysLeft <= 5;
-          return (
-            <p className={cn(
-              "text-xs mt-2",
-              expired ? "text-red-500 font-semibold" : soon ? "text-amber-500" : "text-muted"
-            )}>
-              {proposalSentAt && <>Sent {formatDate(proposalSentAt)} · </>}
-              {expired
-                ? `Expired ${formatDate(proposalExpiresAt)} — re-send to refresh the 30-day window.`
-                : `Valid through ${formatDate(proposalExpiresAt)} (${daysLeft} day${daysLeft === 1 ? "" : "s"} left)`}
-            </p>
-          );
-        })()}
-
-        {/* Deposit paid → creates the project. Only shown after acceptance. */}
-        {proposalStatus === "approved" && !estimate.deposit_paid_at && (
-          <div className="mt-4 pt-4 border-t border-border">
-            <p className="text-xs uppercase tracking-wider text-muted mb-2">Next Step</p>
-            <p className="text-sm text-foreground mb-3">
-              Once the deposit is paid, mark it here to create the project.
-            </p>
-            <Button onClick={markDepositPaid} className="bg-green-600 hover:bg-green-700 text-white">
-              <CheckCircle2 size={14} className="mr-1" /> Mark Deposit Paid &amp; Create Project
-            </Button>
-          </div>
-        )}
-        {estimate.deposit_paid_at && estimate.custom_work_id && (
-          <div className="mt-4 pt-4 border-t border-border">
-            <p className="text-xs text-green-400 mb-2">
-              ✓ Deposit paid {formatDate(estimate.deposit_paid_at)}
-            </p>
-            <Button variant="outline" onClick={() => router.push("/axiom/projects")}>
-              <Hammer size={14} className="mr-1" /> View Project
-            </Button>
-          </div>
-        )}
-      </div>
+      {/* Proposal composition moved to the Relic's Proposal tab in Phase 2.
+          The whole highlights / scope / cover / images / final drawing /
+          schedule / documents / terms / deposit / valid-until block used to
+          live here under `data-sec="proposal"`; it now lives on the Project.
+          Status chips + Send are re-added to the Review step of the wizard
+          later; approvals still flow through `proposal_status` on the
+          Relic. Historic estimates still carry their own proposal_* columns
+          for the public proposal page's backward compat. */}
 
       {/* Actions */}
       <div className="flex gap-3 pt-4 border-t border-border flex-wrap items-center">
@@ -4038,11 +3534,13 @@ function Field({ label, value, onChange, required }: {
 // Walks a new estimate through the sections one step at a time, reusing the
 // full EstimateDetail editor (gated by its `section` prop + globals.css). Each
 // step autosaves; Finish opens the estimate in the normal editor.
+// Proposal composition moved to the Relic's Proposal tab in Phase 2, so the
+// wizard is purely financial now. Scope/highlights/images/documents/deposit/
+// valid-until all live on the Project.
 const WIZARD_STEPS: { key: EstimateWizardSection | "review"; label: string; hint: string; optional?: boolean }[] = [
   { key: "info", label: "Project Info", hint: "Name the build and who it's for." },
   { key: "materials", label: "Materials & Labor", hint: "Add your line items and labor." },
   { key: "pricing", label: "Pricing", hint: "Set the markup and check the totals." },
-  { key: "proposal", label: "Proposal", hint: "Scope, highlights, visuals, documents, and deposit.", optional: true },
   { key: "review", label: "Review & Finish", hint: "Look it over, then open the full editor to preview or send." },
 ];
 
@@ -4160,7 +3658,7 @@ function GuidedEstimateWizard({ estimate, onClose, onFinish }: {
               </div>
             )}
             <div style={{ display: isReview ? "none" : undefined }}>
-              <EstimateDetail estimate={estimate} onUpdate={onUpdate} onDelete={onDelete} section={(isReview ? "proposal" : step.key) as EstimateWizardSection} />
+              <EstimateDetail estimate={estimate} onUpdate={onUpdate} onDelete={onDelete} section={step.key as EstimateWizardSection} />
             </div>
           </div>
           <div className="flex items-center justify-between gap-3 px-5 md:px-6 py-4 border-t border-border">

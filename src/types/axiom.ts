@@ -130,9 +130,22 @@ export interface CustomWork {
   proposal_cost_section?: ProposalCostSection;
   proposal_images?: string[];
   proposal_images_included?: boolean;
+  proposal_cover_image_url?: string;
+  proposal_final_drawing_url?: string;
+  proposal_schedule?: ProposalSchedule;
+  proposal_documents?: ProposalDocument[];
+  proposal_notes?: string;
+  proposal_terms?: string;
+  proposal_deposit_percent?: number;
+  proposal_sent_at?: string;
+  proposal_expires_at?: string;
   proposal_token?: string;
   proposal_status?: "draft" | "sent" | "approved";
   proposal_approved_at?: string;
+  // Append-only sales communication log — phone calls, emails, visits.
+  // Lived on the Estimate before Phase 2; now owned by the Relic so the
+  // estimate stays purely financial.
+  sales_notes?: SalesNote[];
   portal_enabled: boolean;
   portal_token?: string;
   portal_stage: PortalStage;

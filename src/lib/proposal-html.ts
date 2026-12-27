@@ -111,6 +111,25 @@ export function generateProposalHtml(
     const depositAmt = costSection?.deposit_amount || 0;
     const balanceAtCompletion = Math.max(0, costTotal - depositAmt);
     const displayTotal = costSection && costSection.show_total !== false ? costTotal : quotedAmount;
+    // Phase 2 fields authored on the Relic's Proposal tab. Render each
+    // section only when its field is populated so a sparse proposal still
+    // reads cleanly.
+    const finalDrawing = project.proposal_final_drawing_url || "";
+    const documents = (project.proposal_documents || []).filter((d) => d && d.url);
+    const scheduleItems = project.proposal_schedule?.included !== false
+      ? (project.proposal_schedule?.items || []).filter((s) => s.phase || s.timing)
+      : [];
+    const clientNotes = project.proposal_notes || "";
+    // Per-proposal terms override, falls back to the business default.
+    const termsText = project.proposal_terms || biz.terms_text || "";
+    // Prefer the Relic's own Valid-until when set, otherwise what the opts
+    // passed in (e.g. a 30-day default computed by the caller).
+    const effectiveValidUntil = project.proposal_expires_at || validUntil;
+    // Deposit breakdown shown beneath the Quoted Amount block. Only renders
+    // if a percent is set; keeps the lump-sum rule when it isn't.
+    const depositPct = Number(project.proposal_deposit_percent || 0);
+    const depositFromPct = Math.round(displayTotal * (depositPct / 100) * 100) / 100;
+    const balanceFromPct = Math.round((displayTotal - depositFromPct) * 100) / 100;
 
     return `
 <div ${relicWrap}>
@@ -161,7 +180,7 @@ export function generateProposalHtml(
       <td style="width:50%;padding:24px 32px 24px 16px;vertical-align:top;">
         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="font-size:13px;">
           <tr><td style="padding:2px 12px 2px 0;text-align:right;color:${MUTED};">Prepared</td><td style="padding:2px 0;font-family:'Courier New',monospace;color:${INK};">${fmtDate(new Date().toISOString().split("T")[0])}</td></tr>
-          ${validUntil ? `<tr><td style="padding:2px 12px 2px 0;text-align:right;color:${MUTED};">Valid until</td><td style="padding:2px 0;font-family:'Courier New',monospace;color:${INK};">${fmtDate(validUntil)}</td></tr>` : ""}
+          ${effectiveValidUntil ? `<tr><td style="padding:2px 12px 2px 0;text-align:right;color:${MUTED};">Valid until</td><td style="padding:2px 0;font-family:'Courier New',monospace;color:${INK};">${fmtDate(effectiveValidUntil)}</td></tr>` : ""}
           ${project.start_date ? `<tr><td style="padding:2px 12px 2px 0;text-align:right;color:${MUTED};">Est. start</td><td style="padding:2px 0;font-family:'Courier New',monospace;color:${INK};">${fmtDate(project.start_date)}</td></tr>` : ""}
           ${project.due_date ? `<tr><td style="padding:2px 12px 2px 0;text-align:right;color:${MUTED};">Est. completion</td><td style="padding:2px 0;font-family:'Courier New',monospace;color:${INK};">${fmtDate(project.due_date)}</td></tr>` : ""}
         </table>
@@ -170,6 +189,9 @@ export function generateProposalHtml(
             <td style="padding:14px 18px;vertical-align:middle;font-family:Georgia,'Times New Roman',serif;font-weight:bold;text-transform:uppercase;font-size:14px;letter-spacing:0.08em;color:${BRONZE};">Quoted amount</td>
             <td style="padding:14px 18px 14px 24px;vertical-align:middle;text-align:right;font-family:'Courier New',monospace;font-weight:bold;font-size:18px;color:${INK};white-space:nowrap;">${money(displayTotal)}</td>
           </tr>
+          ${depositPct > 0 && depositPct < 100 ? `
+          <tr><td colspan="2" style="padding:10px 18px 4px;font-size:12px;color:${MUTED};border-top:1px solid ${BORDER};"><span style="color:${INK};font-weight:600;">${money(depositFromPct)}</span> deposit (${depositPct}%) to schedule</td></tr>
+          <tr><td colspan="2" style="padding:0 18px 12px;font-size:12px;color:${MUTED};"><span style="color:${INK};">${money(balanceFromPct)}</span> balance due on completion</td></tr>` : ""}
         </table>
       </td>
     </tr>
@@ -273,6 +295,33 @@ export function generateProposalHtml(
     </table>
   </div>` : ""}
 
+  <!-- Final drawing (Phase 2) -->
+  ${finalDrawing ? `
+  ${sectionBar("section-final-drawing", "Final drawing")}
+  <div style="padding:16px 32px;border-bottom:1px solid ${BORDER};page-break-inside:avoid;">
+    <img src="${finalDrawing}" alt="Final drawing" style="width:100%;display:block;border:1px solid ${BORDER};" />
+  </div>` : ""}
+
+  <!-- Schedule (Phase 2) -->
+  ${scheduleItems.length > 0 ? `
+  ${sectionBar("section-schedule", "Schedule")}
+  <div style="padding:8px 32px 16px;border-bottom:1px solid ${BORDER};page-break-inside:avoid;">
+    <table style="width:100%;border-collapse:collapse;">
+      ${scheduleItems.map((s) => `
+        <tr>
+          <td style="padding:10px 0;border-bottom:1px solid ${BORDER};font-size:13.5px;font-weight:600;color:${INK};">${esc(s.phase || "")}</td>
+          <td style="padding:10px 0;border-bottom:1px solid ${BORDER};font-size:13px;color:${MUTED};text-align:right;font-family:'Courier New',monospace;">${esc(s.timing || "")}</td>
+        </tr>`).join("")}
+    </table>
+  </div>` : ""}
+
+  <!-- Documents / Attachments (Phase 2) -->
+  ${documents.length > 0 ? `
+  ${sectionBar("section-attachments", "Attachments")}
+  <div style="padding:14px 32px;border-bottom:1px solid ${BORDER};page-break-inside:avoid;">
+    ${documents.map((d) => `<a href="${esc(d.url || "")}" style="display:block;margin:0 0 7px;font-size:13px;color:${BRONZE};text-decoration:none;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="${BRONZE}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:6px;"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>${esc(d.name || "Document")}</a>`).join("")}
+  </div>` : ""}
+
   <!-- Approve CTA (email only) -->
   ${forEmail && approveUrl ? `
   <div style="text-align:center;padding:24px 32px;background:${CREAM};border-top:1px solid ${BORDER};border-bottom:1px solid ${BORDER};">
@@ -282,11 +331,20 @@ export function generateProposalHtml(
     <p style="margin:12px 0 0;font-size:11px;color:${MUTED};">By approving, you agree to the scope and pricing of this proposal.</p>
   </div>` : ""}
 
-  <!-- Terms -->
-  ${biz.terms_text ? `
+  <!-- Client-facing notes (Phase 2) — anything the client should read that
+       doesn't fit scope/highlights/schedule. Sits between the body and the
+       terms. -->
+  ${clientNotes ? `
+  <div style="padding:20px 32px;border-top:1px solid ${BORDER};">
+    <div style="font-family:Georgia,'Times New Roman',serif;font-weight:bold;text-transform:uppercase;font-size:11px;letter-spacing:0.1em;color:${BRONZE};margin-bottom:8px;">Notes</div>
+    <p style="margin:0;font-size:13px;color:${INK};white-space:pre-wrap;line-height:1.6;">${esc(clientNotes)}</p>
+  </div>` : ""}
+
+  <!-- Terms — per-proposal override if set, otherwise the business default -->
+  ${termsText ? `
   <div style="padding:20px 32px 24px;border-top:1px solid ${BORDER};">
     <div style="font-family:Georgia,'Times New Roman',serif;font-weight:bold;text-transform:uppercase;font-size:11px;letter-spacing:0.1em;color:${BRONZE};margin-bottom:8px;">Terms</div>
-    <p style="margin:0;font-size:11.5px;color:${MUTED};white-space:pre-wrap;line-height:1.6;">${esc(biz.terms_text)}</p>
+    <p style="margin:0;font-size:11.5px;color:${MUTED};white-space:pre-wrap;line-height:1.6;">${esc(termsText)}</p>
   </div>` : ""}
 
   <!-- Footer — centered address + "Thank you — RELIC" -->

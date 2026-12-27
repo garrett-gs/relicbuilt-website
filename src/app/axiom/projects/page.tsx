@@ -2909,6 +2909,17 @@ function ProposalTab({ project, linkedEstimateId, onUpdate }: {
   const [est, setEst] = useState<{ number: string; total: number } | null>(null);
   const [scope, setScope] = useState(project.proposal_scope?.body || "");
   const [highlights, setHighlights] = useState<ProposalHighlight[]>(project.proposal_highlights || []);
+  const [notes, setNotes] = useState(project.proposal_notes || "");
+  const [terms, setTerms] = useState(project.proposal_terms || "");
+  const [cover, setCover] = useState(project.proposal_cover_image_url || "");
+  const [finalDrawing, setFinalDrawing] = useState(project.proposal_final_drawing_url || "");
+  const [images, setImages] = useState<string[]>(project.proposal_images || []);
+  const [documents, setDocuments] = useState(project.proposal_documents || []);
+  const [schedule, setSchedule] = useState(project.proposal_schedule?.items || []);
+  const [depositPct, setDepositPct] = useState<string>(
+    project.proposal_deposit_percent != null ? String(project.proposal_deposit_percent) : "50"
+  );
+  const [validUntil, setValidUntil] = useState(project.proposal_expires_at || "");
 
   useEffect(() => {
     axiom
@@ -2938,43 +2949,61 @@ function ProposalTab({ project, linkedEstimateId, onUpdate }: {
       });
   }, [linkedEstimateId]);
 
-  // Push the live estimate total onto quoted_amount so the generated proposal's
-  // Quoted Amount block matches without any manual step.
   useEffect(() => {
     if (!est) return;
     if ((project.quoted_amount || 0) === est.total) return;
     onUpdate({ quoted_amount: est.total });
-    // Intentionally depends only on the resolved total, not project — otherwise
-    // the onUpdate round-trip retriggers.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [est?.total]);
 
-  // Debounced autosave for scope.
+  // Build one debounced patch for every tracked field so the keystroke→save
+  // path is a single network round-trip, not one per field.
   useEffect(() => {
     const t = setTimeout(() => {
-      if ((project.proposal_scope?.body || "") === scope) return;
-      onUpdate({ proposal_scope: { body: scope, included: true } });
+      const patch: Partial<CustomWork> = {};
+      if ((project.proposal_scope?.body || "") !== scope) patch.proposal_scope = { body: scope, included: true };
+      if (JSON.stringify(project.proposal_highlights || []) !== JSON.stringify(highlights)) patch.proposal_highlights = highlights;
+      if ((project.proposal_notes || "") !== notes) patch.proposal_notes = notes;
+      if ((project.proposal_terms || "") !== terms) patch.proposal_terms = terms;
+      if ((project.proposal_cover_image_url || "") !== cover) patch.proposal_cover_image_url = cover;
+      if ((project.proposal_final_drawing_url || "") !== finalDrawing) patch.proposal_final_drawing_url = finalDrawing;
+      if (JSON.stringify(project.proposal_images || []) !== JSON.stringify(images)) patch.proposal_images = images;
+      if (JSON.stringify(project.proposal_documents || []) !== JSON.stringify(documents)) patch.proposal_documents = documents;
+      const nextSched = { items: schedule, included: true };
+      if (JSON.stringify(project.proposal_schedule?.items || []) !== JSON.stringify(schedule)) patch.proposal_schedule = nextSched;
+      const pctNum = depositPct === "" ? undefined : Number(depositPct);
+      if ((project.proposal_deposit_percent ?? undefined) !== pctNum) patch.proposal_deposit_percent = pctNum;
+      if ((project.proposal_expires_at || "") !== validUntil) patch.proposal_expires_at = validUntil || undefined;
+      if (Object.keys(patch).length) onUpdate(patch);
     }, 600);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [scope]);
-
-  // Debounced autosave for highlights.
-  useEffect(() => {
-    const t = setTimeout(() => {
-      onUpdate({ proposal_highlights: highlights });
-    }, 600);
-    return () => clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [highlights]);
+  }, [scope, highlights, notes, terms, cover, finalDrawing, images, documents, schedule, depositPct, validUntil]);
 
   function openPreview() {
     if (!biz) return;
     const proposalNum = `PROP-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
-    const validUntil = new Date(Date.now() + 30 * 86400000).toISOString().split("T")[0];
-    const html = generateProposalHtml(project, proposalBiz(project.entity, biz), {
+    const fallbackValid = new Date(Date.now() + 30 * 86400000).toISOString().split("T")[0];
+    // Pass the latest form state (not just what's persisted) so the preview
+    // reflects what the client will see as you type.
+    const liveProject: CustomWork = {
+      ...project,
+      proposal_scope: { body: scope, included: true },
+      proposal_highlights: highlights,
+      proposal_notes: notes,
+      proposal_terms: terms,
+      proposal_cover_image_url: cover,
+      proposal_final_drawing_url: finalDrawing,
+      proposal_images: images,
+      proposal_images_included: true,
+      proposal_documents: documents,
+      proposal_schedule: { items: schedule, included: true },
+      proposal_deposit_percent: depositPct === "" ? undefined : Number(depositPct),
+      proposal_expires_at: validUntil || undefined,
+    };
+    const html = generateProposalHtml(liveProject, proposalBiz(project.entity, biz), {
       proposalNum,
-      validUntil,
+      validUntil: validUntil || fallbackValid,
       forEmail: false,
     });
     const w = window.open("", "_blank");
@@ -2985,6 +3014,9 @@ function ProposalTab({ project, linkedEstimateId, onUpdate }: {
   }
 
   const statusLabel = project.proposal_status || "Draft";
+  const liveTotal = est?.total ?? project.quoted_amount ?? 0;
+  const depositNum = depositPct === "" ? 0 : Number(depositPct);
+  const depositAmount = Math.round(liveTotal * (depositNum / 100) * 100) / 100;
 
   return (
     <div className="space-y-6">
@@ -3018,7 +3050,6 @@ function ProposalTab({ project, linkedEstimateId, onUpdate }: {
             placeholder={'e.g. 14\' solid walnut dining table, 40" wide × 29¾" tall, built from 8/4 stock…'}
             className="w-full border border-border px-3 py-2 text-sm text-foreground bg-background resize-y font-sans focus:outline-none focus:border-accent"
           />
-          <p className="mt-2 text-[11px] text-muted">Prints as the body of the Project section on the client proposal.</p>
         </div>
       </div>
 
@@ -3026,48 +3057,32 @@ function ProposalTab({ project, linkedEstimateId, onUpdate }: {
       <div className="bg-card border border-border border-t-2 border-t-accent/30">
         <div className="px-4 py-3 border-b border-border flex items-center justify-between">
           <span className="text-xs font-semibold uppercase tracking-[0.1em] text-foreground">Highlights</span>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => setHighlights([...highlights, { title: "", body: "", included: true }])}
-          >
+          <Button size="sm" variant="outline" onClick={() => setHighlights([...highlights, { title: "", body: "", included: true }])}>
             <Plus size={12} className="mr-1" /> Add highlight
           </Button>
         </div>
         <div className="p-4 space-y-3">
           {highlights.length === 0 ? (
-            <p className="text-sm text-muted italic">No highlights yet. Each highlight prints as a bronze-bordered callout in the proposal&apos;s Project Highlights section.</p>
+            <p className="text-sm text-muted italic">No highlights yet. Each prints as a bronze-bordered callout in the proposal.</p>
           ) : (
             highlights.map((h, i) => (
               <div key={i} className="border-l-[3px] border-accent/80 pl-3 py-1 flex items-start gap-2">
                 <div className="flex-1 space-y-1">
                   <input
                     value={h.title}
-                    onChange={(e) => {
-                      const u = [...highlights];
-                      u[i] = { ...u[i], title: e.target.value };
-                      setHighlights(u);
-                    }}
+                    onChange={(e) => { const u = [...highlights]; u[i] = { ...u[i], title: e.target.value }; setHighlights(u); }}
                     placeholder="Title"
                     className="w-full border-0 bg-transparent text-sm font-semibold text-foreground focus:outline-none px-0"
                   />
                   <textarea
                     value={h.body}
-                    onChange={(e) => {
-                      const u = [...highlights];
-                      u[i] = { ...u[i], body: e.target.value };
-                      setHighlights(u);
-                    }}
+                    onChange={(e) => { const u = [...highlights]; u[i] = { ...u[i], body: e.target.value }; setHighlights(u); }}
                     placeholder="Describe this highlight…"
                     rows={2}
                     className="w-full border-0 bg-transparent text-xs text-muted focus:outline-none resize-y px-0"
                   />
                 </div>
-                <button
-                  onClick={() => setHighlights(highlights.filter((_, j) => j !== i))}
-                  className="text-muted hover:text-foreground"
-                  aria-label="Remove highlight"
-                >
+                <button onClick={() => setHighlights(highlights.filter((_, j) => j !== i))} className="text-muted hover:text-foreground" aria-label="Remove highlight">
                   <X size={14} />
                 </button>
               </div>
@@ -3076,10 +3091,187 @@ function ProposalTab({ project, linkedEstimateId, onUpdate }: {
         </div>
       </div>
 
-      {/* Phase 1 note */}
-      <div className="border border-dashed border-border bg-[#fafaf9] p-4 text-xs text-muted leading-relaxed">
-        <strong className="text-foreground">Phase 1 scope:</strong> Scope + Highlights live here and flow through to the generated proposal.
-        Images, documents, cover image, deposit %, and valid-until date still live on the linked estimate for now (and the proposal renderer still pulls them from there) — they&apos;ll move into this tab in Phase 2 after a small migration to <code className="font-mono text-[11px]">custom_work</code>.
+      {/* Images (cover + gallery + final drawing) */}
+      <div className="bg-card border border-border border-t-2 border-t-accent/30">
+        <div className="px-4 py-3 border-b border-border text-xs font-semibold uppercase tracking-[0.1em] text-foreground">Imagery</div>
+        <div className="p-4 space-y-4">
+          <div>
+            <label className="block text-[10px] uppercase tracking-[0.14em] text-muted font-bold mb-1">Cover image URL</label>
+            <input
+              value={cover}
+              onChange={(e) => setCover(e.target.value)}
+              placeholder="https://…"
+              className="w-full border border-border px-3 py-2 text-sm font-mono text-foreground bg-background focus:outline-none focus:border-accent"
+            />
+          </div>
+          <div>
+            <label className="block text-[10px] uppercase tracking-[0.14em] text-muted font-bold mb-1">Final drawing URL</label>
+            <input
+              value={finalDrawing}
+              onChange={(e) => setFinalDrawing(e.target.value)}
+              placeholder="https://…"
+              className="w-full border border-border px-3 py-2 text-sm font-mono text-foreground bg-background focus:outline-none focus:border-accent"
+            />
+          </div>
+          <div>
+            <div className="flex items-center justify-between mb-2">
+              <label className="text-[10px] uppercase tracking-[0.14em] text-muted font-bold">Project images (gallery)</label>
+              <Button size="sm" variant="outline" onClick={() => setImages([...images, ""])}>
+                <Plus size={12} className="mr-1" /> Add image
+              </Button>
+            </div>
+            {images.length === 0 ? (
+              <p className="text-xs text-muted italic">None yet.</p>
+            ) : (
+              <div className="space-y-2">
+                {images.map((url, i) => (
+                  <div key={i} className="flex items-center gap-2">
+                    <input
+                      value={url}
+                      onChange={(e) => { const u = [...images]; u[i] = e.target.value; setImages(u); }}
+                      placeholder="https://…"
+                      className="flex-1 border border-border px-3 py-1.5 text-xs font-mono text-foreground bg-background focus:outline-none focus:border-accent"
+                    />
+                    <button onClick={() => setImages(images.filter((_, j) => j !== i))} className="text-muted hover:text-foreground" aria-label="Remove image">
+                      <X size={14} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Schedule */}
+      <div className="bg-card border border-border border-t-2 border-t-accent/30">
+        <div className="px-4 py-3 border-b border-border flex items-center justify-between">
+          <span className="text-xs font-semibold uppercase tracking-[0.1em] text-foreground">Schedule</span>
+          <Button size="sm" variant="outline" onClick={() => setSchedule([...schedule, { phase: "", timing: "" }])}>
+            <Plus size={12} className="mr-1" /> Add row
+          </Button>
+        </div>
+        <div className="p-4">
+          {schedule.length === 0 ? (
+            <p className="text-sm text-muted italic">No schedule rows yet — leave this empty to omit the section.</p>
+          ) : (
+            <div className="space-y-2">
+              {schedule.map((s, i) => (
+                <div key={i} className="flex items-center gap-2">
+                  <input
+                    value={s.phase || ""}
+                    onChange={(e) => { const u = [...schedule]; u[i] = { ...u[i], phase: e.target.value }; setSchedule(u); }}
+                    placeholder="Phase (e.g. Material lead time)"
+                    className="flex-1 border border-border px-3 py-1.5 text-sm text-foreground bg-background focus:outline-none focus:border-accent"
+                  />
+                  <input
+                    value={s.timing || ""}
+                    onChange={(e) => { const u = [...schedule]; u[i] = { ...u[i], timing: e.target.value }; setSchedule(u); }}
+                    placeholder="Timing (e.g. 2 weeks)"
+                    className="w-48 border border-border px-3 py-1.5 text-sm font-mono text-foreground bg-background focus:outline-none focus:border-accent"
+                  />
+                  <button onClick={() => setSchedule(schedule.filter((_, j) => j !== i))} className="text-muted hover:text-foreground" aria-label="Remove row">
+                    <X size={14} />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Attachments */}
+      <div className="bg-card border border-border border-t-2 border-t-accent/30">
+        <div className="px-4 py-3 border-b border-border flex items-center justify-between">
+          <span className="text-xs font-semibold uppercase tracking-[0.1em] text-foreground">Client documents</span>
+          <Button size="sm" variant="outline" onClick={() => setDocuments([...documents, { name: "", url: "" }])}>
+            <Plus size={12} className="mr-1" /> Add document
+          </Button>
+        </div>
+        <div className="p-4">
+          {documents.length === 0 ? (
+            <p className="text-sm text-muted italic">No documents attached. Add a drawing PDF, finish spec sheet, or similar.</p>
+          ) : (
+            <div className="space-y-2">
+              {documents.map((d, i) => (
+                <div key={i} className="flex items-center gap-2">
+                  <input
+                    value={d.name || ""}
+                    onChange={(e) => { const u = [...documents]; u[i] = { ...u[i], name: e.target.value }; setDocuments(u); }}
+                    placeholder="Document name"
+                    className="w-56 border border-border px-3 py-1.5 text-sm text-foreground bg-background focus:outline-none focus:border-accent"
+                  />
+                  <input
+                    value={d.url || ""}
+                    onChange={(e) => { const u = [...documents]; u[i] = { ...u[i], url: e.target.value }; setDocuments(u); }}
+                    placeholder="https://…"
+                    className="flex-1 border border-border px-3 py-1.5 text-xs font-mono text-foreground bg-background focus:outline-none focus:border-accent"
+                  />
+                  <button onClick={() => setDocuments(documents.filter((_, j) => j !== i))} className="text-muted hover:text-foreground" aria-label="Remove document">
+                    <X size={14} />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Client notes */}
+      <div className="bg-card border border-border border-t-2 border-t-accent/30">
+        <div className="px-4 py-3 border-b border-border text-xs font-semibold uppercase tracking-[0.1em] text-foreground">Notes to client</div>
+        <div className="p-4">
+          <textarea
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            rows={3}
+            placeholder="Printable notes the client should read — anything that doesn't fit scope or highlights."
+            className="w-full border border-border px-3 py-2 text-sm text-foreground bg-background resize-y focus:outline-none focus:border-accent"
+          />
+          <p className="mt-2 text-[11px] text-muted">For internal sales notes (calls, visits), use the Notes tab instead.</p>
+        </div>
+      </div>
+
+      {/* Terms + deposit + valid until */}
+      <div className="bg-card border border-border border-t-2 border-t-accent/30">
+        <div className="px-4 py-3 border-b border-border text-xs font-semibold uppercase tracking-[0.1em] text-foreground">Terms &amp; conditions</div>
+        <div className="p-4 space-y-4">
+          <div>
+            <label className="block text-[10px] uppercase tracking-[0.14em] text-muted font-bold mb-1">Terms text (leave blank to use the business default)</label>
+            <textarea
+              value={terms}
+              onChange={(e) => setTerms(e.target.value)}
+              rows={3}
+              placeholder={biz?.terms_text || "Business default will print."}
+              className="w-full border border-border px-3 py-2 text-xs text-foreground bg-background resize-y focus:outline-none focus:border-accent"
+            />
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-[10px] uppercase tracking-[0.14em] text-muted font-bold mb-1">Deposit %</label>
+              <div className="flex items-center gap-2">
+                <input
+                  type="number"
+                  min={0}
+                  max={100}
+                  step={5}
+                  value={depositPct}
+                  onChange={(e) => setDepositPct(e.target.value)}
+                  className="w-20 border border-border px-2 py-1.5 text-sm font-mono text-foreground bg-background focus:outline-none focus:border-accent"
+                />
+                <span className="text-sm font-mono text-foreground">{money(depositAmount)}</span>
+                <span className="text-xs text-muted">of {money(liveTotal)}</span>
+              </div>
+            </div>
+            <div>
+              <label className="block text-[10px] uppercase tracking-[0.14em] text-muted font-bold mb-1">Valid until</label>
+              <DateField
+                value={validUntil}
+                onChange={(v) => setValidUntil(v || "")}
+              />
+            </div>
+          </div>
+        </div>
       </div>
 
       {/* Actions */}
