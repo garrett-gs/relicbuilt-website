@@ -660,8 +660,17 @@ export default function ProjectsPage() {
       <div
         key={p.id}
         onClick={() => setSelected(p)}
-        className="bg-card border border-border hover:border-accent/50 rounded-xl p-4 cursor-pointer transition-colors flex flex-col gap-3"
+        className="bg-card border border-border hover:border-accent/50 rounded-xl cursor-pointer transition-colors flex flex-col overflow-hidden"
       >
+        {/* Hero picture, if the project has one. Shown edge-to-edge
+            at the top of the card so it reads as the card's own image. */}
+        {p.image_url && (
+          <div className="aspect-[16/9] w-full bg-background border-b border-border overflow-hidden">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={p.image_url} alt="" className="w-full h-full object-cover" />
+          </div>
+        )}
+        <div className="p-4 flex flex-col gap-3">
         {/* REL number + stage */}
         <div className="flex items-start justify-between gap-2">
           <p className="text-[10px] font-heading tracking-[0.14em] text-accent/80">{p.relic_number || "—"}</p>
@@ -725,6 +734,7 @@ export default function ProjectsPage() {
             )}
           </div>
         )}
+        </div>
       </div>
     );
   };
