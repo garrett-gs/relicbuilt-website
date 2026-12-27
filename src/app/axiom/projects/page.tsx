@@ -2122,7 +2122,7 @@ function ProjectDetail({ project, onUpdate, onDelete, onTogglePortal, onGenerate
       )}
       </>)}
 
-      {pane("proposal", <ProposalTab project={project} linkedEstimateId={linkedEstimateId} onUpdate={onUpdate} onPreview={onGenerateProposal} />)}
+      {pane("proposal", <ProposalTab project={project} linkedEstimateId={linkedEstimateId} onUpdate={onUpdate} onPreview={onGenerateProposal} estimateTick={estimateTick} />)}
 
       {pane("overview", <>
       {/* Project Details */}
@@ -2927,10 +2927,13 @@ function Field({ label, value, onChange, type = "text", required, prefix, highli
 // (schema already carries proposal_images / proposal_cost_section; the rest
 // needs a small migration).
 
-function ProposalTab({ project, linkedEstimateId, onUpdate, onPreview }: {
+function ProposalTab({ project, linkedEstimateId, onUpdate, onPreview, estimateTick }: {
   project: CustomWork;
   linkedEstimateId: string | null;
   onUpdate: (u: Partial<CustomWork>) => void;
+  /** Bumped whenever the EstimateEditor saves, so this tab's cached estimate
+   *  totals (and the quoted_amount it mirrors onto custom_work) refresh. */
+  estimateTick: number;
   // Opens the real client-facing proposal modal (RelicProposalDocument) —
   // the same one the Overview's "Generate Proposal" button opens, so the
   // Proposal tab and the Overview CTA always render identically. Accepts
@@ -2990,7 +2993,7 @@ function ProposalTab({ project, linkedEstimateId, onUpdate, onPreview }: {
         const adj = (data as { adjustment?: number }).adjustment || 0;
         setEst({ number: data.estimate_number, total: mat + lab + mkp + adj });
       });
-  }, [linkedEstimateId]);
+  }, [linkedEstimateId, estimateTick]);
 
   useEffect(() => {
     if (!est) return;
