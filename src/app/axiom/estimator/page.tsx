@@ -1675,7 +1675,8 @@ export function EstimateDetail({ estimate, onUpdate, onDelete, section }: {
   });
 
   function addLine() {
-    setLineItems([...lineItems, { item_number: "", description: "", quantity: 1, unit_price: 0, unit: "ea" }]); markDirty();
+    setLineItems((prev) => [...prev, { item_number: "", description: "", quantity: 1, unit_price: 0, unit: "ea" }]);
+    markDirty();
   }
 
   // Read a vendor quote (PDF/image), extract its line items with AI, and append
@@ -1780,25 +1781,44 @@ export function EstimateDetail({ estimate, onUpdate, onDelete, section }: {
     else importQuote(f);
   }
 
+  // All row mutators use functional setState. The non-functional form reads
+  // `lineItems`/`laborItems` from the closure that existed when the handler
+  // was created — so a rapid "Add row → immediately type into it" sequence
+  // reads the array from *before* the add, writes it back without the new
+  // row, and the autosave persists that clobbered array. The row then
+  // vanishes on reload even though the Save chip said "Saved."
   function updateLine(i: number, field: keyof EstimateLineItem, value: string | number) {
-    const updated = [...lineItems];
-    (updated[i] as unknown as Record<string, string | number>)[field] = value;
-    setLineItems(updated); markDirty();
+    setLineItems((prev) => {
+      const updated = [...prev];
+      (updated[i] as unknown as Record<string, string | number>)[field] = value;
+      return updated;
+    });
+    markDirty();
   }
-  function removeLine(i: number) { setLineItems(lineItems.filter((_, idx) => idx !== i)); markDirty(); }
+  function removeLine(i: number) {
+    setLineItems((prev) => prev.filter((_, idx) => idx !== i));
+    markDirty();
+  }
 
   function addLabor() {
-    setLaborItems([...laborItems, { description: "", hours: 0, rate: defaultLaborRate, cost: 0 }]); markDirty();
+    setLaborItems((prev) => [...prev, { description: "", hours: 0, rate: defaultLaborRate, cost: 0 }]);
+    markDirty();
   }
   function updateLabor(i: number, field: keyof EstimateLaborItem, value: string | number) {
-    const updated = [...laborItems];
-    (updated[i] as unknown as Record<string, string | number>)[field] = value;
-    if (field === "hours" || field === "rate") {
-      updated[i].cost = Number(updated[i].hours) * Number(updated[i].rate);
-    }
-    setLaborItems(updated); markDirty();
+    setLaborItems((prev) => {
+      const updated = [...prev];
+      (updated[i] as unknown as Record<string, string | number>)[field] = value;
+      if (field === "hours" || field === "rate") {
+        updated[i].cost = Number(updated[i].hours) * Number(updated[i].rate);
+      }
+      return updated;
+    });
+    markDirty();
   }
-  function removeLabor(i: number) { setLaborItems(laborItems.filter((_, idx) => idx !== i)); markDirty(); }
+  function removeLabor(i: number) {
+    setLaborItems((prev) => prev.filter((_, idx) => idx !== i));
+    markDirty();
+  }
 
   // Track whether the selected entity is a customer or company
   const [selectedType, setSelectedType] = useState<"customer" | "company" | "">(estimate.customer_id ? "customer" : "");
