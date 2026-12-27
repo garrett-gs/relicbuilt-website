@@ -540,11 +540,9 @@ export function generateEstimateProposalHtml({
     : (clientCompany || "—");
   const highlights: ProposalHighlight[] = (estimate.proposal_highlights || []).filter((h) => h.included !== false);
   const scope = estimate.proposal_scope?.included !== false ? (estimate.proposal_scope?.body || "") : "";
-  const includeImages = estimate.proposal_images_included !== false;
-  const fieldNoteImages: string[] = includeImages ? (estimate.images || []) : [];
-  // Project images — uploaded specifically for the proposal (separate
-  // from field notes). Used in the body gallery and as a candidate for
-  // the cover. Cover image is filtered out so it doesn't repeat.
+  // Project images uploaded for the proposal. Used in the body gallery
+  // and as a candidate for the cover. Cover image is filtered out so it
+  // doesn't repeat.
   const coverImage = estimate.proposal_cover_image_url || "";
   const projectImages: string[] = (estimate.proposal_images || []).filter((u) => u !== coverImage);
   const logoUrl = biz.logo_url ?? "https://axiom.relicbuilt.com/wr-logo-black.png";
@@ -681,18 +679,6 @@ export function generateEstimateProposalHtml({
     <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;">
       ${projectImages.map((url) => `
         <img src="${url}" alt="Project image" style="width:100%;border:1px solid #e5e5e5;display:block;page-break-inside:avoid;" />
-      `).join("")}
-    </div>
-  </section>
-  ` : "";
-
-  // Field-note images: from iPad markup app, optional inclusion.
-  const fieldNoteImagesHtml = fieldNoteImages.length > 0 ? `
-  <section style="margin-bottom:32px;">
-    <p style="margin:0 0 12px;font-size:10px;font-weight:bold;text-transform:uppercase;letter-spacing:0.12em;color:#bbb;">Reference Notes</p>
-    <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;">
-      ${fieldNoteImages.map((url) => `
-        <img src="${url}" alt="Field note" style="width:100%;border:1px solid #e5e5e5;display:block;page-break-inside:avoid;" />
       `).join("")}
     </div>
   </section>
@@ -901,22 +887,6 @@ export function generateEstimateProposalHtml({
         </table>
       </div>` : "";
 
-    const relicFieldNotes = fieldNoteImages.length > 0 ? `
-      ${bar("section-reference-notes", "Reference notes")}
-      <div style="padding:16px 32px;border-bottom:1px solid ${BORDER};">
-        <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
-          ${fieldNoteImages.reduce<string[][]>((rows, img, i) => {
-            if (i % 2 === 0) rows.push([]);
-            rows[rows.length - 1].push(img);
-            return rows;
-          }, []).map((row) => `
-          <tr>
-            ${row.map((url) => `<td style="width:50%;padding:4px;vertical-align:top;"><img src="${url}" alt="" style="width:100%;display:block;object-fit:cover;border:1px solid ${BORDER};" /></td>`).join("")}
-            ${row.length < 2 ? '<td style="width:50%;"></td>' : ""}
-          </tr>`).join("")}
-        </table>
-      </div>` : "";
-
     const relicSchedule = scheduleItems.length > 0 ? `
       ${bar("section-schedule", "Schedule")}
       <div style="padding:8px 32px 16px;border-bottom:1px solid ${BORDER};page-break-inside:avoid;">
@@ -1039,7 +1009,6 @@ export function generateEstimateProposalHtml({
     ${relicScope}
     ${relicFinalDrawing}
     ${relicProjectImages}
-    ${relicFieldNotes}
     ${relicSchedule}
     ${relicDocuments}
     ${relicCost}
@@ -1116,7 +1085,6 @@ export function generateEstimateProposalHtml({
   ${scopeHtml}
   ${finalDrawingHtml}
   ${projectImagesHtml}
-  ${fieldNoteImagesHtml}
   ${scheduleHtml}
   ${documentsHtml}
   ${costHtml}

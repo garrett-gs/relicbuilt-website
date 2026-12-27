@@ -1039,9 +1039,6 @@ export function EstimateDetail({ estimate, onUpdate, onDelete, section }: {
   const [salesNotes, setSalesNotes] = useState<SalesNote[]>(estimate.sales_notes || []);
   const [newSalesNote, setNewSalesNote] = useState("");
   const [addingSalesNote, setAddingSalesNote] = useState(false);
-  const [fieldNotes, setFieldNotes] = useState<string[]>(
-    (estimate as Estimate & { images?: string[] }).images || []
-  );
 
   // ── Proposal state (moved from project) ─────────────────────────────
   const [proposalHighlights, setProposalHighlights] = useState<ProposalHighlight[]>(
@@ -1097,14 +1094,6 @@ export function EstimateDetail({ estimate, onUpdate, onDelete, section }: {
   }, [detailUserEmail]);
 
   const [confirmDelete, setConfirmDelete] = useState(false);
-
-  function removeFieldNote(url: string) {
-    if (!confirm("Remove this field note from the estimate?")) return;
-    const next = fieldNotes.filter((u) => u !== url);
-    setFieldNotes(next);
-    onUpdate({ images: next.length > 0 ? next : undefined } as Partial<Estimate>)
-      .catch((e) => setSaveError(e instanceof Error ? e.message : "Couldn't save your changes."));
-  }
 
   // ── Proposal helpers ────────────────────────────────────────────────
   function addHighlight() {
@@ -1412,7 +1401,6 @@ export function EstimateDetail({ estimate, onUpdate, onDelete, section }: {
         markup_percent: markupPct,
         adjustment,
         notes,
-        images: fieldNotes,
         proposal_highlights: proposalHighlights,
         proposal_scope: proposalScope,
         proposal_images_included: proposalImagesIncluded,
@@ -3093,33 +3081,6 @@ Keep it concise with bullet points. This is for troubleshooting later.` },
         <textarea value={notes} onChange={(e) => { setNotes(e.target.value); markDirty(); }} className="w-full bg-card border border-border px-4 py-3 text-foreground text-sm focus:outline-none focus:border-accent min-h-[80px] resize-y" />
       </div>
 
-      {/* Field Notes — markup photos saved from the iPad app */}
-      <div data-sec="proposal">
-        <label className="text-xs uppercase tracking-wider text-muted block mb-1.5">
-          Field Notes <span className="text-muted normal-case font-normal">({fieldNotes.length})</span>
-        </label>
-        {fieldNotes.length === 0 ? (
-          <p className="text-muted text-xs italic">No field notes yet. Photos and sketches saved to this estimate from the iPad will appear here, and they'll travel onto the project when you Send to Project.</p>
-        ) : (
-          <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 gap-3">
-            {fieldNotes.map((url) => (
-              <div key={url} className="bg-card border border-border group relative aspect-square">
-                <a href={url} target="_blank" rel="noopener noreferrer">
-                  <img src={url} alt="Field note" className="w-full h-full object-cover hover:opacity-80 transition-opacity" />
-                </a>
-                <button
-                  onClick={() => removeFieldNote(url)}
-                  className="absolute top-1 right-1 bg-red-500 text-white rounded-full w-5 h-5 flex items-center justify-center hover:bg-red-600 opacity-0 group-hover:opacity-100 transition-opacity"
-                  title="Remove field note"
-                >
-                  <X size={10} />
-                </button>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-
       {/* Internal (Nexus) requests send no client-facing proposal — the at-cost
           total posts back to Nexus, where Wallflower sends the quote. */}
       {fromNexus && (
@@ -3406,7 +3367,7 @@ Keep it concise with bullet points. This is for troubleshooting later.` },
           )}
         </div>
 
-        {/* Include field notes toggle */}
+        {/* Include images toggle — gates the proposal-image gallery. */}
         <div className="mb-4">
           <label className="flex items-center gap-2 cursor-pointer">
             <input
@@ -3416,7 +3377,7 @@ Keep it concise with bullet points. This is for troubleshooting later.` },
               className="accent-accent"
             />
             <span className="text-xs text-foreground">
-              Include {fieldNotes.length} field note{fieldNotes.length === 1 ? "" : "s"} in the proposal
+              Include {proposalImages.length} image{proposalImages.length === 1 ? "" : "s"} in the proposal
             </span>
           </label>
         </div>
