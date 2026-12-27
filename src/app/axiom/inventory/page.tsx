@@ -29,6 +29,8 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { authedFetch } from "@/lib/authed-fetch";
+import VendorsManager from "@/components/axiom/VendorsManager";
+import AddressAutocomplete from "@/components/ui/AddressAutocomplete";
 
 const inp = "w-full bg-card border border-border px-4 py-3 text-foreground text-sm focus:outline-none focus:border-accent";
 const lbl = "text-xs uppercase tracking-wider text-muted block mb-1.5";
@@ -37,7 +39,7 @@ function money(n: number) {
   return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(n);
 }
 
-type Tab = "inventory" | "categories" | "transactions";
+type Tab = "inventory" | "categories" | "vendors" | "locations" | "addresses" | "transactions";
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -55,6 +57,8 @@ export default function InventoryPage() {
   const [projects, setProjects] = useState<SimpleProject[]>([]);
   const [vendors, setVendors] = useState<SimpleVendor[]>([]);
   const [locations, setLocations] = useState<string[]>([]);
+  const [deliveryAddresses, setDeliveryAddresses] = useState<{ label: string; address: string }[]>([]);
+  const [settingsId, setSettingsId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
@@ -64,7 +68,7 @@ export default function InventoryPage() {
       axiom.from("inventory_transactions").select("*").order("date", { ascending: false }).order("created_at", { ascending: false }).limit(200),
       axiom.from("custom_work").select("id,project_name").in("status", ["new", "in_review", "quoted", "accepted", "in_progress"]).order("project_name"),
       axiom.from("vendors").select("id,name").eq("status", "active").order("name"),
-      axiom.from("settings").select("inventory_locations").limit(1).single(),
+      axiom.from("settings").select("id,inventory_locations,delivery_addresses").limit(1).single(),
     ]);
     setCategories((catsRes.data ?? []) as InventoryCategory[]);
     setItems((itemsRes.data ?? []) as InventoryItem[]);
@@ -72,6 +76,8 @@ export default function InventoryPage() {
     setProjects((projRes.data ?? []) as SimpleProject[]);
     setVendors((vendRes.data ?? []) as SimpleVendor[]);
     setLocations((settRes.data?.inventory_locations ?? []) as string[]);
+    setDeliveryAddresses((settRes.data?.delivery_addresses ?? []) as { label: string; address: string }[]);
+    setSettingsId((settRes.data?.id ?? null) as string | null);
     setLoading(false);
   }, []);
 
@@ -80,6 +86,9 @@ export default function InventoryPage() {
   const tabs: { key: Tab; label: string }[] = [
     { key: "inventory", label: "Inventory" },
     { key: "categories", label: "Categories" },
+    { key: "vendors", label: "Vendors" },
+    { key: "locations", label: "Locations" },
+    { key: "addresses", label: "Addresses" },
     { key: "transactions", label: "Transactions" },
   ];
 
@@ -128,6 +137,21 @@ export default function InventoryPage() {
           {tab === "categories" && (
             <CategoriesTab
               categories={categories}
+              onReload={load}
+            />
+          )}
+          {tab === "vendors" && <VendorsManager />}
+          {tab === "locations" && (
+            <LocationsTab
+              locations={locations}
+              settingsId={settingsId}
+              onReload={load}
+            />
+          )}
+          {tab === "addresses" && (
+            <AddressesTab
+              addresses={deliveryAddresses}
+              settingsId={settingsId}
               onReload={load}
             />
           )}
@@ -1705,6 +1729,161 @@ function CategoryModal({
         </div>
       )}
     </Modal>
+  );
+}
+
+// ── Locations Tab ────────────────────────────────────────────────────────────
+
+function LocationsTab({
+  locations, settingsId, onReload,
+}: {
+  locations: string[];
+  settingsId: string | null;
+  onReload: () => void;
+}) {
+  const [list, setList] = useState<string[]>(locations);
+  const [dirty, setDirty] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [rev, setRev] = useState(0);
+
+  useEffect(() => { setList(locations); }, [locations]);
+
+  function update(next: string[]) {
+    setList(next);
+    setDirty(true);
+    setSaved(false);
+    setRev((r) => r + 1);
+  }
+
+  async function save() {
+    if (!settingsId) return;
+    await axiom.from("settings").update({ inventory_locations: list }).eq("id", settingsId);
+    setDirty(false);
+    setSaved(true);
+    onReload();
+  }
+
+  useAutosave(dirty, rev, save);
+
+  return (
+    <div className="max-w-md">
+      <div className="flex items-center justify-between mb-5">
+        <p className="text-sm text-muted">Storage locations for inventory tracking. Each item can be tracked across these locations.</p>
+        <SaveButton dirty={dirty} saved={saved} onClick={save} size="sm" />
+      </div>
+      <div className="space-y-2 mb-4">
+        {list.map((loc, i) => (
+          <div key={i} className="flex items-center gap-2">
+            <input
+              value={loc}
+              onChange={(e) => {
+                const next = [...list];
+                next[i] = e.target.value;
+                update(next);
+              }}
+              className="flex-1 bg-card border border-border px-3 py-2 text-sm text-foreground focus:outline-none focus:border-accent"
+              placeholder="e.g. Shop, Warehouse, Trailer…"
+            />
+            <button
+              onClick={() => update(list.filter((_, idx) => idx !== i))}
+              className="text-muted hover:text-red-500"
+            >
+              <Trash2 size={14} />
+            </button>
+          </div>
+        ))}
+      </div>
+      <button onClick={() => update([...list, ""])} className="text-accent text-sm flex items-center gap-1">
+        <Plus size={14} /> Add Location
+      </button>
+    </div>
+  );
+}
+
+// ── Addresses Tab ────────────────────────────────────────────────────────────
+
+function AddressesTab({
+  addresses, settingsId, onReload,
+}: {
+  addresses: { label: string; address: string }[];
+  settingsId: string | null;
+  onReload: () => void;
+}) {
+  const [list, setList] = useState<{ label: string; address: string }[]>(addresses);
+  const [dirty, setDirty] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [rev, setRev] = useState(0);
+
+  useEffect(() => { setList(addresses); }, [addresses]);
+
+  function update(next: { label: string; address: string }[]) {
+    setList(next);
+    setDirty(true);
+    setSaved(false);
+    setRev((r) => r + 1);
+  }
+
+  async function save() {
+    if (!settingsId) return;
+    await axiom.from("settings").update({ delivery_addresses: list }).eq("id", settingsId);
+    setDirty(false);
+    setSaved(true);
+    onReload();
+  }
+
+  useAutosave(dirty, rev, save);
+
+  return (
+    <div className="max-w-2xl">
+      <div className="flex items-center justify-between mb-5">
+        <p className="text-sm text-muted">Saved delivery addresses for purchase orders. These show up as a dropdown on the PO ship-to field.</p>
+        <SaveButton dirty={dirty} saved={saved} onClick={save} size="sm" />
+      </div>
+      <div className="space-y-3 mb-4">
+        {list.map((addr, i) => (
+          <div key={i} className="bg-card border border-border p-3 space-y-2">
+            <div className="flex items-center gap-2">
+              <input
+                value={addr.label}
+                onChange={(e) => {
+                  const next = [...list];
+                  next[i] = { ...next[i], label: e.target.value };
+                  update(next);
+                }}
+                className="flex-1 bg-background border border-border px-3 py-2 text-sm text-foreground focus:outline-none focus:border-accent"
+                placeholder="Label — e.g. RELIC Shop, Garrett's Garage, Main Warehouse"
+              />
+              <button
+                onClick={() => update(list.filter((_, idx) => idx !== i))}
+                className="text-muted hover:text-red-500"
+              >
+                <Trash2 size={14} />
+              </button>
+            </div>
+            <AddressAutocomplete
+              value={addr.address}
+              onChange={(v) => {
+                const next = [...list];
+                next[i] = { ...next[i], address: v };
+                update(next);
+              }}
+              onSelect={(r) => {
+                const next = [...list];
+                next[i] = { ...next[i], address: r.formatted };
+                update(next);
+              }}
+              className="w-full bg-background border border-border px-3 py-2 text-foreground text-sm focus:outline-none focus:border-accent"
+            />
+          </div>
+        ))}
+      </div>
+      <button
+        onClick={() => update([...list, { label: "", address: "" }])}
+        className="text-accent text-sm flex items-center gap-1"
+      >
+        <Plus size={14} /> Add Address
+      </button>
+    </div>
   );
 }
 

@@ -15,7 +15,7 @@ import { cn, formatPhone } from "@/lib/utils";
 import AddressAutocomplete from "@/components/ui/AddressAutocomplete";
 import { authedFetch } from "@/lib/authed-fetch";
 
-const TABS = ["General", "Team", "Categories", "Locations", "Addresses", "Terms"] as const;
+const TABS = ["General", "Team", "Categories", "Terms"] as const;
 type Tab = (typeof TABS)[number];
 
 export default function SettingsPage() {
@@ -770,83 +770,6 @@ export default function SettingsPage() {
             ))}
           </div>
           <button onClick={() => updateField("categories", [...(settings.categories || []), ""])} className="text-accent text-sm flex items-center gap-1"><Plus size={14} /> Add Category</button>
-        </div>
-      )}
-
-      {tab === "Locations" && (
-        <div className="max-w-md">
-          <p className="text-sm text-muted mb-4">Define storage locations for inventory tracking. Each item can be tracked across these locations.</p>
-          <div className="space-y-2 mb-4">
-            {(settings.inventory_locations || []).map((loc: string, i: number) => (
-              <div key={i} className="flex items-center gap-2">
-                <input value={loc} onChange={(e) => {
-                  const locs = [...(settings.inventory_locations || [])];
-                  locs[i] = e.target.value;
-                  updateField("inventory_locations", locs);
-                }} className="flex-1 bg-card border border-border px-3 py-2 text-sm text-foreground focus:outline-none focus:border-accent" placeholder="e.g. Shop, Warehouse, Trailer…" />
-                <button onClick={() => {
-                  const locs = (settings.inventory_locations || []).filter((_: string, idx: number) => idx !== i);
-                  updateField("inventory_locations", locs);
-                }} className="text-muted hover:text-red-500"><Trash2 size={14} /></button>
-              </div>
-            ))}
-          </div>
-          <button onClick={() => updateField("inventory_locations", [...(settings.inventory_locations || []), ""])} className="text-accent text-sm flex items-center gap-1"><Plus size={14} /> Add Location</button>
-        </div>
-      )}
-
-      {tab === "Addresses" && (
-        <div className="max-w-2xl">
-          <p className="text-sm text-muted mb-4">
-            Saved delivery addresses for purchase orders. These show up as a dropdown on the PO ship-to field, so you don&apos;t have to retype common destinations.
-          </p>
-          <div className="space-y-3 mb-4">
-            {(settings.delivery_addresses || []).map((addr: { label: string; address: string }, i: number) => (
-              <div key={i} className="bg-card border border-border p-3 space-y-2">
-                <div className="flex items-center gap-2">
-                  <input
-                    value={addr.label}
-                    onChange={(e) => {
-                      const list = [...(settings.delivery_addresses || [])];
-                      list[i] = { ...list[i], label: e.target.value };
-                      updateField("delivery_addresses", list);
-                    }}
-                    className="flex-1 bg-background border border-border px-3 py-2 text-sm text-foreground focus:outline-none focus:border-accent"
-                    placeholder="Label — e.g. RELIC Shop, Garrett's Garage, Main Warehouse"
-                  />
-                  <button
-                    onClick={() => {
-                      const list = (settings.delivery_addresses || []).filter((_: { label: string; address: string }, idx: number) => idx !== i);
-                      updateField("delivery_addresses", list);
-                    }}
-                    className="text-muted hover:text-red-500"
-                  >
-                    <Trash2 size={14} />
-                  </button>
-                </div>
-                <AddressAutocomplete
-                  value={addr.address}
-                  onChange={(v) => {
-                    const list = [...(settings.delivery_addresses || [])];
-                    list[i] = { ...list[i], address: v };
-                    updateField("delivery_addresses", list);
-                  }}
-                  onSelect={(r) => {
-                    const list = [...(settings.delivery_addresses || [])];
-                    list[i] = { ...list[i], address: r.formatted };
-                    updateField("delivery_addresses", list);
-                  }}
-                  className="w-full bg-background border border-border px-3 py-2 text-foreground text-sm focus:outline-none focus:border-accent"
-                />
-              </div>
-            ))}
-          </div>
-          <button
-            onClick={() => updateField("delivery_addresses", [...(settings.delivery_addresses || []), { label: "", address: "" }])}
-            className="text-accent text-sm flex items-center gap-1"
-          >
-            <Plus size={14} /> Add Address
-          </button>
         </div>
       )}
 
