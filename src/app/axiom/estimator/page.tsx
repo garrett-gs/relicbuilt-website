@@ -1781,18 +1781,20 @@ export function EstimateDetail({ estimate, onUpdate, onDelete, section }: {
     else importQuote(f);
   }
 
-  // All row mutators use functional setState. The non-functional form reads
-  // `lineItems`/`laborItems` from the closure that existed when the handler
-  // was created — so a rapid "Add row → immediately type into it" sequence
-  // reads the array from *before* the add, writes it back without the new
-  // row, and the autosave persists that clobbered array. The row then
-  // vanishes on reload even though the Save chip said "Saved."
+  // All row mutators use functional setState AND replace the row object
+  // instead of mutating it in place. The diff in save() uses a baseline
+  // (baseRef.current.labor_items) that holds references to the same row
+  // objects — any in-place `row[field] = value` silently updates the
+  // baseline too, so the diff looks empty and the save is skipped, with
+  // the chip happily reporting "Saved" while nothing hit the DB.
   function updateLine(i: number, field: keyof EstimateLineItem, value: string | number) {
-    setLineItems((prev) => {
-      const updated = [...prev];
-      (updated[i] as unknown as Record<string, string | number>)[field] = value;
-      return updated;
-    });
+    setLineItems((prev) =>
+      prev.map((row, idx) =>
+        idx === i
+          ? ({ ...row, [field]: value } as EstimateLineItem)
+          : row,
+      ),
+    );
     markDirty();
   }
   function removeLine(i: number) {
@@ -1805,14 +1807,16 @@ export function EstimateDetail({ estimate, onUpdate, onDelete, section }: {
     markDirty();
   }
   function updateLabor(i: number, field: keyof EstimateLaborItem, value: string | number) {
-    setLaborItems((prev) => {
-      const updated = [...prev];
-      (updated[i] as unknown as Record<string, string | number>)[field] = value;
-      if (field === "hours" || field === "rate") {
-        updated[i].cost = Number(updated[i].hours) * Number(updated[i].rate);
-      }
-      return updated;
-    });
+    setLaborItems((prev) =>
+      prev.map((row, idx) => {
+        if (idx !== i) return row;
+        const next = { ...row, [field]: value } as EstimateLaborItem;
+        if (field === "hours" || field === "rate") {
+          next.cost = Number(next.hours) * Number(next.rate);
+        }
+        return next;
+      }),
+    );
     markDirty();
   }
   function removeLabor(i: number) {
@@ -1990,7 +1994,10 @@ export function EstimateDetail({ estimate, onUpdate, onDelete, section }: {
   // user never touched in this tab. The baseline advances as we save.
   const baseRef = useRef<Record<string, unknown> | null>(null);
   useEffect(() => {
-    if (baseRef.current === null) baseRef.current = buildFull() as Record<string, unknown>;
+    // Deep-clone via JSON so the baseline can't share object references with
+    // live state — if the two share rows, mutating state silently updates the
+    // baseline too and the diff in save() thinks nothing changed.
+    if (baseRef.current === null) baseRef.current = JSON.parse(JSON.stringify(buildFull()));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -2177,7 +2184,11 @@ export function EstimateDetail({ estimate, onUpdate, onDelete, section }: {
       // dirty with the edits intact so the next change or a manual Save retries,
       // and we surface why — instead of silently losing the work.
       await onUpdate(changed as Partial<Estimate>);
-      baseRef.current = { ...base, ...changed };
+      // Deep-clone the merged baseline — otherwise baseRef holds references
+      // to the same row objects live state does, and the next in-place edit
+      // silently moves the baseline with it (making the diff look empty and
+      // skipping the save).
+      baseRef.current = JSON.parse(JSON.stringify({ ...base, ...changed }));
       setDirty(false);
       setSaved(true);
       setSaveError(null);
