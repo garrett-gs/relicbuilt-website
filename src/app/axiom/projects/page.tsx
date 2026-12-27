@@ -476,15 +476,31 @@ export default function ProjectsPage() {
     if (selected?.id === id) {
       setSelected((prev) => prev ? { ...prev, ...updates } : prev);
     }
-    // Nexus 2.0: if dates changed on a nexus2-linked project, publish
-    // build.scheduled. The route no-ops on non-nexus2 projects, so firing
-    // here is cheap and safe to leave unconditional.
-    if ("start_date" in updates || "due_date" in updates) {
+    // Nexus 2.0: ACTUAL production dates drive both the WR Hub status flips
+    // and the Nexus publishes. Planning dates (start_date/due_date) are just
+    // for internal calendar use and don't notify anyone.
+    //
+    //   actual_start set -> WR Hub WO flips to in_progress, build.scheduled
+    //                       to Nexus with the actual dates.
+    //   actual_end set   -> WO flips to complete, build.complete to Nexus
+    //                       (the route also carries the item payload for
+    //                       add_to_inventory / more_of requests).
+    //
+    // Both routes no-op for non-nexus2 projects, so firing is safe to leave
+    // unconditional on changes.
+    if ("actual_start" in updates && updates.actual_start) {
       authedFetch("/api/nexus/publish", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ event: "build.scheduled", custom_work_id: id }),
       }).catch((err) => console.warn("[nexus publish build.scheduled] failed:", err));
+    }
+    if ("actual_end" in updates && updates.actual_end) {
+      authedFetch("/api/nexus/publish", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ event: "build.complete", custom_work_id: id }),
+      }).catch((err) => console.warn("[nexus publish build.complete] failed:", err));
     }
   }
 
@@ -2129,10 +2145,13 @@ function ProjectDetail({ project, onUpdate, onDelete, onTogglePortal, onGenerate
         <textarea value={description} onChange={(e) => { setDescription(e.target.value); markDirty(); }} className="w-full bg-card border border-border px-4 py-3 text-foreground text-sm focus:outline-none focus:border-accent min-h-[80px] resize-y" />
       </div>
 
-      {/* Dates + status */}
+      {/* Planning dates + status + money.
+          Est. Start / Est. Completion are the tentative planning dates
+          (set at estimator time). Actual Start / Actual End below are
+          what move the WR Hub status and notify Nexus 2.0. */}
       <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-        <Field label="Start Date" type="date" value={startDate} onChange={handleStartDateChange} highlight={startDateAuto} />
-        <Field label="Due Date" type="date" value={dueDate} onChange={handleDueDateChange} />
+        <Field label="Est. Start" type="date" value={startDate} onChange={handleStartDateChange} highlight={startDateAuto} />
+        <Field label="Est. Completion" type="date" value={dueDate} onChange={handleDueDateChange} />
         <div>
           <label className="text-xs uppercase tracking-wider text-muted block mb-1.5">Status</label>
           <select value={project.status} onChange={(e) => onUpdate({ status: e.target.value as CustomWork["status"] })} className="w-full bg-card border border-border px-4 py-3 text-foreground text-sm focus:outline-none focus:border-accent">
@@ -2160,6 +2179,26 @@ function ProjectDetail({ project, onUpdate, onDelete, onTogglePortal, onGenerate
             className="w-full bg-card border border-border px-4 py-3 text-foreground text-sm focus:outline-none focus:border-accent text-center"
           />
         </div>
+      </div>
+
+      {/* Actual production dates — filling Actual Start moves the WR Hub WO
+          to In production and fires build.scheduled to Nexus (for nexus2
+          requests); filling Actual End moves it to Complete and fires
+          build.complete. Saves immediately via onUpdate so the WR Hub + any
+          Nexus listener see the transition the moment a date is entered. */}
+      <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+        <Field
+          label="Actual Start"
+          type="date"
+          value={project.actual_start || ""}
+          onChange={(v) => onUpdate({ actual_start: v || undefined })}
+        />
+        <Field
+          label="Actual End"
+          type="date"
+          value={project.actual_end || ""}
+          onChange={(v) => onUpdate({ actual_end: v || undefined })}
+        />
       </div>
 
       {/* File Folder */}

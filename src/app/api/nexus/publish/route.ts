@@ -50,18 +50,19 @@ export async function POST(req: NextRequest) {
       }
       const { data: proj } = await db
         .from("custom_work")
-        .select("relic_number, start_date, due_date")
+        .select("relic_number, actual_start, actual_end")
         .eq("id", body.custom_work_id)
         .maybeSingle();
       if (!proj) return NextResponse.json({ error: "project not found" }, { status: 404 });
       const result = await publishBuildScheduled({
         nexus_id: wo.nexus_id,
         relic_number: (proj.relic_number as string) || "",
-        start_date: (proj.start_date as string) || null,
-        due_date: (proj.due_date as string) || null,
+        start_date: (proj.actual_start as string) || null,
+        due_date: (proj.actual_end as string) || null,
       });
-      // Scheduling is what moves a build from "Ready for production" to
-      // "In production" on the WR Hub: dates on the project IS the start.
+      // Actual start is what moves a build from "Ready for production" to
+      // "In production" on the WR Hub: putting a real start date on it IS
+      // the start.
       if (wo.status === "accepted") {
         await db
           .from("wallflower_work_orders")
@@ -115,6 +116,15 @@ export async function POST(req: NextRequest) {
             }
           : undefined,
       });
+      // Finishing the build flips the WR Hub WO to Complete regardless of
+      // where it was (in_progress is the usual path, but accepted -> complete
+      // works too if a short job skipped the in-progress state).
+      if (wo.status !== "complete") {
+        await db
+          .from("wallflower_work_orders")
+          .update({ status: "complete", updated_at: new Date().toISOString() })
+          .eq("id", wo.id);
+      }
       return NextResponse.json({ ok: true, result });
     }
 

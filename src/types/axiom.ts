@@ -116,6 +116,12 @@ export interface CustomWork {
   punch_list?: ProjectPunchItem[];
   start_date?: string;
   due_date?: string;
+  // Actual production dates — set when the build really starts and finishes.
+  // Filling actual_start moves the WR Hub WO to "In production" and fires
+  // build.scheduled to Nexus; filling actual_end moves it to Complete and
+  // fires build.complete. start_date / due_date above stay as planning dates.
+  actual_start?: string;
+  actual_end?: string;
   image_url?: string;
   inspiration_images: string[];
   folder_url?: string;
