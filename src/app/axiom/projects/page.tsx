@@ -3241,9 +3241,9 @@ function ProposalTab({ project, linkedEstimateId, onUpdate }: {
             <textarea
               value={terms}
               onChange={(e) => setTerms(e.target.value)}
-              rows={3}
+              rows={14}
               placeholder={biz?.terms_text || "Business default will print."}
-              className="w-full border border-border px-3 py-2 text-xs text-foreground bg-background resize-y focus:outline-none focus:border-accent"
+              className="w-full border border-border px-3 py-2 text-sm text-foreground bg-background resize-y focus:outline-none focus:border-accent leading-relaxed min-h-[320px]"
             />
           </div>
           <div className="grid grid-cols-2 gap-4">
