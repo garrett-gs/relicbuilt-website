@@ -60,6 +60,14 @@ export async function POST(req: NextRequest) {
         start_date: (proj.start_date as string) || null,
         due_date: (proj.due_date as string) || null,
       });
+      // Scheduling is what moves a build from "Ready for production" to
+      // "In production" on the WR Hub: dates on the project IS the start.
+      if (wo.status === "accepted") {
+        await db
+          .from("wallflower_work_orders")
+          .update({ status: "in_progress", updated_at: new Date().toISOString() })
+          .eq("id", wo.id);
+      }
       return NextResponse.json({ ok: true, result });
     }
 

@@ -56,8 +56,8 @@ const SCOPES = ["Internal", "External", "Client-Facing", "Warranty"];
 const STATUS_LABELS: Record<string, string> = {
   pending: "New",
   estimated: "Estimated",
-  accepted: "Accepted",
-  in_progress: "In Progress",
+  accepted: "Ready for production",
+  in_progress: "In production",
   complete: "Complete",
   cancelled: "Canceled",
 };

@@ -19,8 +19,8 @@ const statusLabels: Record<string, string> = {
   new: "New",
   in_review: "In Review",
   quoted: "Quoted",
-  accepted: "Accepted",
-  in_progress: "In Progress",
+  accepted: "Ready for production",
+  in_progress: "In production",
   complete: "Complete",
 };
 
@@ -98,7 +98,7 @@ export default function DashboardPage() {
 
       <div className="grid grid-cols-2 gap-3 mb-8">
         <StatTile label="Active" value={activeProjects.length} highlight />
-        <StatTile label="In Progress" value={inProgress.length} />
+        <StatTile label="In production" value={inProgress.length} />
         <StatTile label="Total Quoted" value={money(totalQuoted)} wide />
         <StatTile label="Avg Margin" value={avgMargin > 0 ? `${avgMargin.toFixed(1)}%` : "—"} />
       </div>
@@ -207,7 +207,7 @@ export default function DashboardPage() {
       {/* Top stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
         <StatCard label="Active Projects" value={activeProjects.length} />
-        <StatCard label="In Progress" value={inProgress.length} />
+        <StatCard label="In production" value={inProgress.length} />
         <StatCard label="Total Quoted" value={money(totalQuoted)} />
         <StatCard label="Avg Margin" value={avgMargin > 0 ? `${avgMargin.toFixed(1)}%` : "—"} />
       </div>
