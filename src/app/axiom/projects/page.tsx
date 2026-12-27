@@ -3928,16 +3928,39 @@ function RelicProposalDocument({
         )}
       </>)}
 
-      {/* Gallery */}
-      {proposalImages.length > 0 && (<>
+      {/* Gallery — drop any empty/blank entries so a failed upload doesn't
+          leave a ghost grid cell in the client's proposal. */}
+      {proposalImages.filter(Boolean).length > 0 && (<>
         <div className="px-10 py-2.5 print:px-8" style={{ background: BRONZE }}>
           <div className="font-blueprint font-bold uppercase text-base tracking-widest" style={{ color: "#fff" }}>Gallery</div>
         </div>
         <div className="px-10 py-6 print:px-8" style={{ borderBottom: `1px solid ${BORDER}` }}>
           <div className="grid grid-cols-2 md:grid-cols-3 gap-3 print:grid-cols-3">
-            {proposalImages.map((url, i) => (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img key={i} src={url} alt="" className="w-full aspect-video object-cover" style={{ border: `1px solid ${BORDER}` }} />
+            {proposalImages.filter(Boolean).map((url, i) => (
+              // Wrap each tile so we can show a tiny inline diagnostic when
+              // the URL fails to load (broken link, private bucket). Prod
+              // users just see the image; a broken one shows the URL text
+              // so Garrett can click it and see what Supabase said.
+              <div key={i} style={{ border: `1px solid ${BORDER}`, background: "#fafaf9" }}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={url}
+                  alt=""
+                  className="w-full aspect-video object-cover"
+                  onError={(e) => {
+                    const img = e.currentTarget;
+                    img.style.display = "none";
+                    const parent = img.parentElement;
+                    if (parent && !parent.querySelector("[data-img-err]")) {
+                      const note = document.createElement("div");
+                      note.setAttribute("data-img-err", "");
+                      note.style.cssText = "padding:10px;font-family:'Courier New',monospace;font-size:10px;color:#b22;word-break:break-all;line-height:1.5;";
+                      note.textContent = `⚠ Image failed to load:\n${url || "(empty URL)"}`;
+                      parent.appendChild(note);
+                    }
+                  }}
+                />
+              </div>
             ))}
           </div>
         </div>
