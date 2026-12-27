@@ -2095,7 +2095,7 @@ function ProjectDetail({ project, onUpdate, onDelete, onTogglePortal, onGenerate
       )}
       </>)}
 
-      {pane("proposal", <ProposalTab project={project} linkedEstimateId={linkedEstimateId} onUpdate={onUpdate} />)}
+      {pane("proposal", <ProposalTab project={project} linkedEstimateId={linkedEstimateId} onUpdate={onUpdate} onPreview={onGenerateProposal} />)}
 
       {pane("overview", <>
       {/* Project Details */}
@@ -2900,10 +2900,14 @@ function Field({ label, value, onChange, type = "text", required, prefix, highli
 // (schema already carries proposal_images / proposal_cost_section; the rest
 // needs a small migration).
 
-function ProposalTab({ project, linkedEstimateId, onUpdate }: {
+function ProposalTab({ project, linkedEstimateId, onUpdate, onPreview }: {
   project: CustomWork;
   linkedEstimateId: string | null;
   onUpdate: (u: Partial<CustomWork>) => void;
+  // Opens the real client-facing proposal modal (RelicProposalDocument) —
+  // the same one the Overview's "Generate Proposal" button opens, so the
+  // Proposal tab and the Overview CTA always render identically.
+  onPreview: () => void;
 }) {
   const [biz, setBiz] = useState<Partial<Settings> | null>(null);
   const [est, setEst] = useState<{ number: string; total: number } | null>(null);
@@ -2979,39 +2983,6 @@ function ProposalTab({ project, linkedEstimateId, onUpdate }: {
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scope, highlights, notes, terms, cover, finalDrawing, images, documents, schedule, depositPct, validUntil]);
-
-  function openPreview() {
-    if (!biz) return;
-    const proposalNum = `PROP-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
-    const fallbackValid = new Date(Date.now() + 30 * 86400000).toISOString().split("T")[0];
-    // Pass the latest form state (not just what's persisted) so the preview
-    // reflects what the client will see as you type.
-    const liveProject: CustomWork = {
-      ...project,
-      proposal_scope: { body: scope, included: true },
-      proposal_highlights: highlights,
-      proposal_notes: notes,
-      proposal_terms: terms,
-      proposal_cover_image_url: cover,
-      proposal_final_drawing_url: finalDrawing,
-      proposal_images: images,
-      proposal_images_included: true,
-      proposal_documents: documents,
-      proposal_schedule: { items: schedule, included: true },
-      proposal_deposit_percent: depositPct === "" ? undefined : Number(depositPct),
-      proposal_expires_at: validUntil || undefined,
-    };
-    const html = generateProposalHtml(liveProject, proposalBiz(project.entity, biz), {
-      proposalNum,
-      validUntil: validUntil || fallbackValid,
-      forEmail: false,
-    });
-    const w = window.open("", "_blank");
-    if (!w) { alert("Pop-up blocked — allow pop-ups for this site to preview."); return; }
-    w.document.open();
-    w.document.write(html);
-    w.document.close();
-  }
 
   const statusLabel = project.proposal_status || "Draft";
   const liveTotal = est?.total ?? project.quoted_amount ?? 0;
@@ -3279,7 +3250,27 @@ function ProposalTab({ project, linkedEstimateId, onUpdate }: {
         <span className="text-[10px] uppercase tracking-[0.14em] text-muted font-bold">Proposal status</span>
         <span className="px-3 py-1 text-[11px] font-semibold uppercase tracking-wide bg-foreground/10 text-foreground">{statusLabel}</span>
         <div className="flex-1" />
-        <Button onClick={openPreview} variant="outline">
+        <Button
+          onClick={() => {
+            // Flush every tracked field now so the preview reflects what's
+            // on screen, not just what the 600ms debounce has saved.
+            onUpdate({
+              proposal_scope: { body: scope, included: true },
+              proposal_highlights: highlights,
+              proposal_notes: notes,
+              proposal_terms: terms,
+              proposal_cover_image_url: cover,
+              proposal_final_drawing_url: finalDrawing,
+              proposal_images: images,
+              proposal_documents: documents,
+              proposal_schedule: { items: schedule, included: true },
+              proposal_deposit_percent: depositPct === "" ? undefined : Number(depositPct),
+              proposal_expires_at: validUntil || undefined,
+            });
+            onPreview();
+          }}
+          variant="outline"
+        >
           <FileText size={14} className="mr-1.5" /> Preview proposal
         </Button>
       </div>
@@ -3298,7 +3289,10 @@ function ProposalPreview({ project, onClose, userEmail }: {
   // Default "Valid until" to 30 days out — matches the Terms copy
   // ("Valid 30 days") so the proposal says the same thing in two places by
   // default, without Garrett having to pick a date every time.
+  // Prefer the Relic's own saved Valid-until (authored on the Proposal tab);
+  // fall back to today+30 so an unset proposal still has a sensible default.
   const [validUntil, setValidUntil] = useState(() => {
+    if (project.proposal_expires_at) return project.proposal_expires_at;
     const d = new Date();
     d.setDate(d.getDate() + 30);
     return d.toISOString().split("T")[0];
@@ -3753,9 +3747,23 @@ function RelicProposalDocument({
               <div className="font-mono" style={{ color: INK }}>{fmtDate(project.due_date)}</div>
             </>)}
           </div>
-          <div className="mt-4 px-3.5 py-3 flex justify-between items-baseline" style={{ background: CREAM, border: `1px solid ${BRONZE}` }}>
-            <div className="font-blueprint font-bold uppercase text-[18px]" style={{ color: BRONZE, letterSpacing: "0.08em" }}>Quoted amount</div>
-            <div className="font-mono font-bold text-lg" style={{ color: INK }}>{money(displayTotal)}</div>
+          <div className="mt-4" style={{ background: CREAM, border: `1px solid ${BRONZE}` }}>
+            <div className="px-3.5 py-3 flex justify-between items-baseline">
+              <div className="font-blueprint font-bold uppercase text-[18px]" style={{ color: BRONZE, letterSpacing: "0.08em" }}>Quoted amount</div>
+              <div className="font-mono font-bold text-lg" style={{ color: INK }}>{money(displayTotal)}</div>
+            </div>
+            {project.proposal_deposit_percent != null && project.proposal_deposit_percent > 0 && project.proposal_deposit_percent < 100 && (
+              <div className="px-3.5 pb-3 pt-2 text-xs" style={{ color: MUTED, borderTop: `1px solid ${BORDER}` }}>
+                <div>
+                  <span style={{ color: INK, fontWeight: 600 }}>{money(Math.round(displayTotal * project.proposal_deposit_percent) / 100)}</span>{" "}
+                  deposit ({project.proposal_deposit_percent}%) to schedule
+                </div>
+                <div>
+                  <span style={{ color: INK }}>{money(Math.round(displayTotal * (100 - project.proposal_deposit_percent)) / 100)}</span>{" "}
+                  balance due on completion
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -3856,11 +3864,63 @@ function RelicProposalDocument({
         </div>
       </>)}
 
-      {/* Terms */}
-      {biz.terms_text && (
+      {/* Final drawing (Phase 2) */}
+      {project.proposal_final_drawing_url && (<>
+        <div className="px-10 py-2.5 print:px-8" style={{ background: BRONZE }}>
+          <div className="font-blueprint font-bold uppercase text-base tracking-widest" style={{ color: "#fff" }}>Final drawing</div>
+        </div>
+        <div className="px-10 py-6 print:px-8" style={{ borderBottom: `1px solid ${BORDER}` }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={project.proposal_final_drawing_url} alt="Final drawing" className="w-full" style={{ border: `1px solid ${BORDER}` }} />
+        </div>
+      </>)}
+
+      {/* Schedule (Phase 2) */}
+      {project.proposal_schedule?.items && project.proposal_schedule.items.length > 0 && project.proposal_schedule?.included !== false && (<>
+        <div className="px-10 py-2.5 print:px-8" style={{ background: BRONZE }}>
+          <div className="font-blueprint font-bold uppercase text-base tracking-widest" style={{ color: "#fff" }}>Schedule</div>
+        </div>
+        <div className="px-10 py-4 print:px-8" style={{ borderBottom: `1px solid ${BORDER}` }}>
+          <table className="w-full">
+            <tbody>
+              {project.proposal_schedule.items.filter((s) => s.phase || s.timing).map((s, i, arr) => (
+                <tr key={i} style={{ borderBottom: i === arr.length - 1 ? undefined : `1px solid ${BORDER}` }}>
+                  <td className="py-2.5 text-base font-semibold" style={{ color: INK }}>{s.phase || ""}</td>
+                  <td className="py-2.5 text-base text-right font-mono" style={{ color: MUTED }}>{s.timing || ""}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </>)}
+
+      {/* Documents (Phase 2) */}
+      {project.proposal_documents && project.proposal_documents.filter((d) => d && d.url).length > 0 && (<>
+        <div className="px-10 py-2.5 print:px-8" style={{ background: BRONZE }}>
+          <div className="font-blueprint font-bold uppercase text-base tracking-widest" style={{ color: "#fff" }}>Attachments</div>
+        </div>
+        <div className="px-10 py-4 print:px-8 space-y-2" style={{ borderBottom: `1px solid ${BORDER}` }}>
+          {project.proposal_documents.filter((d) => d && d.url).map((d, i) => (
+            <a key={i} href={d.url} className="block text-base no-underline" style={{ color: BRONZE }}>
+              {d.name || "Document"}
+            </a>
+          ))}
+        </div>
+      </>)}
+
+      {/* Client notes (Phase 2) */}
+      {project.proposal_notes && (
+        <div className="px-10 pt-5 pb-5 print:px-8" style={{ borderTop: `1px solid ${BORDER}` }}>
+          <div className="font-blueprint font-bold uppercase text-[13px] mb-2" style={{ color: BRONZE, letterSpacing: "0.1em" }}>Notes</div>
+          <p className="text-[13px] whitespace-pre-wrap leading-relaxed" style={{ color: INK }}>{project.proposal_notes}</p>
+        </div>
+      )}
+
+      {/* Terms — per-proposal override wins, else business default */}
+      {(project.proposal_terms || biz.terms_text) && (
         <div className="px-10 pt-5 pb-6 print:px-8" style={{ borderTop: `1px solid ${BORDER}` }}>
           <div className="font-blueprint font-bold uppercase text-[13px] mb-2" style={{ color: BRONZE, letterSpacing: "0.1em" }}>Terms</div>
-          <p className="text-[11.5px] whitespace-pre-wrap leading-relaxed" style={{ color: MUTED }}>{biz.terms_text}</p>
+          <p className="text-[11.5px] whitespace-pre-wrap leading-relaxed" style={{ color: MUTED }}>{project.proposal_terms || biz.terms_text}</p>
         </div>
       )}
 
