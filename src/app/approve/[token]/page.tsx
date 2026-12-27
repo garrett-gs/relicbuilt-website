@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { CustomWork } from "@/types/axiom";
-import { CheckCircle, Loader2 } from "lucide-react";
+import { CheckCircle, Loader2, MessageSquare } from "lucide-react";
 
 function money(n: number) {
   return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(n || 0);
@@ -22,6 +22,12 @@ export default function ApprovePage() {
   const [error, setError] = useState("");
   // Deposit invoice to pay right after approval (or on a return visit).
   const [payInfo, setPayInfo] = useState<{ id: string; amount: number; status?: string } | null>(null);
+  // Request-changes state.
+  const [showFeedback, setShowFeedback] = useState(false);
+  const [feedback, setFeedback] = useState("");
+  const [declining, setDeclining] = useState(false);
+  const [declined, setDeclined] = useState(false);
+  const [alreadyDeclined, setAlreadyDeclined] = useState(false);
 
   useEffect(() => {
     if (!token) return;
@@ -32,6 +38,10 @@ export default function ApprovePage() {
         setLoading(false);
         if (!data) { setNotFound(true); return; }
         setProject(data as CustomWork);
+        if (data.proposal_status === "declined") {
+          setAlreadyDeclined(true);
+          return;
+        }
         if (data.proposal_status === "approved") {
           setAlreadyApproved(true);
           // Returning visitor who approved earlier but may not have paid yet —
@@ -80,6 +90,28 @@ export default function ApprovePage() {
     setApproving(false);
   }
 
+  async function handleDecline() {
+    setDeclining(true);
+    setError("");
+    try {
+      const res = await fetch("/api/decline-proposal", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token, reason: feedback.trim() }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || "Could not send your feedback. Please try again.");
+        setDeclining(false);
+        return;
+      }
+      setDeclined(true);
+    } catch {
+      setError("Network error. Please try again.");
+    }
+    setDeclining(false);
+  }
+
   const stripeColor = "#454d23";
 
   // Loading state
@@ -100,6 +132,39 @@ export default function ApprovePage() {
           <p className="text-gray-500 text-sm">This proposal link is invalid or has expired.</p>
           <p className="mt-2 text-xs text-gray-400">Please contact us if you believe this is an error.</p>
           <p className="mt-6 text-xs text-gray-400">Wallflower RELIC &nbsp;&middot;&nbsp; (402) 235-8179</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Already declined on a prior visit (or just declined this visit)
+  if ((alreadyDeclined || declined) && project) {
+    return (
+      <div className="min-h-screen bg-gray-100 flex items-center justify-center p-6">
+        <div className="bg-white max-w-md w-full p-10 text-center shadow-sm">
+          <img src="/wr-logo-black.png" alt="Wallflower RELIC" className="h-9 object-contain mx-auto mb-8 max-w-full" />
+          <div className="w-16 h-16 rounded-full bg-amber-100 flex items-center justify-center mx-auto mb-6">
+            <MessageSquare size={30} className="text-amber-600" />
+          </div>
+          <h2 className="text-xl font-bold text-gray-900 mb-3">
+            {declined ? "Thanks — we've got your feedback" : "Changes Requested"}
+          </h2>
+          <p className="text-gray-600 text-sm mb-6">
+            {declined ? (
+              <>
+                We&apos;ve sent your notes on <strong>{project.project_name}</strong> back to the shop.
+                You&apos;ll hear from us with a revised proposal soon.
+              </>
+            ) : (
+              <>
+                Changes have been requested on this proposal for <strong>{project.project_name}</strong>.
+                We&apos;re working on a revision — you&apos;ll receive it soon.
+              </>
+            )}
+          </p>
+          <p className="mt-6 text-xs text-gray-400">
+            Questions? Call us at (402) 235-8179
+          </p>
         </div>
       </div>
     );
@@ -308,39 +373,98 @@ export default function ApprovePage() {
 
         {/* Approve CTA */}
         <div className="px-8 py-8 border-t border-gray-200">
-          <div className="bg-amber-50 border border-amber-200 rounded p-6 text-center">
-            <p className="font-bold text-gray-900 text-base mb-2">Ready to move forward?</p>
-            <p className="text-sm text-gray-600 mb-5">
-              By clicking below, you approve this proposal for{" "}
-              <strong>{project.project_name}</strong>
-              {depositAmount > 0 && ` and agree to pay a deposit of ${money(depositAmount)}`}
-              {balanceAmount > 0 && `, with a balance of ${money(balanceAmount)} due at completion`}.
-            </p>
+          {!showFeedback ? (
+            <div className="bg-amber-50 border border-amber-200 rounded p-6 text-center">
+              <p className="font-bold text-gray-900 text-base mb-2">Ready to move forward?</p>
+              <p className="text-sm text-gray-600 mb-5">
+                By clicking below, you approve this proposal for{" "}
+                <strong>{project.project_name}</strong>
+                {depositAmount > 0 && ` and agree to pay a deposit of ${money(depositAmount)}`}
+                {balanceAmount > 0 && `, with a balance of ${money(balanceAmount)} due at completion`}.
+              </p>
 
-            {error && (
-              <p className="text-red-500 text-sm mb-4">{error}</p>
-            )}
-
-            <button
-              onClick={handleApprove}
-              disabled={approving}
-              className="inline-flex items-center justify-center gap-2 px-8 py-3 text-white font-bold text-base disabled:opacity-60 hover:opacity-90 transition-opacity"
-              style={{ background: "#5b642e" }}
-            >
-              {approving ? (
-                <>
-                  <Loader2 size={16} className="animate-spin" />
-                  Approving…
-                </>
-              ) : (
-                "Approve This Proposal →"
+              {error && (
+                <p className="text-red-500 text-sm mb-4">{error}</p>
               )}
-            </button>
 
-            <p className="text-xs text-gray-400 mt-4">
-              By approving, you agree to the terms of this proposal.
-            </p>
-          </div>
+              <button
+                onClick={handleApprove}
+                disabled={approving}
+                className="inline-flex items-center justify-center gap-2 px-8 py-3 text-white font-bold text-base disabled:opacity-60 hover:opacity-90 transition-opacity"
+                style={{ background: "#5b642e" }}
+              >
+                {approving ? (
+                  <>
+                    <Loader2 size={16} className="animate-spin" />
+                    Approving…
+                  </>
+                ) : (
+                  "Approve This Proposal →"
+                )}
+              </button>
+
+              <p className="text-xs text-gray-400 mt-4">
+                By approving, you agree to the terms of this proposal.
+              </p>
+
+              <div className="mt-6 pt-5 border-t border-amber-200">
+                <p className="text-xs text-gray-500 mb-2">Not quite right?</p>
+                <button
+                  onClick={() => { setShowFeedback(true); setError(""); }}
+                  className="inline-flex items-center gap-1.5 text-sm text-gray-700 hover:text-gray-900 underline underline-offset-4"
+                >
+                  <MessageSquare size={14} /> Request changes to this proposal
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="bg-white border border-gray-200 rounded p-6">
+              <p className="font-bold text-gray-900 text-base mb-1">Request Changes</p>
+              <p className="text-sm text-gray-600 mb-4">
+                Tell us what you&apos;d like us to change on this proposal — scope, pricing, timeline,
+                anything. We&apos;ll revise and send a new version.
+              </p>
+
+              <textarea
+                value={feedback}
+                onChange={(e) => setFeedback(e.target.value)}
+                rows={5}
+                maxLength={4000}
+                disabled={declining}
+                placeholder="What would you like to change?"
+                className="w-full border border-gray-300 rounded px-3 py-2 text-sm text-gray-900 focus:outline-none focus:border-gray-500 resize-y"
+              />
+
+              {error && (
+                <p className="text-red-500 text-sm mt-3">{error}</p>
+              )}
+
+              <div className="flex items-center gap-2 mt-4">
+                <button
+                  onClick={handleDecline}
+                  disabled={declining}
+                  className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-white font-bold text-sm disabled:opacity-60 hover:opacity-90 transition-opacity rounded"
+                  style={{ background: "#906a3a" }}
+                >
+                  {declining ? (
+                    <>
+                      <Loader2 size={14} className="animate-spin" />
+                      Sending…
+                    </>
+                  ) : (
+                    "Send Feedback →"
+                  )}
+                </button>
+                <button
+                  onClick={() => { setShowFeedback(false); setFeedback(""); setError(""); }}
+                  disabled={declining}
+                  className="px-4 py-2.5 text-sm text-gray-600 hover:text-gray-900 disabled:opacity-60"
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Footer */}

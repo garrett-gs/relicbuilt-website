@@ -2590,10 +2590,12 @@ function ProjectDetail({ project, onUpdate, onDelete, onTogglePortal, onGenerate
             <span className={cn(
               "text-xs px-2 py-0.5 font-medium",
               project.proposal_status === "approved" ? "bg-green-500/20 text-green-400" :
+              project.proposal_status === "declined" ? "bg-amber-500/20 text-amber-500" :
               project.proposal_status === "sent" ? "bg-accent/20 text-accent" :
               "bg-border text-muted"
             )}>
               {project.proposal_status === "approved" ? "Approved" :
+               project.proposal_status === "declined" ? "Changes Requested" :
                project.proposal_status === "sent" ? "Sent" : "Draft"}
             </span>
             {project.proposal_approved_at && (
@@ -3026,13 +3028,51 @@ function ProposalTab({ project, linkedEstimateId, onUpdate, onPreview, estimateT
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scope, highlights, notes, terms, cover, finalDrawing, images, documents, schedule, depositPct, validUntil]);
 
-  const statusLabel = project.proposal_status || "Draft";
+  const statusLabel =
+    project.proposal_status === "declined" ? "Changes requested" :
+    project.proposal_status || "Draft";
   const liveTotal = est?.total ?? project.quoted_amount ?? 0;
   const depositNum = depositPct === "" ? 0 : Number(depositPct);
   const depositAmount = Math.round(liveTotal * (depositNum / 100) * 100) / 100;
 
   return (
     <div className="space-y-6">
+
+      {/* Client requested changes — only renders when the client hit
+          "Request Changes" on /approve/[token]. Revise & Resend flips the
+          proposal back to draft so the Email flow re-opens on the same link. */}
+      {project.proposal_status === "declined" && (
+        <div className="bg-[#fff7e6] border-l-4 border-[#906a3a] p-4">
+          <div className="flex items-start gap-3">
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-2 mb-1">
+                <span className="text-[10px] uppercase tracking-[0.14em] text-[#906a3a] font-bold">Changes requested</span>
+                {project.proposal_declined_at && (
+                  <span className="text-[10px] uppercase tracking-[0.14em] text-muted">
+                    {formatDate(project.proposal_declined_at)}
+                  </span>
+                )}
+              </div>
+              <p className="text-sm font-semibold text-foreground mb-2">
+                {project.client_name || "The client"} asked for changes on this proposal.
+              </p>
+              {project.proposal_decline_reason ? (
+                <div className="bg-white border border-[#e9d9b6] px-3 py-2 text-sm text-foreground whitespace-pre-wrap">
+                  {project.proposal_decline_reason}
+                </div>
+              ) : (
+                <p className="text-sm italic text-muted">No message was left — reach out to the client for specifics.</p>
+              )}
+            </div>
+            <button
+              onClick={() => onUpdate({ proposal_status: "draft" })}
+              className="shrink-0 bg-[#906a3a] text-white px-4 py-2 text-xs font-bold uppercase tracking-wide hover:opacity-90"
+            >
+              Revise &amp; Resend
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Linked estimate reference */}
       {linkedEstimateId && est ? (

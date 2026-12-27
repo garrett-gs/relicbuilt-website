@@ -140,8 +140,11 @@ export interface CustomWork {
   proposal_sent_at?: string;
   proposal_expires_at?: string;
   proposal_token?: string;
-  proposal_status?: "draft" | "sent" | "approved";
+  proposal_status?: "draft" | "sent" | "approved" | "declined";
   proposal_approved_at?: string;
+  // Set when the client clicks "Request Changes" on the approve page.
+  proposal_declined_at?: string;
+  proposal_decline_reason?: string;
   // Append-only sales communication log — phone calls, emails, visits.
   // Lived on the Estimate before Phase 2; now owned by the Relic so the
   // estimate stays purely financial.
