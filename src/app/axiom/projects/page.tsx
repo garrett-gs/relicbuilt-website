@@ -1413,14 +1413,8 @@ function ProjectDetail({ project, onUpdate, onDelete, onTogglePortal, onGenerate
   }, [project.id]);
   useEffect(() => { loadBuildFiles(); }, [loadBuildFiles]);
 
-  const fieldNotes = buildFiles.filter((f) => (f.file_type || "").startsWith("image/"));
+  const buildImages = buildFiles.filter((f) => (f.file_type || "").startsWith("image/"));
   const projectDocs = buildFiles.filter((f) => !(f.file_type || "").startsWith("image/"));
-
-  async function deleteFieldNote(id: string) {
-    if (!confirm("Delete this field note?")) return;
-    await axiom.from("build_files").delete().eq("id", id);
-    setBuildFiles((prev) => prev.filter((f) => f.id !== id));
-  }
 
   async function attachDocument(file: { url: string; name: string; type: string; size: number }) {
     const { data, error } = await axiom.from("build_files").insert({
@@ -1822,7 +1816,7 @@ function ProjectDetail({ project, onUpdate, onDelete, onTogglePortal, onGenerate
   const mainEstimate = primaryEstimate(records.estimates);
   const pictures = designPictures({
     finalDrawing: mainEstimate?.proposal_final_drawing_url,
-    buildImages: fieldNotes,
+    buildImages,
     estimateImages,
     inspiration: project.inspiration_images || [],
   });
@@ -1837,6 +1831,15 @@ function ProjectDetail({ project, onUpdate, onDelete, onTogglePortal, onGenerate
     }).select().single();
     if (error) { alert(`Could not add picture: ${error.message}`); return; }
     if (data) setBuildFiles((prev) => [data as BuildFileRow, ...prev]);
+    // First picture added? Auto-set it as the hero so the project always has
+    // one; the user can swap later with the star buttons.
+    if (!project.image_url) setHero(file.url);
+  }
+
+  async function setHero(url: string) {
+    const { error } = await axiom.from("custom_work").update({ image_url: url }).eq("id", project.id);
+    if (error) { alert(`Could not set hero picture: ${error.message}`); return; }
+    onUpdate({ image_url: url } as Partial<CustomWork>);
   }
   function openEstimateTab() {
     setTab("estimate");
@@ -1883,6 +1886,8 @@ function ProjectDetail({ project, onUpdate, onDelete, onTogglePortal, onGenerate
             pictures={pictures}
             onAddPicture={addPicture}
             onOpenDesign={() => setTab("design")}
+            heroUrl={project.image_url || null}
+            onSetHero={setHero}
           />
           <CostPanel
             estimated={estimateCosts(primaryEstimate(records.estimates))}
@@ -2461,41 +2466,6 @@ function ProjectDetail({ project, onUpdate, onDelete, onTogglePortal, onGenerate
         )}
       </div>
 
-      {/* Field Notes — markup photos and sketches saved from the iPad app */}
-      <div>
-        <h3 className="text-sm font-semibold text-foreground border-l-2 border-accent pl-3 mb-3">
-          Field Notes <span className="text-muted text-xs font-normal">({fieldNotes.length})</span>
-        </h3>
-        {fieldNotes.length === 0 ? (
-          <p className="text-muted text-xs italic">No field notes yet. Photos and sketches saved from the Field Notes app will appear here.</p>
-        ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-            {fieldNotes.map((fn) => (
-              <div key={fn.id} className="bg-card border border-border group">
-                <a href={fn.file_url} target="_blank" rel="noopener noreferrer" className="block aspect-square overflow-hidden">
-                  <img src={fn.file_url} alt={fn.label || "Field note"} className="w-full h-full object-cover hover:opacity-80 transition-opacity" />
-                </a>
-                <div className="p-2 flex items-start justify-between gap-2">
-                  <div className="min-w-0 flex-1">
-                    <p className="text-xs font-medium truncate">{fn.label || "Field Note"}</p>
-                    <p className="text-[10px] text-muted truncate">
-                      {new Date(fn.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
-                      {fn.uploaded_by && ` · ${fn.uploaded_by.split("@")[0]}`}
-                    </p>
-                  </div>
-                  <button
-                    onClick={() => deleteFieldNote(fn.id)}
-                    className="text-muted hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity shrink-0"
-                    title="Delete field note"
-                  >
-                    <Trash2 size={12} />
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
       </>)}
 
       {pane("estimate", <>

@@ -6,6 +6,7 @@ import StatusChip, { toneFor, type StatusTone } from "./StatusChip";
 import { primaryEstimate, type RelicRecords } from "./useRelicRecords";
 import { calcTotal, deriveStatus } from "@/lib/invoice-balance";
 import { cn } from "@/lib/utils";
+import { Star } from "lucide-react";
 import type { Estimate } from "@/types/axiom";
 
 const money = (n: number) =>
@@ -55,11 +56,15 @@ export function designPictures({
 }
 
 export function DesignPanel({
-  pictures, onAddPicture, onOpenDesign,
+  pictures, onAddPicture, onOpenDesign, heroUrl, onSetHero,
 }: {
   pictures: DesignPicture[];
   onAddPicture: (file: { url: string; name: string; type: string; size: number }) => void;
   onOpenDesign: () => void;
+  // When set, the picture whose url matches heroUrl is promoted to the
+  // main slot. onSetHero fires when the user picks a new hero.
+  heroUrl?: string | null;
+  onSetHero?: (url: string) => void;
 }) {
   const add = (
     <FileUpload
@@ -84,20 +89,48 @@ export function DesignPanel({
       </Panel>
     );
   }
-  const [main, ...rest] = pictures;
+  // Promote the chosen hero to the front so it renders in the main slot.
+  // If no hero is picked (or the saved url isn't in the list anymore),
+  // the first picture stays in the main slot as before.
+  const ordered = heroUrl
+    ? [...pictures].sort((a, b) => (a.url === heroUrl ? -1 : b.url === heroUrl ? 1 : 0))
+    : pictures;
+  const [main, ...rest] = ordered;
+  const isHero = (url: string) => !!heroUrl && url === heroUrl;
+  const heroBtn = (url: string, size: number) => onSetHero ? (
+    <button
+      type="button"
+      onClick={(e) => { e.preventDefault(); e.stopPropagation(); onSetHero(url); }}
+      title={isHero(url) ? "Hero picture" : "Set as hero"}
+      className={cn(
+        "absolute top-1 left-1 w-6 h-6 rounded-full flex items-center justify-center transition-colors",
+        isHero(url)
+          ? "bg-[var(--accent-lit)] text-background"
+          : "bg-background/70 text-muted hover:text-[var(--accent-lit)] opacity-0 group-hover:opacity-100"
+      )}
+    >
+      <Star size={size} fill={isHero(url) ? "currentColor" : "none"} />
+    </button>
+  ) : null;
   return (
     <Panel title="Design" aside={<button onClick={onOpenDesign} className="font-blueprint text-[13px] text-[var(--accent-lit)] hover:underline">Open design</button>}>
-      <a href={main.url} target="_blank" rel="noopener noreferrer" className="block bg-background border border-border">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={main.url} alt={main.caption} className="h-64 w-full object-contain" />
-      </a>
+      <div className="relative group">
+        <a href={main.url} target="_blank" rel="noopener noreferrer" className="block bg-background border border-border">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={main.url} alt={main.caption} className="h-64 w-full object-contain" />
+        </a>
+        {heroBtn(main.url, 14)}
+      </div>
       <p className="mt-1.5 text-sm text-muted">{main.caption}</p>
       <div className="mt-3 flex flex-wrap items-center gap-2">
         {rest.slice(0, 2).map((p) => (
-          <a key={p.url} href={p.url} target="_blank" rel="noopener noreferrer" title={p.caption} className="block border border-border bg-background">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={p.url} alt={p.caption} className="h-16 w-16 object-contain" />
-          </a>
+          <div key={p.url} className="relative group">
+            <a href={p.url} target="_blank" rel="noopener noreferrer" title={p.caption} className="block border border-border bg-background">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={p.url} alt={p.caption} className="h-16 w-16 object-contain" />
+            </a>
+            {heroBtn(p.url, 11)}
+          </div>
         ))}
         <span className="ml-1">{add}</span>
       </div>
