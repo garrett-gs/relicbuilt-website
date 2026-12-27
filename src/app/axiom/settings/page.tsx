@@ -457,6 +457,7 @@ export default function SettingsPage() {
                 </button>
               </div>
               <p className="text-xs text-muted mt-2">{nexusOn ? "Connected — Nexus features are available in this workspace." : "Not connected — Nexus features are hidden."}</p>
+              {nexusOn && <NexusPingTest />}
             </div>
           )}
 
@@ -851,6 +852,50 @@ function VenmoPreview({ handle, accent }: { handle: string; accent: string }) {
         </div>
       </div>
       <p className="text-[11px] text-muted mt-1.5 font-mono case-text">venmo.com/u/{links.username}</p>
+    </div>
+  );
+}
+
+// Nexus 2.0 ping test — hits our server, which signs a `ping` event, POSTs
+// it to Nexus, and returns Nexus's reply. Shown in Settings → General just
+// below the Nexus Connection toggle so Garrett has the handshake and its
+// test in one spot.
+function NexusPingTest() {
+  const [status, setStatus] = useState<"idle" | "sending" | "ok" | "fail">("idle");
+  const [detail, setDetail] = useState<string>("");
+
+  async function ping() {
+    setStatus("sending");
+    setDetail("");
+    try {
+      const res = await fetch("/api/nexus/ping", { method: "POST" });
+      const data = await res.json();
+      const body = data?.body as { ok?: boolean; app?: string } | null;
+      if (data?.ok && body?.ok) {
+        setStatus("ok");
+        setDetail(body.app ? `Nexus answered: ${body.app}` : "Nexus answered ok.");
+      } else {
+        setStatus("fail");
+        setDetail(data?.error || `Nexus returned ${data?.status ?? "an error"}.`);
+      }
+    } catch (e) {
+      setStatus("fail");
+      setDetail(e instanceof Error ? e.message : "Could not reach the Nexus ping endpoint.");
+    }
+  }
+
+  return (
+    <div className="mt-3 flex items-center gap-3 text-xs">
+      <button
+        type="button"
+        onClick={ping}
+        disabled={status === "sending"}
+        className="border border-border px-3 py-1.5 text-foreground hover:border-accent disabled:opacity-50"
+      >
+        {status === "sending" ? "Pinging…" : "Test the link"}
+      </button>
+      {status === "ok" && <span className="text-green-500">✓ {detail}</span>}
+      {status === "fail" && <span className="text-red-500">✕ {detail}</span>}
     </div>
   );
 }

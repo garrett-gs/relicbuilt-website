@@ -653,6 +653,24 @@ export interface WallflowerWorkOrder {
   // work this becomes the Axiom estimate identity, kept end-to-end so Nexus sees
   // its own number return. Absent on work created directly in Axiom.
   wallflower_order_number?: string | null;
+  // Nexus 2.0 handoff fields. See supabase/axiom-migration-v56.sql for the
+  // rationale and lifecycle details.
+  nexus_id?: string | null;
+  source?: "nexus" | "nexus2" | null;
+  origin?: "quote" | "inventory" | "builds_page" | null;
+  size_text?: string | null;
+  add_to_inventory?: boolean;
+  inventory_category?: string | null;
+  repair_of?: { nexus_item_id: string; name: string } | null;
+  more_of?: { nexus_item_id: string; name: string } | null;
+  event_ref?: {
+    nexus_event_id?: string;
+    title?: string;
+    event_number?: string;
+    event_date?: string;
+    venue?: string;
+    occasion?: string;
+  } | null;
   // Record-only labor bill derived from logged hours × the flat shop rate.
   // No pay rail — a reference document for the internal client. See LaborBill.
   labor_bill?: LaborBill | null;

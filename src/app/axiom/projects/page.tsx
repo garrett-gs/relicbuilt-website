@@ -476,6 +476,16 @@ export default function ProjectsPage() {
     if (selected?.id === id) {
       setSelected((prev) => prev ? { ...prev, ...updates } : prev);
     }
+    // Nexus 2.0: if dates changed on a nexus2-linked project, publish
+    // build.scheduled. The route no-ops on non-nexus2 projects, so firing
+    // here is cheap and safe to leave unconditional.
+    if ("start_date" in updates || "due_date" in updates) {
+      authedFetch("/api/nexus/publish", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ event: "build.scheduled", custom_work_id: id }),
+      }).catch((err) => console.warn("[nexus publish build.scheduled] failed:", err));
+    }
   }
 
   async function deleteProject(id: string) {
@@ -501,6 +511,15 @@ export default function ProjectsPage() {
         completed: newStatus === "complete",
       }),
     }).catch((err) => console.error("[wallflower-status] notify failed:", err));
+    // Nexus 2.0: on complete, fire build.complete (route no-ops for
+    // projects not linked to a nexus2 request).
+    if (newStatus === "complete") {
+      authedFetch("/api/nexus/publish", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ event: "build.complete", custom_work_id: id }),
+      }).catch((err) => console.warn("[nexus publish build.complete] failed:", err));
+    }
   }
 
   async function togglePortal(project: CustomWork) {

@@ -3,6 +3,7 @@ import { randomUUID } from "crypto";
 import { getWRClient } from "@/lib/wr-supabase";
 import { buildPortalUrl, notifyNexusBuildLink } from "@/lib/notify-nexus-build-link";
 import { notifyNexusBuildCost } from "@/lib/notify-nexus-build-cost";
+import { publishEstimateSent, publishEstimateRevised } from "@/lib/nexus2-publish";
 import { generateInternalBuildDoc } from "@/lib/internal-build-doc";
 import { requireTeamMember } from "@/lib/api-auth";
 import { axiomAdmin } from "@/lib/axiom-admin";
@@ -253,6 +254,37 @@ export async function POST(req: NextRequest) {
       materialTotal,
       laborTotal,
     });
+
+    // Nexus 2.0: if this estimate was built from a nexus2 request, fire
+    // estimate.sent (first time) or estimate.revised (every time after).
+    // We discriminate by the WO's current status — "estimated" means we've
+    // already sent one. Then flip the WO to "estimated" + link the estimate.
+    try {
+      const { data: wo } = await axiom
+        .from("wallflower_work_orders")
+        .select("id, nexus_id, source, status")
+        .eq("estimate_id", estimate.id)
+        .maybeSingle();
+      if (wo?.source === "nexus2" && wo.nexus_id) {
+        const total = (materialTotal || 0) + (laborTotal || 0);
+        const args = {
+          nexus_id: wo.nexus_id as string,
+          axiom_id: estimate.id as string,
+          total_dollars: total,
+        };
+        if (wo.status === "estimated") {
+          await publishEstimateRevised(args);
+        } else {
+          await publishEstimateSent(args);
+          await axiom
+            .from("wallflower_work_orders")
+            .update({ status: "estimated", updated_at: new Date().toISOString() })
+            .eq("id", wo.id);
+        }
+      }
+    } catch (err) {
+      console.warn("[nexus2] estimate publish skipped:", err instanceof Error ? err.message : err);
+    }
 
     // ── Internal builds: deliver the branded document to Nexus ──
     // Internal (at-cost) builds skip the customer-quote pricing webhook, but the

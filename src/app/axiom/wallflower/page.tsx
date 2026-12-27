@@ -274,6 +274,16 @@ export default function WallflowerPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ source: { workOrderId: id }, status: updates.status }),
       }).catch((err) => console.error("[wallflower-status] notify failed:", err));
+      // Nexus 2.0: cancelled on our side == declined. The route no-ops for
+      // non-nexus2 rows, and picks pre_build vs post_approval from the
+      // prior status itself.
+      if (updates.status === "cancelled") {
+        authedFetch("/api/nexus/publish", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ event: "build.declined", wallflower_work_order_id: id }),
+        }).catch((err) => console.warn("[nexus publish build.declined] failed:", err));
+      }
     }
   }
 
@@ -534,7 +544,9 @@ export default function WallflowerPage() {
                     )}
                     <div className="min-w-0 flex-1">
                       <div className="flex items-start justify-between gap-2">
-                        <p className="font-medium text-sm truncate flex-1">{wo.item_name}</p>
+                        <p className="font-medium text-sm truncate flex-1">
+                          {wo.more_of ? `Build more · ${wo.item_name}` : wo.item_name}
+                        </p>
                         <span
                           className="shrink-0 inline-flex items-center gap-1 text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full"
                           style={{ background: dot + "20", color: dot }}
@@ -543,7 +555,19 @@ export default function WallflowerPage() {
                           {statusLabel}
                         </span>
                       </div>
-                      <p className="text-muted text-xs truncate mt-0.5">{wo.work_type} · {wo.scope}</p>
+                      <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
+                        {wo.source === "nexus2" && (
+                          <span className="text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-accent/10 text-accent" title="Request came through the new Nexus">
+                            Nexus 2
+                          </span>
+                        )}
+                        {wo.origin && (
+                          <span className="text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-muted/15 text-muted" title={`From the WR ${wo.origin.replace("_", " ")} surface`}>
+                            From {wo.origin.replace("_", " ")}
+                          </span>
+                        )}
+                        <p className="text-muted text-xs truncate">{wo.work_type} · {wo.scope}</p>
+                      </div>
                       {wo.client_name && (
                         <p className="text-xs truncate text-foreground/70 mt-0.5" title={[wo.client_name, wo.occasion, wo.event_date].filter(Boolean).join(" · ")}>
                           For: {wo.client_name}{wo.occasion ? ` · ${wo.occasion}` : ""}
