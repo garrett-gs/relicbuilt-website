@@ -765,9 +765,11 @@ export function generateEstimateProposalHtml({
     const INK = "#1a1a17";
     const MUTED = "#6b6a63";
     const BORDER = "#e5e0d8";
+    const CREAM = "#f8f4ea";
     const siteBase = (process.env.NEXT_PUBLIC_SITE_URL || "https://axiom.relicbuilt.com").replace(/\/+$/, "");
     const shieldUrl = `${siteBase}/brand/relic/shield-bronze-lg.png`;
     const wordmarkUrl = `${siteBase}/brand/relic/wordmark.png`;
+    const proposalLabelUrl = `${siteBase}/brand/relic/proposal-label.png`;
     // Centered address strip for the footer; map-link wrapping defeats
     // Gmail's blue auto-link styling.
     const streetLine = biz.biz_address || "";
@@ -785,19 +787,18 @@ export function generateEstimateProposalHtml({
       biz.biz_phone && telHref ? `<a href="tel:${telHref}" style="${noLinkStyle}">${esc(biz.biz_phone)}</a>` : "",
     ].filter(Boolean).join(' · ');
     // Shared title bar + masthead block, reused on both the cover and the
-    // body card. White bar with INK text + thin bronze bottom rule;
-    // bronze is accent only.
+    // body card.
     const titleBar = `
-      <div style="background:#fff;color:${INK};padding:18px 32px 16px;border-top:1px solid ${BORDER};border-bottom:2px solid ${BRONZE};">
+      <div style="background:${BRONZE};color:#fff;padding:16px 32px;">
         <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
           <tr>
             <td style="vertical-align:middle;width:1%;white-space:nowrap;">
-              <div style="font-family:Georgia,'Times New Roman',serif;font-weight:bold;text-transform:uppercase;font-size:20px;letter-spacing:0.16em;color:${INK};">Proposal</div>
+              <img src="${proposalLabelUrl}" alt="Proposal" width="170" height="28" style="width:170px;height:28px;display:block;" />
             </td>
             <td style="width:32px;">&nbsp;</td>
             <td style="vertical-align:middle;text-align:right;">
               <div style="display:inline-block;" aria-label="${esc(String(estimate.estimate_number || ""))}">
-                ${String(estimate.estimate_number || "").split("").map((c) => `<span style="display:inline-block;width:${c === "-" ? 14 : 24}px;height:32px;line-height:32px;margin-right:2px;text-align:center;background:#fff;color:${INK};border:1px solid ${BORDER};font-family:Georgia,'Times New Roman',serif;font-weight:bold;font-size:18px;">${esc(c)}</span>`).join("")}
+                ${String(estimate.estimate_number || "").split("").map((c) => `<span style="display:inline-block;width:${c === "-" ? 18 : 28}px;height:36px;line-height:36px;margin-right:3px;text-align:center;background:#ffffff;color:#6b6a63;font-family:Georgia,'Times New Roman',serif;font-weight:bold;font-size:22px;">${esc(c)}</span>`).join("")}
               </div>
             </td>
           </tr>
@@ -821,8 +822,8 @@ export function generateEstimateProposalHtml({
       ? `style="max-width:680px;margin:0 auto;font-family:Arial,Helvetica,sans-serif;color:${INK};background:#fff;"`
       : `style="max-width:760px;margin:0 auto;font-family:Arial,Helvetica,sans-serif;color:${INK};"`;
     const relicCardStyle = forEmail
-      ? `background:#fff;border:1px solid ${BORDER};`
-      : `background:#fff;border:1px solid ${BORDER};box-shadow:0 2px 12px rgba(0,0,0,0.06);`;
+      ? `background:#fff;border:1px solid ${BRONZE};`
+      : `background:#fff;border:1px solid ${BRONZE};box-shadow:0 2px 12px rgba(0,0,0,0.06);`;
 
     // Cover page (optional) — bronze title bar, shield + wordmark, project
     // name, prepared-for line, cover image hero.
@@ -840,21 +841,19 @@ export function generateEstimateProposalHtml({
       </div>
     </section>` : "";
 
-    // Section header — INK text on white with a thin bronze baseline.
-    // Georgia uppercase + letter-spacing reads as a clean "architectural
-    // document" header and works in every email client without @font-face.
-    // (The `slug` arg is kept for API parity with the earlier Blueprint
-    // PNG version but is no longer used.)
-    const bar = (_slug: string, alt: string) => `
-    <div style="padding:22px 32px 10px;border-top:1px solid ${BORDER};">
-      <div style="font-family:Georgia,'Times New Roman',serif;font-weight:bold;text-transform:uppercase;font-size:13px;letter-spacing:0.16em;color:${INK};padding-bottom:8px;border-bottom:1px solid ${BRONZE};">${esc(alt)}</div>
+    // Section bar — Blueprint PNG for every bronze header; the <img> src
+    // is a baked asset (scripts/render-relic-blueprint-assets.ts) because
+    // email clients strip @font-face.
+    const bar = (slug: string, alt: string) => `
+    <div style="background:${BRONZE};padding:11px 32px;">
+      <img src="${siteBase}/brand/relic/${slug}.png" alt="${esc(alt)}" width="260" height="20" style="width:260px;height:20px;display:block;max-width:100%;" />
     </div>`;
 
     const relicHighlights = highlights.length > 0 ? `
       ${bar("section-project-highlights", "Project highlights")}
-      <div style="padding:16px 32px 24px;">
+      <div style="padding:20px 32px;border-bottom:1px solid ${BORDER};">
         ${highlights.map((h) => `
-          <div style="margin-bottom:12px;padding:12px 16px;background:#fafaf9;border-left:2px solid ${INK};page-break-inside:avoid;">
+          <div style="margin-bottom:14px;padding:14px 16px;background:${CREAM};border-left:3px solid ${BRONZE};page-break-inside:avoid;">
             ${h.title ? `<div style="font-weight:600;font-size:14.5px;color:${INK};margin-bottom:4px;">${esc(h.title)}</div>` : ""}
             ${h.body ? `<p style="margin:0;font-size:13px;color:${INK};line-height:1.7;white-space:pre-wrap;">${esc(h.body)}</p>` : ""}
           </div>`).join("")}
@@ -900,20 +899,20 @@ export function generateEstimateProposalHtml({
         </table>
       </div>` : "";
 
-    const clipRelic = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="${INK}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:6px;"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>`;
+    const clipRelic = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="${BRONZE}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:6px;"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>`;
     const relicDocuments = documents.length > 0 ? `
       ${bar("section-attachments", "Attachments")}
-      <div style="padding:14px 32px 22px;page-break-inside:avoid;">
-        ${documents.map((d) => `<a href="${d.url}" style="display:block;margin:0 0 7px;font-size:13px;color:${INK};text-decoration:none;">${clipRelic}${esc(d.name || "Document")}</a>`).join("")}
+      <div style="padding:14px 32px;border-bottom:1px solid ${BORDER};page-break-inside:avoid;">
+        ${documents.map((d) => `<a href="${d.url}" style="display:block;margin:0 0 7px;font-size:13px;color:${BRONZE};text-decoration:none;">${clipRelic}${esc(d.name || "Document")}</a>`).join("")}
       </div>` : "";
 
-    // Investment — lump-sum Total + optional deposit/balance row; clean
-    // INK-bordered "Quoted amount" block, no bronze fill.
+    // Investment — lump-sum Total + optional deposit/balance row; cream
+    // "Project Total" highlight block.
     const relicCost = `
       ${bar("section-investment", "Investment")}
-      <div style="padding:16px 32px 24px;page-break-inside:avoid;">
+      <div style="padding:20px 32px;border-bottom:1px solid ${BORDER};page-break-inside:avoid;">
         <table style="width:100%;border-collapse:collapse;">
-          <tr style="border-top:1px solid ${INK};border-bottom:1px solid ${BORDER};">
+          <tr style="border-top:2px solid ${BRONZE};border-bottom:1px solid ${BORDER};">
             <td style="padding:14px 0;font-size:16px;font-weight:bold;color:${INK};">Project total</td>
             <td style="padding:14px 0;text-align:right;font-size:20px;font-family:'Courier New',monospace;font-weight:bold;color:${INK};">${money(totals.total)}</td>
           </tr>
@@ -927,10 +926,10 @@ export function generateEstimateProposalHtml({
             <td style="padding:2px 0;text-align:right;font-size:14px;font-family:'Courier New',monospace;color:${INK};">${money(balanceAmt)}</td>
           </tr>` : ""}
         </table>
-        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-top:16px;background:#fafaf9;border:1px solid ${INK};">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-top:14px;background:${CREAM};border:1px solid ${BRONZE};">
           <tr>
-            <td style="padding:14px 18px;vertical-align:middle;font-family:Georgia,'Times New Roman',serif;font-weight:bold;text-transform:uppercase;font-size:13px;letter-spacing:0.14em;color:${INK};">Quoted amount</td>
-            <td style="padding:14px 18px 14px 24px;vertical-align:middle;text-align:right;font-family:'Courier New',monospace;font-weight:bold;font-size:18px;color:${INK};white-space:nowrap;">${money(totals.total)}</td>
+            <td style="padding:12px 18px;vertical-align:middle;font-family:Georgia,'Times New Roman',serif;font-weight:bold;text-transform:uppercase;font-size:14px;letter-spacing:0.08em;color:${BRONZE};">Quoted amount</td>
+            <td style="padding:12px 18px 12px 24px;vertical-align:middle;text-align:right;font-family:'Courier New',monospace;font-weight:bold;font-size:16px;color:${INK};white-space:nowrap;">${money(totals.total)}</td>
           </tr>
         </table>
         <p style="margin:14px 0 0;font-size:11.5px;color:${MUTED};font-style:italic;line-height:1.5;">
@@ -948,10 +947,10 @@ export function generateEstimateProposalHtml({
       ? ""
       : approveUrl
       ? `
-      <div style="padding:28px 32px;background:#fafaf9;border-top:1px solid ${BORDER};border-bottom:1px solid ${BORDER};text-align:center;page-break-inside:avoid;">
+      <div style="padding:28px 32px;background:${CREAM};border-top:1px solid ${BRONZE};border-bottom:1px solid ${BRONZE};text-align:center;page-break-inside:avoid;">
         <div style="font-family:Georgia,'Times New Roman',serif;font-weight:bold;font-size:15px;color:${INK};margin-bottom:6px;">Ready to move forward?</div>
         <p style="margin:0 0 16px;font-size:13px;color:${MUTED};line-height:1.6;">${esc(acceptanceStatement)}</p>
-        <a href="${approveUrl}" style="display:inline-block;background:${INK};color:#fff;text-decoration:none;padding:14px 36px;font-size:15px;font-weight:bold;letter-spacing:0.04em;font-family:Georgia,'Times New Roman',serif;">Review &amp; Sign &rarr;</a>
+        <a href="${approveUrl}" style="display:inline-block;background:${BRONZE};color:#fff;text-decoration:none;padding:14px 36px;font-size:15px;font-weight:bold;letter-spacing:0.04em;font-family:Georgia,'Times New Roman',serif;">Review &amp; Sign &rarr;</a>
         <p style="margin:12px 0 0;font-size:11px;color:${MUTED};">By approving, you agree to the scope and pricing of this proposal.</p>
       </div>`
       : `
@@ -1017,7 +1016,7 @@ export function generateEstimateProposalHtml({
     ${relicAcceptance}
 
     <!-- Footer — centered address + "Thank you — RELIC" -->
-    <div style="background:#fafaf9;border-top:1px solid ${BORDER};padding:18px 32px;text-align:center;font-size:12px;color:${MUTED};">
+    <div style="background:${CREAM};border-top:1px solid ${BORDER};padding:18px 32px;text-align:center;font-size:12px;color:${MUTED};">
       ${(streetLine || cityStateLine || contactLinked) ? `
       <div style="font-family:'Courier New',monospace;font-size:12px;color:${MUTED};line-height:1.6;">
         ${[streetLine ? addrLink(streetLine) : "", cityStateLine ? addrLink(cityStateLine) : "", contactLinked]
