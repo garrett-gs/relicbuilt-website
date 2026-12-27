@@ -59,7 +59,7 @@ export function generateInvoiceHtml(inv: Invoice, terms = "", forEmail = false, 
   const onAccent = profile?.onAccent || "#fff";
   const stripeColor = profile?.invoiceBarBg || "#454d23";
   const stripeText = profile?.invoiceBarText || "#fff";
-  const siteBase = (process.env.NEXT_PUBLIC_SITE_URL || "https://relicbuilt.com").replace(/\/+$/, "");
+  const siteBase = (process.env.NEXT_PUBLIC_SITE_URL || "https://axiom.relicbuilt.com").replace(/\/+$/, "");
   const payUrl = `${siteBase}/pay/${inv.id}`;
 
   const wrap = forEmail

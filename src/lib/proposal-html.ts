@@ -75,7 +75,7 @@ export function generateProposalHtml(
     const MUTED = "#6b6a63";
     const BORDER = "#e5e0d8";
     const CREAM = "#f8f4ea";
-    const siteBase = (process.env.NEXT_PUBLIC_SITE_URL || "https://relicbuilt.com").replace(/\/+$/, "");
+    const siteBase = (process.env.NEXT_PUBLIC_SITE_URL || "https://axiom.relicbuilt.com").replace(/\/+$/, "");
     const shieldUrl = `${siteBase}/brand/relic/shield-bronze-lg.png`;
     const wordmarkUrl = `${siteBase}/brand/relic/wordmark.png`;
     const proposalLabelUrl = `${siteBase}/brand/relic/proposal-label.png`;
@@ -766,7 +766,7 @@ export function generateEstimateProposalHtml({
     const MUTED = "#6b6a63";
     const BORDER = "#e5e0d8";
     const CREAM = "#f8f4ea";
-    const siteBase = (process.env.NEXT_PUBLIC_SITE_URL || "https://relicbuilt.com").replace(/\/+$/, "");
+    const siteBase = (process.env.NEXT_PUBLIC_SITE_URL || "https://axiom.relicbuilt.com").replace(/\/+$/, "");
     const shieldUrl = `${siteBase}/brand/relic/shield-bronze-lg.png`;
     const wordmarkUrl = `${siteBase}/brand/relic/wordmark.png`;
     const proposalLabelUrl = `${siteBase}/brand/relic/proposal-label.png`;
@@ -1162,7 +1162,7 @@ export function generateMasterProposalHtml({
     const MUTED = "#6b6a63";
     const BORDER = "#e5e0d8";
     const CREAM = "#f8f4ea";
-    const siteBase = (process.env.NEXT_PUBLIC_SITE_URL || "https://relicbuilt.com").replace(/\/+$/, "");
+    const siteBase = (process.env.NEXT_PUBLIC_SITE_URL || "https://axiom.relicbuilt.com").replace(/\/+$/, "");
     const shieldUrl = `${siteBase}/brand/relic/shield-bronze-lg.png`;
     const wordmarkUrl = `${siteBase}/brand/relic/wordmark.png`;
     const proposalLabelUrl = `${siteBase}/brand/relic/proposal-label.png`;
