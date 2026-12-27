@@ -12,7 +12,7 @@ import { Invoice, InvoiceLineItem, Payment, Settings } from "@/types/axiom";
 import { calcTotal, calcPaid, deriveStatus as calcStatus, lateFee, daysOverdue, amountDueWithLateFee } from "@/lib/invoice-balance";
 import Button from "@/components/ui/Button";
 import SaveButton from "@/components/ui/SaveButton";
-import { cn, formatPhone } from "@/lib/utils";
+import { cn, formatPhone, formatRelicNumberForClient } from "@/lib/utils";
 import { resolveClientEmail } from "@/lib/resolve-email";
 import DateField from "@/components/ui/DateField";
 import { Plus, X, Trash2, Printer, DollarSign, Send, CheckCircle, Eye, Search, ArrowLeft, Copy, ExternalLink } from "lucide-react";
@@ -449,11 +449,22 @@ function InvoiceDetail({ invoice: init, onDelete, onPreview, onUpdate, userEmail
         .select("biz_name,biz_email,biz_phone,biz_address,biz_city,biz_state,biz_zip,terms_text,venmo_handle,relic_profile,logo_url,branding").limit(1).single();
       const s = fresh || bizSettings;
       const profile = resolveEntityProfile(inv.entity, s);
-      const html = generateInvoiceHtml(inv, termsFor(inv.entity, s), true, profile);
+      // When this invoice is tied to a Relic, print the Relic's number on
+      // the client-facing invoice so every document for the build shares
+      // one identifier. No INV- prefix on the client side — Garrett adds
+      // that only for his own internal navigation. The display form is the
+      // normalized digits-only shape (2026122101), dashes reserved for
+      // revision suffixes.
+      const relicRaw = inv.custom_work_id
+        ? (await axiom.from("custom_work").select("relic_number").eq("id", inv.custom_work_id).single()).data?.relic_number || null
+        : null;
+      const relicNumber = relicRaw ? formatRelicNumberForClient(relicRaw) : null;
+      const html = generateInvoiceHtml(inv, termsFor(inv.entity, s), true, profile, relicNumber);
+      const subjectNum = relicNumber || inv.invoice_number;
       const res = await authedFetch("/api/send-po", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ to: sendTo, subject: `Invoice ${inv.invoice_number} from ${profile.name}`, html, from_name: profile.fromName }),
+        body: JSON.stringify({ to: sendTo, subject: `Invoice ${subjectNum} from ${profile.name}`, html, from_name: profile.fromName }),
       });
       setSendResult(res.ok ? "success" : "error");
       if (res.ok) {
@@ -818,11 +829,16 @@ function InvoicePreview({ invoice, onClose, userEmail }: { invoice: Invoice; onC
         .select("biz_name,biz_email,biz_phone,biz_address,biz_city,biz_state,biz_zip,terms_text,venmo_handle,relic_profile,logo_url,branding").limit(1).single();
       const s = fresh || bizSettings;
       const profile = resolveEntityProfile(invoice.entity, s);
-      const html = generateInvoiceHtml(invoice, termsFor(invoice.entity, s), true, profile);
+      const relicRaw = invoice.custom_work_id
+        ? (await axiom.from("custom_work").select("relic_number").eq("id", invoice.custom_work_id).single()).data?.relic_number || null
+        : null;
+      const relicNumber = relicRaw ? formatRelicNumberForClient(relicRaw) : null;
+      const html = generateInvoiceHtml(invoice, termsFor(invoice.entity, s), true, profile, relicNumber);
+      const subjectNum = relicNumber || invoice.invoice_number;
       const res = await authedFetch("/api/send-po", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ to: sendTo, subject: `Invoice ${invoice.invoice_number} from ${profile.name}`, html, from_name: profile.fromName }),
+        body: JSON.stringify({ to: sendTo, subject: `Invoice ${subjectNum} from ${profile.name}`, html, from_name: profile.fromName }),
       });
       setSendResult(res.ok ? "success" : "error");
       if (res.ok) { setShowEmailForm(false); }

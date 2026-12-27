@@ -9,6 +9,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { resolveEntityProfile, venmoLinks } from "@/lib/entity-profile";
 import { axiomAdmin } from "@/lib/axiom-admin";
+import { formatRelicNumberForClient } from "@/lib/utils";
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ invoiceId: string }> }) {
   try {
@@ -29,7 +30,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ invo
     // email doesn't already show them.
     const { data, error } = await supabase
       .from("invoices")
-      .select("id,invoice_number,client_name,client_email,description,subtotal,delivery_fee,discount,tax_rate,status,entity,line_items,payments,deposit_amount,invoice_type,signed_name,signed_at,signed_amount,signed_method")
+      .select("id,invoice_number,client_name,client_email,description,subtotal,delivery_fee,discount,tax_rate,status,entity,line_items,payments,deposit_amount,invoice_type,signed_name,signed_at,signed_amount,signed_method,custom_work_id")
       .eq("id", invoiceId)
       .maybeSingle();
 
@@ -39,6 +40,20 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ invo
     }
     if (!data) {
       return NextResponse.json({ error: "Invoice not found" }, { status: 404 });
+    }
+
+    // If this invoice is tied to a Relic, every client-facing display on
+    // /pay should show the Relic's bare number (2026122101 shape), not
+    // the stored invoice_number. Overwrite invoice_number before shipping
+    // so the client-side page doesn't need to know the plumbing.
+    if (data.custom_work_id) {
+      const { data: cw } = await supabase
+        .from("custom_work")
+        .select("relic_number")
+        .eq("id", data.custom_work_id)
+        .maybeSingle();
+      const formatted = formatRelicNumberForClient(cw?.relic_number || null);
+      if (formatted) data.invoice_number = formatted;
     }
 
     // Resolve the entity's public branding so the Pay page can wear the right

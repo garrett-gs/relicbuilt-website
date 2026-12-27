@@ -26,7 +26,7 @@ import ProjectPartsSection from "@/components/axiom/ProjectPartsSection";
 import Button from "@/components/ui/Button";
 import SaveButton from "@/components/ui/SaveButton";
 import ImageUpload from "@/components/ui/ImageUpload";
-import { cn, formatPhone, formatDueDate, suggestStartDate, formatDate } from "@/lib/utils";
+import { cn, formatPhone, formatDueDate, suggestStartDate, formatDate, formatRelicNumberForClient } from "@/lib/utils";
 import { resolveClientEmail } from "@/lib/resolve-email";
 import DateField from "@/components/ui/DateField";
 import FileUpload from "@/components/ui/FileUpload";
@@ -3325,10 +3325,12 @@ function ProposalPreview({ project, onClose, userEmail }: {
   const [sending, setSending] = useState(false);
   const [sendResult, setSendResult] = useState<"success" | "error" | null>(null);
 
-  // One number per Relic: the proposal's number IS the Relic's number.
-  // Fall back to a random PROP-#### only for legacy records without one.
+  // Client-facing output prints the bare Relic number — no prefix, and
+  // in the normalized digits-only shape (e.g. 2026122101). Dashes stay
+  // reserved for revision suffixes (change orders, invoice splits).
   const proposalNum = project.relic_number
-    || `PROP-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
+    ? formatRelicNumberForClient(project.relic_number)
+    : `PROP-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
 
   useEffect(() => {
     axiom.from("settings")

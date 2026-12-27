@@ -19,7 +19,17 @@ function fmtDate(d?: string) {
     : "";
 }
 
-export function generateInvoiceHtml(inv: Invoice, terms = "", forEmail = false, profile?: EntityProfile): string {
+export function generateInvoiceHtml(
+  inv: Invoice,
+  terms = "",
+  forEmail = false,
+  profile?: EntityProfile,
+  // Client-facing: the invoice shows ONLY the Relic's number when the
+  // invoice is tied to one, no INV- prefix. Garrett's internal views add
+  // the prefix for navigation; customers don't see it.
+  relicNumber?: string | null,
+): string {
+  const displayNumber = relicNumber || inv.invoice_number || "";
   const lineItems: InvoiceLineItem[] = inv.line_items && inv.line_items.length > 0 ? inv.line_items : [];
   const subtotal =
     lineItems.length > 0
@@ -81,7 +91,7 @@ export function generateInvoiceHtml(inv: Invoice, terms = "", forEmail = false, 
     const wordmarkUrl = `${siteBase}/brand/relic/wordmark.png`;
     const invoiceLabelUrl = `${siteBase}/brand/relic/invoice-label.png`;
     const whatsIncludedLabelUrl = `${siteBase}/brand/relic/whats-included-label.png`;
-    const invoiceChars = String(inv.invoice_number || "").split("");
+    const invoiceChars = displayNumber.split("");
     // Beat Gmail/Apple Mail auto-linking: wrap every address, phone, email
     // and website in a real <a> with EXPLICIT color + no underline. Gmail
     // strips <style> blocks from the body and `color:inherit` can resolve
@@ -143,7 +153,7 @@ export function generateInvoiceHtml(inv: Invoice, terms = "", forEmail = false, 
         </td>
         <td style="width:32px;">&nbsp;</td>
         <td style="vertical-align:middle;text-align:right;">
-          <div style="display:inline-block;border:1px solid #fff;" aria-label="${esc(inv.invoice_number)}">
+          <div style="display:inline-block;border:1px solid #fff;" aria-label="${esc(displayNumber)}">
             ${invoiceChars.map((c, i) => `<span style="display:inline-block;width:20px;line-height:28px;text-align:center;color:#fff;font-family:'Courier New',monospace;font-weight:bold;${i === 0 ? "" : "border-left:1px solid #fff;"}">${esc(c)}</span>`).join("")}
           </div>
         </td>
@@ -281,7 +291,7 @@ export function generateInvoiceHtml(inv: Invoice, terms = "", forEmail = false, 
     </div>
     <div style="flex:1;">
       <table style="width:100%;font-size:13px;border-collapse:collapse;">
-        <tr><td style="padding:3px 0;color:#666;font-weight:600;">Invoice Number:</td><td style="padding:3px 0;text-align:right;font-weight:bold;">${esc(inv.invoice_number)}</td></tr>
+        <tr><td style="padding:3px 0;color:#666;font-weight:600;">Invoice Number:</td><td style="padding:3px 0;text-align:right;font-weight:bold;">${esc(displayNumber)}</td></tr>
         ${inv.reference_number ? `<tr><td style="padding:3px 0;color:#666;font-weight:600;">P.O./S.O. Number:</td><td style="padding:3px 0;text-align:right;">${esc(inv.reference_number)}</td></tr>` : ""}
         ${inv.issued_date ? `<tr><td style="padding:3px 0;color:#666;font-weight:600;">Invoice Date:</td><td style="padding:3px 0;text-align:right;">${fmtDate(inv.issued_date)}</td></tr>` : ""}
         ${inv.due_date ? `<tr><td style="padding:3px 0;color:#666;font-weight:600;">Payment Due:</td><td style="padding:3px 0;text-align:right;">${fmtDate(inv.due_date)}</td></tr>` : ""}

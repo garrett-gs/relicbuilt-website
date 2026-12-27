@@ -10,6 +10,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { resolveEntityProfile, termsFor } from "@/lib/entity-profile";
 import { generateInvoiceHtml } from "@/lib/invoice-html";
 import { calcBalance, deriveStatus, lateFee, daysOverdue } from "@/lib/invoice-balance";
+import { formatRelicNumberForClient } from "@/lib/utils";
 import type { Invoice, BusinessEntity } from "@/types/axiom";
 import { axiomAdmin } from "@/lib/axiom-admin";
 
@@ -89,8 +90,14 @@ export async function GET(req: NextRequest) {
     if (!dueToSend) continue;
 
     const profile = resolveEntityProfile(inv.entity as BusinessEntity | undefined, settings);
-    const html = generateInvoiceHtml(inv, termsFor(inv.entity as BusinessEntity | undefined, settings), true, profile);
-    const subject = `Balance due — Invoice ${inv.invoice_number} from ${profile.name}`;
+    // Fetch the linked Relic's number so reminders print the same bare
+    // Relic identifier the client saw on the original invoice.
+    const relicRaw = inv.custom_work_id
+      ? (await supabase.from("custom_work").select("relic_number").eq("id", inv.custom_work_id).single()).data?.relic_number || null
+      : null;
+    const relicNumber = relicRaw ? formatRelicNumberForClient(relicRaw) : null;
+    const html = generateInvoiceHtml(inv, termsFor(inv.entity as BusinessEntity | undefined, settings), true, profile, relicNumber);
+    const subject = `Balance due — Invoice ${relicNumber || inv.invoice_number} from ${profile.name}`;
 
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",

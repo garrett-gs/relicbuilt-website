@@ -2,6 +2,25 @@ export function cn(...classes: (string | undefined | false)[]) {
   return classes.filter(Boolean).join(" ");
 }
 
+/**
+ * Normalize a stored relic_number for client-facing output.
+ * Stored form is `REL-YYYYMMDD-N` (or `WR-…`); the client sees the bare
+ * digits only — date + a 2-digit sequence, concatenated. The dash is
+ * reserved for revision suffixes (change orders, invoice splits) which
+ * the caller appends themselves, e.g. `2026122101-1`, `2026122101-2`.
+ *   REL-20261221-1  → "2026122101"
+ *   WR-20261221-12  → "2026122112"
+ *   REL-20261221    → "2026122101"  (legacy bare → treated as seq 1)
+ *   anything else   → returned unchanged
+ */
+export function formatRelicNumberForClient(relicNumber?: string | null): string {
+  if (!relicNumber) return "";
+  const m = relicNumber.match(/^(?:REL|WR)-(\d{8})(?:-(\d+))?$/);
+  if (!m) return relicNumber;
+  const [, date, seq] = m;
+  return `${date}${(seq || "1").padStart(2, "0")}`;
+}
+
 /** Format any phone string to (###) ###-#### as the user types */
 export function formatPhone(value: string): string {
   const digits = value.replace(/\D/g, "").slice(0, 10);
