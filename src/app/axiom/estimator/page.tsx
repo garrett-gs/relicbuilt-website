@@ -2191,6 +2191,15 @@ export function EstimateDetail({ estimate, onUpdate, onDelete, section }: {
   const fromNexus = !!sourceWO;
 
   async function sendToWR() {
+    const { total: currentTotal } = calcTotals({
+      line_items: lineItems,
+      labor_items: laborItems,
+      markup_percent: markupPct,
+      adjustment,
+    });
+    if (currentTotal === 0) {
+      if (!window.confirm("This estimate totals $0. Send anyway?")) return;
+    }
     if (dirty) save();
     setWrSending(true);
     setWrSent(false);
