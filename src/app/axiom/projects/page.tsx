@@ -3325,7 +3325,10 @@ function ProposalPreview({ project, onClose, userEmail }: {
   const [sending, setSending] = useState(false);
   const [sendResult, setSendResult] = useState<"success" | "error" | null>(null);
 
-  const proposalNum = `PROP-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
+  // One number per Relic: the proposal's number IS the Relic's number.
+  // Fall back to a random PROP-#### only for legacy records without one.
+  const proposalNum = project.relic_number
+    || `PROP-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
 
   useEffect(() => {
     axiom.from("settings")
