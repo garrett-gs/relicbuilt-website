@@ -1079,19 +1079,36 @@ export function EstimateDetail({ estimate, onUpdate, onDelete, section }: {
   const [emailMessage, setEmailMessage] = useState("");
   // The signed-in person's name, used to sign off proposal emails by default.
   const [signerName, setSignerName] = useState("");
+  // Default labor rate from settings — used when adding a new labor row so the
+  // row doesn't land at a stale hardcoded 60. Falls back to 60 only if the
+  // settings have no value yet.
+  const [defaultLaborRate, setDefaultLaborRate] = useState<number>(60);
   useEffect(() => {
-    if (!detailUserEmail) return;
     let active = true;
-    axiom.from("settings").select("team_members").limit(1).single().then(({ data }) => {
-      if (!active) return;
-      const me = (data?.team_members || []).find(
-        (m: { email?: string }) => m.email?.toLowerCase() === detailUserEmail.toLowerCase()
-      );
-      const name = (me as { name?: string } | undefined)?.name;
-      if (name) setSignerName(name);
-    });
+    axiom
+      .from("settings")
+      .select("team_members, relic_profile, internal_client_profile")
+      .limit(1)
+      .single()
+      .then(({ data }) => {
+        if (!active) return;
+        if (detailUserEmail) {
+          const me = (data?.team_members || []).find(
+            (m: { email?: string }) => m.email?.toLowerCase() === detailUserEmail.toLowerCase(),
+          );
+          const name = (me as { name?: string } | undefined)?.name;
+          if (name) setSignerName(name);
+        }
+        const icp =
+          (estimate.entity === "relic"
+            ? (data as { relic_profile?: { internal_client_profile?: { labor_rate?: number } } } | null)?.relic_profile
+                ?.internal_client_profile
+            : (data as { internal_client_profile?: { labor_rate?: number } } | null)?.internal_client_profile) || {};
+        const rate = Number(icp.labor_rate);
+        if (rate > 0) setDefaultLaborRate(rate);
+      });
     return () => { active = false; };
-  }, [detailUserEmail]);
+  }, [detailUserEmail, estimate.entity]);
 
   const [confirmDelete, setConfirmDelete] = useState(false);
 
@@ -1771,7 +1788,7 @@ export function EstimateDetail({ estimate, onUpdate, onDelete, section }: {
   function removeLine(i: number) { setLineItems(lineItems.filter((_, idx) => idx !== i)); markDirty(); }
 
   function addLabor() {
-    setLaborItems([...laborItems, { description: "", hours: 0, rate: 60, cost: 0 }]); markDirty();
+    setLaborItems([...laborItems, { description: "", hours: 0, rate: defaultLaborRate, cost: 0 }]); markDirty();
   }
   function updateLabor(i: number, field: keyof EstimateLaborItem, value: string | number) {
     const updated = [...laborItems];
