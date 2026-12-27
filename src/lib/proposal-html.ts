@@ -71,6 +71,7 @@ export function generateProposalHtml(
 
   if (project.entity === "relic") {
     const BRONZE = "#906a3a";
+    const GRAPHITE = "#5a594f";
     const INK = "#1a1a17";
     const MUTED = "#6b6a63";
     const BORDER = "#e5e0d8";
@@ -129,9 +130,9 @@ export function generateProposalHtml(
     </table>
   </div>
 
-  <!-- Title bar — bronze, Blueprint "Proposal" label + digit-cell number.
+  <!-- Title bar — graphite, Blueprint "Proposal" label + digit-cell number.
        Explicit gutter <td> ensures Gmail/Outlook keep real space. -->
-  <div style="background:${BRONZE};color:#fff;padding:16px 32px;">
+  <div style="background:${GRAPHITE};color:#fff;padding:16px 32px;">
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
       <tr>
         <td style="vertical-align:middle;width:1%;white-space:nowrap;">
@@ -762,6 +763,7 @@ export function generateEstimateProposalHtml({
   // approveUrl, hideAcceptance, forEmail and cover-page behavior.
   if (isRelic) {
     const BRONZE = "#906a3a";
+    const GRAPHITE = "#5a594f";
     const INK = "#1a1a17";
     const MUTED = "#6b6a63";
     const BORDER = "#e5e0d8";
@@ -789,7 +791,7 @@ export function generateEstimateProposalHtml({
     // Shared title bar + masthead block, reused on both the cover and the
     // body card.
     const titleBar = `
-      <div style="background:${BRONZE};color:#fff;padding:16px 32px;">
+      <div style="background:${GRAPHITE};color:#fff;padding:16px 32px;">
         <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
           <tr>
             <td style="vertical-align:middle;width:1%;white-space:nowrap;">
@@ -1158,6 +1160,7 @@ export function generateMasterProposalHtml({
   const isRelicMaster = (first?.entity || activeBuilds[0]?.estimate?.entity) === "relic";
   if (isRelicMaster) {
     const BRONZE = "#906a3a";
+    const GRAPHITE = "#5a594f";
     const INK = "#1a1a17";
     const MUTED = "#6b6a63";
     const BORDER = "#e5e0d8";
@@ -1198,7 +1201,7 @@ export function generateMasterProposalHtml({
       </div>
 
       <!-- Title bar — Blueprint "Proposal" label + date on the right -->
-      <div style="background:${BRONZE};color:#fff;padding:16px 32px;">
+      <div style="background:${GRAPHITE};color:#fff;padding:16px 32px;">
         <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
           <tr>
             <td style="vertical-align:middle;width:1%;white-space:nowrap;">
