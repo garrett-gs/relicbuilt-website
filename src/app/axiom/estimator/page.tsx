@@ -1484,6 +1484,7 @@ export function EstimateDetail({ estimate, onUpdate, onDelete, section }: {
   const [vendorName, setVendorName] = useState(estimate.vendor_name || "");
   const [catalog, setCatalog] = useState<CatalogItem[]>([]);
   const [catalogSearch, setCatalogSearch] = useState("");
+  const [showNewItem, setShowNewItem] = useState(false);
   // The whole pricing catalog (all products from inventory_items, populated
   // by receiving POs). Lets the search box find any item without first
   // picking a vendor.
@@ -2956,7 +2957,17 @@ Keep it concise with bullet points. This is for troubleshooting later.` },
         {/* Right: vendor catalog */}
         <div>
           <div className="mb-3">
-            <label className="text-xs uppercase tracking-wider text-muted block mb-1.5">Vendor Catalog</label>
+            <div className="flex items-end justify-between mb-1.5">
+              <label className="text-xs uppercase tracking-wider text-muted">Vendor Catalog</label>
+              <button
+                type="button"
+                onClick={() => setShowNewItem(true)}
+                className="text-accent text-xs flex items-center gap-1 hover:underline"
+                title="Add a new item to inventory and this estimate"
+              >
+                <Plus size={12} /> New item
+              </button>
+            </div>
             <select
               value={vendorId}
               onChange={(e) => { setVendorId(e.target.value); setCatalogSearch(""); }}
@@ -2966,7 +2977,7 @@ Keep it concise with bullet points. This is for troubleshooting later.` },
               {vendors.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
             </select>
             {vendors.length === 0 && (
-              <p className="text-xs text-muted mt-1">No vendors yet. Add one in <a href="/axiom/purchase-orders" className="text-accent underline">Purchase Orders → Vendors</a>.</p>
+              <p className="text-xs text-muted mt-1">No vendors yet. Add one in <a href="/axiom/inventory" className="text-accent underline">Inventory → Vendors</a>.</p>
             )}
           </div>
 
@@ -3016,6 +3027,19 @@ Keep it concise with bullet points. This is for troubleshooting later.` },
           )}
         </div>
       </div>
+
+      {showNewItem && (
+        <NewInventoryLineItemModal
+          vendorId={vendorId}
+          vendorName={vendorName}
+          onClose={() => setShowNewItem(false)}
+          onSaved={(line) => {
+            setLineItems((prev) => [...prev, line]);
+            markDirty();
+            setShowNewItem(false);
+          }}
+        />
+      )}
 
       {/* Labor */}
       <div>
@@ -3916,6 +3940,109 @@ function LoadQuoteModal({ total, currentProjectId, onClose, onLoad }: {
         <div className="flex gap-3">
           <Button onClick={handleLoad} disabled={!projectId || loading}>{loading ? "Loading..." : "Apply"}</Button>
           <Button variant="outline" onClick={onClose}>Cancel</Button>
+        </div>
+      </div>
+    </>
+  );
+}
+
+// ── New inventory item + line item modal ──────────────────────
+// A "+" inside the vendor catalog area lets you create a brand-new
+// inventory item and drop it onto the estimate in one shot. If a
+// vendor is picked, the new item is linked to it so it shows up in
+// that vendor's catalog going forward.
+
+function NewInventoryLineItemModal({
+  vendorId, vendorName, onClose, onSaved,
+}: {
+  vendorId: string;
+  vendorName: string;
+  onClose: () => void;
+  onSaved: (line: EstimateLineItem) => void;
+}) {
+  const [description, setDescription] = useState("");
+  const [itemNumber, setItemNumber] = useState("");
+  const [unit, setUnit] = useState("ea");
+  const [unitPrice, setUnitPrice] = useState("");
+  const [quantity, setQuantity] = useState("1");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  async function save() {
+    if (!description.trim()) { setError("Description is required."); return; }
+    setSaving(true);
+    setError("");
+    const price = Number(unitPrice) || 0;
+    const qty = Number(quantity) || 1;
+    try {
+      // 1) Add to inventory_items. If a vendor is picked, link it so
+      // it shows up in that vendor's catalog for future estimates/POs.
+      await axiom.from("inventory_items").insert({
+        description: description.trim(),
+        item_number: itemNumber.trim() || null,
+        unit,
+        unit_cost: price,
+        vendor_id: vendorId || null,
+        quantity_on_hand: 0,
+        active: true,
+      });
+      // 2) Append to the estimate's line items.
+      onSaved({
+        item_number: itemNumber.trim() || "",
+        description: description.trim(),
+        quantity: qty,
+        unit_price: price,
+        unit,
+      });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not save the item.");
+      setSaving(false);
+    }
+  }
+
+  return (
+    <>
+      <div className="fixed inset-0 bg-black/60 z-50" onClick={onClose} />
+      <div className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50 bg-background border border-border p-6 w-full max-w-md">
+        <div className="flex items-center justify-between mb-4">
+          <div>
+            <h2 className="text-lg font-heading font-bold">New Item</h2>
+            <p className="text-xs text-muted mt-0.5">
+              {vendorId ? <>Adds to inventory for <span className="text-foreground">{vendorName}</span> and this estimate.</> : <>Adds to inventory (no vendor) and this estimate.</>}
+            </p>
+          </div>
+          <button onClick={onClose} className="text-muted hover:text-foreground"><X size={18} /></button>
+        </div>
+        <div className="space-y-3">
+          <div>
+            <label className="text-xs uppercase tracking-wider text-muted block mb-1.5">Description <span className="text-accent ml-1">*</span></label>
+            <input autoFocus value={description} onChange={(e) => setDescription(e.target.value)} className="w-full bg-card border border-border px-4 py-3 text-foreground text-sm focus:outline-none focus:border-accent" placeholder="e.g. 3/4 Birch Ply" />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="text-xs uppercase tracking-wider text-muted block mb-1.5">Item #</label>
+              <input value={itemNumber} onChange={(e) => setItemNumber(e.target.value)} className="w-full bg-card border border-border px-4 py-3 text-foreground text-sm font-mono focus:outline-none focus:border-accent" placeholder="optional" />
+            </div>
+            <div>
+              <label className="text-xs uppercase tracking-wider text-muted block mb-1.5">Unit</label>
+              <input value={unit} onChange={(e) => setUnit(e.target.value)} className="w-full bg-card border border-border px-4 py-3 text-foreground text-sm focus:outline-none focus:border-accent" placeholder="ea, bd ft, lbs…" />
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="text-xs uppercase tracking-wider text-muted block mb-1.5">Unit Price</label>
+              <input type="number" step="0.01" value={unitPrice} onChange={(e) => setUnitPrice(e.target.value)} className="w-full bg-card border border-border px-4 py-3 text-foreground text-sm font-mono focus:outline-none focus:border-accent" placeholder="0.00" />
+            </div>
+            <div>
+              <label className="text-xs uppercase tracking-wider text-muted block mb-1.5">Qty on estimate</label>
+              <input type="number" step="1" value={quantity} onChange={(e) => setQuantity(e.target.value)} className="w-full bg-card border border-border px-4 py-3 text-foreground text-sm font-mono focus:outline-none focus:border-accent" />
+            </div>
+          </div>
+          {error && <p className="text-xs text-red-500">{error}</p>}
+          <div className="flex gap-3 pt-2">
+            <Button onClick={save} disabled={saving || !description.trim()}>{saving ? "Saving…" : "Add to inventory + estimate"}</Button>
+            <Button variant="outline" onClick={onClose}>Cancel</Button>
+          </div>
         </div>
       </div>
     </>
