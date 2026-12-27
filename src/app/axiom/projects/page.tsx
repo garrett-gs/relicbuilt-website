@@ -3065,51 +3065,60 @@ function ProposalTab({ project, linkedEstimateId, onUpdate, onPreview }: {
       {/* Images (cover + gallery + final drawing) */}
       <div className="bg-card border border-border border-t-2 border-t-accent/30">
         <div className="px-4 py-3 border-b border-border text-xs font-semibold uppercase tracking-[0.1em] text-foreground">Imagery</div>
-        <div className="p-4 space-y-4">
+        <div className="p-4 space-y-5">
+          {/* Cover */}
           <div>
-            <label className="block text-[10px] uppercase tracking-[0.14em] text-muted font-bold mb-1">Cover image URL</label>
-            <input
-              value={cover}
-              onChange={(e) => setCover(e.target.value)}
-              placeholder="https://…"
-              className="w-full border border-border px-3 py-2 text-sm font-mono text-foreground bg-background focus:outline-none focus:border-accent"
-            />
-          </div>
-          <div>
-            <label className="block text-[10px] uppercase tracking-[0.14em] text-muted font-bold mb-1">Final drawing URL</label>
-            <input
-              value={finalDrawing}
-              onChange={(e) => setFinalDrawing(e.target.value)}
-              placeholder="https://…"
-              className="w-full border border-border px-3 py-2 text-sm font-mono text-foreground bg-background focus:outline-none focus:border-accent"
-            />
-          </div>
-          <div>
-            <div className="flex items-center justify-between mb-2">
-              <label className="text-[10px] uppercase tracking-[0.14em] text-muted font-bold">Project images (gallery)</label>
-              <Button size="sm" variant="outline" onClick={() => setImages([...images, ""])}>
-                <Plus size={12} className="mr-1" /> Add image
-              </Button>
-            </div>
-            {images.length === 0 ? (
-              <p className="text-xs text-muted italic">None yet.</p>
+            <label className="block text-[10px] uppercase tracking-[0.14em] text-muted font-bold mb-2">Cover image</label>
+            {cover ? (
+              <div className="flex items-start gap-3">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={cover} alt="Cover" className="w-40 h-28 object-cover border border-border" />
+                <button onClick={() => setCover("")} className="axiom-btn px-2 py-1 text-xs text-muted hover:text-foreground">
+                  Remove
+                </button>
+              </div>
             ) : (
-              <div className="space-y-2">
+              <ImageUpload onUploaded={(url) => setCover(url)} label="Attach cover image" />
+            )}
+          </div>
+
+          {/* Final drawing */}
+          <div>
+            <label className="block text-[10px] uppercase tracking-[0.14em] text-muted font-bold mb-2">Final drawing</label>
+            {finalDrawing ? (
+              <div className="flex items-start gap-3">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={finalDrawing} alt="Final drawing" className="w-40 h-28 object-cover border border-border" />
+                <button onClick={() => setFinalDrawing("")} className="axiom-btn px-2 py-1 text-xs text-muted hover:text-foreground">
+                  Remove
+                </button>
+              </div>
+            ) : (
+              <ImageUpload onUploaded={(url) => setFinalDrawing(url)} label="Attach final drawing" />
+            )}
+          </div>
+
+          {/* Gallery */}
+          <div>
+            <label className="block text-[10px] uppercase tracking-[0.14em] text-muted font-bold mb-2">Project images (gallery)</label>
+            {images.length > 0 && (
+              <div className="grid grid-cols-4 gap-2 mb-3">
                 {images.map((url, i) => (
-                  <div key={i} className="flex items-center gap-2">
-                    <input
-                      value={url}
-                      onChange={(e) => { const u = [...images]; u[i] = e.target.value; setImages(u); }}
-                      placeholder="https://…"
-                      className="flex-1 border border-border px-3 py-1.5 text-xs font-mono text-foreground bg-background focus:outline-none focus:border-accent"
-                    />
-                    <button onClick={() => setImages(images.filter((_, j) => j !== i))} className="text-muted hover:text-foreground" aria-label="Remove image">
-                      <X size={14} />
+                  <div key={i} className="relative group aspect-video border border-border">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={url} alt="" className="w-full h-full object-cover" />
+                    <button
+                      onClick={() => setImages(images.filter((_, j) => j !== i))}
+                      className="absolute top-1 right-1 bg-background/90 border border-border p-1 opacity-0 group-hover:opacity-100 transition-opacity"
+                      aria-label="Remove image"
+                    >
+                      <X size={12} />
                     </button>
                   </div>
                 ))}
               </div>
             )}
+            <ImageUpload onUploaded={(url) => setImages([...images, url])} label="Add gallery image" />
           </div>
         </div>
       </div>
@@ -3153,37 +3162,35 @@ function ProposalTab({ project, linkedEstimateId, onUpdate, onPreview }: {
 
       {/* Attachments */}
       <div className="bg-card border border-border border-t-2 border-t-accent/30">
-        <div className="px-4 py-3 border-b border-border flex items-center justify-between">
-          <span className="text-xs font-semibold uppercase tracking-[0.1em] text-foreground">Client documents</span>
-          <Button size="sm" variant="outline" onClick={() => setDocuments([...documents, { name: "", url: "" }])}>
-            <Plus size={12} className="mr-1" /> Add document
-          </Button>
-        </div>
-        <div className="p-4">
-          {documents.length === 0 ? (
-            <p className="text-sm text-muted italic">No documents attached. Add a drawing PDF, finish spec sheet, or similar.</p>
-          ) : (
+        <div className="px-4 py-3 border-b border-border text-xs font-semibold uppercase tracking-[0.1em] text-foreground">Client documents</div>
+        <div className="p-4 space-y-3">
+          {documents.length > 0 && (
             <div className="space-y-2">
               {documents.map((d, i) => (
-                <div key={i} className="flex items-center gap-2">
+                <div key={i} className="flex items-center gap-3 bg-background border border-border px-3 py-2">
+                  <FileText size={14} className="text-muted shrink-0" />
                   <input
                     value={d.name || ""}
                     onChange={(e) => { const u = [...documents]; u[i] = { ...u[i], name: e.target.value }; setDocuments(u); }}
                     placeholder="Document name"
-                    className="w-56 border border-border px-3 py-1.5 text-sm text-foreground bg-background focus:outline-none focus:border-accent"
+                    className="flex-1 border-0 bg-transparent text-sm text-foreground focus:outline-none px-0"
                   />
-                  <input
-                    value={d.url || ""}
-                    onChange={(e) => { const u = [...documents]; u[i] = { ...u[i], url: e.target.value }; setDocuments(u); }}
-                    placeholder="https://…"
-                    className="flex-1 border border-border px-3 py-1.5 text-xs font-mono text-foreground bg-background focus:outline-none focus:border-accent"
-                  />
+                  <a href={d.url} target="_blank" rel="noopener noreferrer" className="text-xs text-muted hover:text-foreground">
+                    View
+                  </a>
                   <button onClick={() => setDocuments(documents.filter((_, j) => j !== i))} className="text-muted hover:text-foreground" aria-label="Remove document">
                     <X size={14} />
                   </button>
                 </div>
               ))}
             </div>
+          )}
+          <FileUpload
+            onUploaded={(file) => setDocuments([...documents, { name: file.name, url: file.url }])}
+            label="Attach document"
+          />
+          {documents.length === 0 && (
+            <p className="text-xs text-muted italic">PDFs, drawings, finish specs — anything the client needs to see.</p>
           )}
         </div>
       </div>
