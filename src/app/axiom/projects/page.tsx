@@ -2937,7 +2937,16 @@ function ProposalTab({ project, linkedEstimateId, onUpdate, onPreview }: {
   const [depositPct, setDepositPct] = useState<string>(
     project.proposal_deposit_percent != null ? String(project.proposal_deposit_percent) : "50"
   );
-  const [validUntil, setValidUntil] = useState(project.proposal_expires_at || "");
+  // Default to 30 days from today whenever the Relic doesn't have a saved
+  // valid-until yet. The debounced autosave below persists it, so the field
+  // isn't just a display default — it lands in proposal_expires_at too.
+  const [validUntil, setValidUntil] = useState(() => {
+    if (project.proposal_expires_at) return project.proposal_expires_at;
+    return new Date(Date.now() + 30 * 86400000).toISOString().split("T")[0];
+  });
+  // Once a proposal has been sent or approved, the valid-until is locked —
+  // it represents the window the client was actually told about.
+  const validUntilLocked = project.proposal_status === "sent" || project.proposal_status === "approved";
 
   useEffect(() => {
     axiom
@@ -3257,10 +3266,17 @@ function ProposalTab({ project, linkedEstimateId, onUpdate, onPreview }: {
             </div>
             <div>
               <label className="block text-[10px] uppercase tracking-[0.14em] text-muted font-bold mb-1">Valid until</label>
-              <DateField
-                value={validUntil}
-                onChange={(v) => setValidUntil(v || "")}
-              />
+              {validUntilLocked ? (
+                <div className="flex items-center gap-2 px-3 py-2 border border-border bg-background/50 text-sm font-mono text-foreground">
+                  {validUntil ? formatDate(validUntil) : "—"}
+                  <span className="text-[10px] uppercase tracking-[0.14em] text-muted font-bold ml-1">Locked (sent)</span>
+                </div>
+              ) : (
+                <DateField
+                  value={validUntil}
+                  onChange={(v) => setValidUntil(v || "")}
+                />
+              )}
             </div>
           </div>
         </div>
