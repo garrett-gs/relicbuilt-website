@@ -186,12 +186,16 @@ interface LinkedEstimate {
   images?: string[];
 }
 
-function EstimatePanel({ projectId }: { projectId: string }) {
+function EstimatePanel({ projectId, reloadKey = 0 }: { projectId: string; reloadKey?: number }) {
   const [estimate, setEstimate] = useState<LinkedEstimate | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [open, setOpen] = useState(false);
   const router = useRouter();
 
+  // Re-fetch whenever reloadKey bumps — the EstimateEditor above this panel
+  // calls its onChange after every save, which the parent turns into a key
+  // tick so the totals summary and line-item breakdown always reflect the
+  // latest numbers instead of what loaded on mount.
   useEffect(() => {
     if (!projectId) return;
     axiom.from("estimates")
@@ -204,7 +208,7 @@ function EstimatePanel({ projectId }: { projectId: string }) {
         setEstimate((data?.[0] as LinkedEstimate) || null);
         setLoaded(true);
       });
-  }, [projectId]);
+  }, [projectId, reloadKey]);
 
   // Nothing to show for manually-created projects with no linked estimate.
   if (!loaded || !estimate) return null;
@@ -1349,6 +1353,10 @@ function ProjectDetail({ project, onUpdate, onDelete, onTogglePortal, onGenerate
   const [linkedEstimateId, setLinkedEstimateId] = useState<string | null>(null);
   const [estimateDrawerOpen, setEstimateDrawerOpen] = useState(false);
   const [buildingEstimate, setBuildingEstimate] = useState(false);
+  // Bumped whenever the inline EstimateEditor or the drawer save, so the
+  // summary panel below (and anything else that caches estimate data) can
+  // refetch instead of showing stale totals.
+  const [estimateTick, setEstimateTick] = useState(0);
   useEffect(() => {
     if (!project.id) return;
     axiom.from("estimates")
@@ -2092,8 +2100,8 @@ function ProjectDetail({ project, onUpdate, onDelete, onTogglePortal, onGenerate
       {skin && linkedEstimateId && visited.has("estimate") && (
         <EstimateEditor
           estimateId={linkedEstimateId}
-          onChange={() => { onUpdate({}); records.reload(); }}
-          onDeleted={() => { setLinkedEstimateId(null); records.reload(); }}
+          onChange={() => { onUpdate({}); records.reload(); setEstimateTick((t) => t + 1); }}
+          onDeleted={() => { setLinkedEstimateId(null); records.reload(); setEstimateTick((t) => t + 1); }}
         />
       )}
 
@@ -2101,7 +2109,7 @@ function ProjectDetail({ project, onUpdate, onDelete, onTogglePortal, onGenerate
         <EstimateDrawer
           estimateId={linkedEstimateId}
           onClose={() => setEstimateDrawerOpen(false)}
-          onChange={() => { onUpdate({}); }}
+          onChange={() => { onUpdate({}); setEstimateTick((t) => t + 1); }}
         />
       )}
       </>)}
@@ -2551,7 +2559,7 @@ function ProjectDetail({ project, onUpdate, onDelete, onTogglePortal, onGenerate
 
       {pane("estimate", <>
       {/* Linked estimate — collapsible materials / labor / images for context */}
-      <EstimatePanel projectId={project.id} />
+      <EstimatePanel projectId={project.id} reloadKey={estimateTick} />
 
       <ChangeOrdersPanel projectId={project.id} />
       </>)}
