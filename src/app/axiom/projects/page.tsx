@@ -819,7 +819,18 @@ export default function ProjectsPage() {
               onDelete={() => deleteProject(selected.id)}
               onTogglePortal={() => togglePortal(selected)}
               onGenerateInvoice={() => generateInvoice(selected)}
-              onGenerateProposal={() => setShowProposal(true)}
+              onGenerateProposal={(pending) => {
+                // Let the caller hand us a patch of edits that haven't been
+                // persisted yet (the Proposal tab does this on Preview so
+                // the modal reflects what's on screen, not what's in the DB
+                // 600ms later). Apply to `selected` synchronously so the
+                // ProposalPreview render that follows this setState sees it.
+                if (pending && selected) {
+                  setSelected({ ...selected, ...pending });
+                  updateProject(selected.id, pending);
+                }
+                setShowProposal(true);
+              }}
               onGenerateRecap={() => openRecap(selected)}
               onComplete={() => moveProject(selected.id, "complete")}
               onMakeActive={() => moveProject(selected.id, "in_progress")}
@@ -1262,7 +1273,7 @@ function ProjectDetail({ project, onUpdate, onDelete, onTogglePortal, onGenerate
   onDelete: () => void;
   onTogglePortal: () => void;
   onGenerateInvoice: () => void;
-  onGenerateProposal: () => void;
+  onGenerateProposal: (pending?: Partial<CustomWork>) => void;
   onGenerateRecap: () => void;
   onComplete: () => void;
   onMakeActive: () => void;
@@ -2793,7 +2804,7 @@ function ProjectDetail({ project, onUpdate, onDelete, onTogglePortal, onGenerate
       {/* Actions */}
       <div className="flex gap-3 pt-4 border-t border-border flex-wrap">
         <SaveButton dirty={dirty} saved={saved} onClick={save} />
-        <Button variant="outline" onClick={onGenerateProposal}>
+        <Button variant="outline" onClick={() => onGenerateProposal()}>
           <ClipboardList size={14} className="mr-1" /> Generate Proposal
         </Button>
         <Button variant="outline" onClick={onGenerateInvoice}>
@@ -2906,8 +2917,11 @@ function ProposalTab({ project, linkedEstimateId, onUpdate, onPreview }: {
   onUpdate: (u: Partial<CustomWork>) => void;
   // Opens the real client-facing proposal modal (RelicProposalDocument) —
   // the same one the Overview's "Generate Proposal" button opens, so the
-  // Proposal tab and the Overview CTA always render identically.
-  onPreview: () => void;
+  // Proposal tab and the Overview CTA always render identically. Accepts
+  // a pending patch that gets applied to `selected` synchronously so the
+  // modal renders with what's on screen, not with DB state from before
+  // the last upload/edit.
+  onPreview: (pending?: Partial<CustomWork>) => void;
 }) {
   const [biz, setBiz] = useState<Partial<Settings> | null>(null);
   const [est, setEst] = useState<{ number: string; total: number } | null>(null);
@@ -3259,9 +3273,11 @@ function ProposalTab({ project, linkedEstimateId, onUpdate, onPreview }: {
         <div className="flex-1" />
         <Button
           onClick={() => {
-            // Flush every tracked field now so the preview reflects what's
-            // on screen, not just what the 600ms debounce has saved.
-            onUpdate({
+            // Hand the latest form state straight to the preview opener.
+            // Parent applies it to `selected` synchronously so the modal
+            // renders what's on screen (including any photo you just
+            // uploaded) — then persists it in the background.
+            onPreview({
               proposal_scope: { body: scope, included: true },
               proposal_highlights: highlights,
               proposal_notes: notes,
@@ -3269,12 +3285,12 @@ function ProposalTab({ project, linkedEstimateId, onUpdate, onPreview }: {
               proposal_cover_image_url: cover,
               proposal_final_drawing_url: finalDrawing,
               proposal_images: images,
+              proposal_images_included: true,
               proposal_documents: documents,
               proposal_schedule: { items: schedule, included: true },
               proposal_deposit_percent: depositPct === "" ? undefined : Number(depositPct),
               proposal_expires_at: validUntil || undefined,
             });
-            onPreview();
           }}
           variant="outline"
         >
