@@ -10,19 +10,22 @@ function esc(s: string): string {
     .replace(/"/g, "&quot;");
 }
 
+// Axiom's actual home. NEXT_PUBLIC_SITE_URL is the pay subdomain in this
+// deploy (pay.wallflower-relic.com), so it cannot be used for deep links.
+const AXIOM_URL = "https://axiom.relicbuilt.com";
+
 function adminNotifyHtml(opts: {
   clientName: string;
   projectName: string;
   reason: string;
-  siteUrl: string;
   projectId: string;
   bizName: string;
 }) {
-  const { clientName, projectName, reason, siteUrl, projectId, bizName } = opts;
+  const { clientName, projectName, reason, projectId, bizName } = opts;
   return `
 <div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;margin:0 auto;color:#222;">
   <div style="padding:16px 24px;border-bottom:3px solid #906a3a;margin-bottom:0;">
-    <img src="${siteUrl}/brand/relic/wordmark.png" alt="${esc(bizName)}" style="height:40px;object-fit:contain;display:block;" />
+    <img src="${AXIOM_URL}/brand/relic/wordmark.png" alt="${esc(bizName)}" style="height:40px;object-fit:contain;display:block;" />
   </div>
   <div style="padding:24px;">
     <p style="font-size:11px;text-transform:uppercase;letter-spacing:.14em;color:#888;margin:0 0 6px;">Proposal — Changes Requested</p>
@@ -30,7 +33,7 @@ function adminNotifyHtml(opts: {
     <div style="background:#fff7e6;border:1px solid #f3dca7;padding:14px 18px;margin:0 0 20px;font-size:14px;color:#5a4a1b;line-height:1.6;">
       ${reason ? esc(reason).replace(/\n/g, "<br/>") : "<em>No message provided.</em>"}
     </div>
-    <a href="${siteUrl}/axiom/projects?project=${projectId}" style="display:inline-block;background:#906a3a;color:#fff;text-decoration:none;padding:11px 22px;font-size:13px;font-weight:bold;text-transform:uppercase;letter-spacing:.05em;">Open in Axiom →</a>
+    <a href="${AXIOM_URL}/axiom/projects?project=${projectId}" style="display:inline-block;background:#906a3a;color:#fff;text-decoration:none;padding:11px 22px;font-size:13px;font-weight:bold;text-transform:uppercase;letter-spacing:.05em;">Open in Axiom →</a>
     <p style="font-size:12px;color:#aaa;margin-top:28px;">The proposal is marked <strong>declined</strong>. Revise it in the proposal tab, then click "Revise &amp; Resend" to re-open the client link.</p>
   </div>
 </div>`;
@@ -112,12 +115,10 @@ export async function POST(req: NextRequest) {
         }
         if (recipients.size === 0) recipients.add("garrett@relicbuilt.com");
 
-        const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://relicbuilt.com").trim().replace(/\/$/, "");
         const html = adminNotifyHtml({
           clientName: project.client_name || "Client",
           projectName: project.project_name || "a project",
           reason: trimmed,
-          siteUrl,
           projectId: project.id,
           bizName: profile.name,
         });
