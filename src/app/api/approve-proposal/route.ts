@@ -1,10 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { axiomAdmin } from "@/lib/axiom-admin";
 import { resolveEntityProfile } from "@/lib/entity-profile";
-
-// Axiom is RELIC — NEXT_PUBLIC_SITE_URL points at the pay subdomain (pay.wallflower-relic.com),
-// so Axiom deep-links must use this hardcoded host, not that env var.
-const AXIOM_URL = "https://axiom.relicbuilt.com";
+import { AXIOM_URL } from "@/lib/axiom-url";
 
 // RELIC wordmark rendered as styled text. The /brand/relic/wordmark.png asset
 // is actually the combined Wallflower RELIC logo — never use it in Axiom email.
@@ -243,10 +240,10 @@ export async function POST(req: NextRequest) {
 
     const sends: Promise<Response>[] = [];
 
-    // Email deposit invoice to client
-    const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://relicbuilt.com").trim().replace(/\/$/, "");
+    // Email deposit invoice to client. Pay link must live on Axiom's host —
+    // not pay.wallflower-relic.com, which NEXT_PUBLIC_SITE_URL points at.
     if (project.client_email && depositInvoice) {
-      const payUrl = `${siteUrl}/pay/${depositInvoice.id}`;
+      const payUrl = `${AXIOM_URL}/pay/${depositInvoice.id}`;
       const html = depositEmailHtml({
         clientName: project.client_name || "there",
         projectName: project.project_name,

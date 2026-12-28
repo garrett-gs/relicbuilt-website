@@ -57,9 +57,9 @@ export function generateProposalHtml(
   const accent = biz.accent || "#5b642e";
   const accentDark = biz.accent_dark || "#454d23";
   const stripeColor = accentDark;
-  const logoUrl = biz.logo_url ?? "https://axiom.relicbuilt.com/wr-logo-black.png";
-  const headerLogoW = biz.logo_width ?? 220; // was a hardcoded 440px
-  const website = biz.website ?? "wallflower-relic.com";
+  const logoUrl = biz.logo_url ?? "https://axiom.relicbuilt.com/relic-shield-gold.png";
+  const headerLogoW = biz.logo_width ?? 220;
+  const website = biz.website ?? "relicbuilt.com";
 
   const quotedAmount = project.quoted_amount || 0;
 
@@ -528,7 +528,7 @@ export function generateProposalHtml(
 
   <!-- Footer -->
   <div style="margin-top:36px;padding-top:14px;border-top:1px solid #eee;font-size:11px;color:#ccc;text-align:center;">
-    ${biz.footer || `Wallflower RELIC Creative Rentals and Custom Builds &nbsp;&middot;&nbsp; (402) 235-8179<br/><span style="display:inline-block;margin-top:5px;">wallflower-relic.com</span>`}
+    ${biz.footer || `RELIC &nbsp;&middot;&nbsp; Architectural Furnishings &amp; Objects<br/><span style="display:inline-block;margin-top:5px;">relicbuilt.com</span>`}
   </div>
 
 </div>`;
@@ -604,7 +604,7 @@ export function generateEstimateProposalHtml({
   // doesn't repeat.
   const coverImage = estimate.proposal_cover_image_url || "";
   const projectImages: string[] = (estimate.proposal_images || []).filter((u) => u !== coverImage);
-  const logoUrl = biz.logo_url ?? "https://axiom.relicbuilt.com/wr-logo-black.png";
+  const logoUrl = biz.logo_url ?? "https://axiom.relicbuilt.com/relic-shield-gold.png";
   const headerLogoW = biz.logo_width ?? 220; // was a hardcoded 440px
   const accent = biz.accent || "#5b642e";
   const accentDark = biz.accent_dark || "#454d23";
@@ -916,7 +916,7 @@ export function generateEstimateProposalHtml({
   ${acceptanceSection}
 
   <div style="margin-top:36px;padding-top:14px;border-top:1px solid #eee;font-size:11px;color:#ccc;text-align:center;">
-    ${biz.footer || `Wallflower RELIC Creative Rentals and Custom Builds &nbsp;&middot;&nbsp; (402) 235-8179<br/><span style="display:inline-block;margin-top:5px;">wallflower-relic.com</span>`}
+    ${biz.footer || `RELIC &nbsp;&middot;&nbsp; Architectural Furnishings &amp; Objects<br/><span style="display:inline-block;margin-top:5px;">relicbuilt.com</span>`}
   </div>
 
   </section>

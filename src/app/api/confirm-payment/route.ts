@@ -5,6 +5,7 @@ import { logProposalEvent, ipFromHeaders } from "@/lib/audit";
 import { notifyPaymentTeam } from "@/lib/notify-payment-team";
 import { axiomAdmin } from "@/lib/axiom-admin";
 import { deriveStatus, depositCovered } from "@/lib/invoice-balance";
+import { AXIOM_URL } from "@/lib/axiom-url";
 
 function money(n: number) {
   return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(n || 0);
@@ -365,7 +366,7 @@ export async function POST(req: NextRequest) {
       invoiceType: invoice.invoice_type || null,
       amount: totalPaid,
       method: sessionMethod === "ach" ? "ach" : "card",
-      origin: req.headers.get("origin") || `https://${req.headers.get("host") || "relicbuilt.com"}`,
+      origin: AXIOM_URL,
       projectId: depositProjectId,
     });
 

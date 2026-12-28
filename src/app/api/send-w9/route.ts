@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireTeamMember } from "@/lib/api-auth";
 import { axiomAdmin } from "@/lib/axiom-admin";
+import { AXIOM_URL } from "@/lib/axiom-url";
 
 // Sends Wallflower RELIC's signed W-9 to a customer as a courtesy, with a
 // personalized cover, and records the send on the customer + activity log.
@@ -66,12 +67,10 @@ export async function POST(req: NextRequest) {
       .select("biz_name,biz_phone,biz_email")
       .limit(1)
       .single();
-    const bizName = settings?.biz_name || "Wallflower RELIC";
+    const bizName = settings?.biz_name || "RELIC";
     const bizPhone = settings?.biz_phone || "";
 
-    const origin =
-      req.headers.get("origin") || `https://${req.headers.get("host") || "relicbuilt.com"}`;
-    const w9Url = `${origin}/api/w9`;
+    const w9Url = `${AXIOM_URL}/api/w9`;
 
     const firstName = (customer.name || "").trim().split(/\s+/)[0] || "there";
     const forWhom = companyName ? `${escape(companyName)}'s records` : "your records";
@@ -79,7 +78,7 @@ export async function POST(req: NextRequest) {
     const html = `
 <div style="font-family:Arial,Helvetica,sans-serif;max-width:600px;margin:0 auto;color:#222;background:#fff;">
   <div style="padding:20px 32px;border-bottom:3px solid #5b642e;">
-    <img src="https://axiom.relicbuilt.com/wr-logo-black.png" alt="${escape(bizName)}" style="height:36px;display:block;" />
+    <img src="https://axiom.relicbuilt.com/relic-shield-gold.png" alt="${escape(bizName)}" style="height:36px;display:block;" />
   </div>
   <div style="padding:32px;">
     <h2 style="margin:0 0 18px;font-size:22px;color:#111;">Our W-9</h2>

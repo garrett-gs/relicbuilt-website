@@ -26,6 +26,8 @@ interface BizInfo {
   biz_state?: string;
   biz_zip?: string;
   biz_phone?: string;
+  biz_website?: string;
+  logo_url?: string;
 }
 
 interface RecapData {
@@ -36,8 +38,11 @@ interface RecapData {
 }
 
 export function generateProjectRecapHtml({ project, receipts, invoices, biz }: RecapData): string {
-  const stripeColor = "#454d23";
-  const logoUrl = "https://axiom.relicbuilt.com/wr-logo-black.png";
+  const stripeColor = "#906a3a";
+  // Default to the RELIC shield — Axiom is RELIC, and the legacy
+  // wr-logo-black.png is the Wallflower RELIC combined logo.
+  const logoUrl = biz.logo_url || "https://axiom.relicbuilt.com/relic-shield-gold.png";
+  const website = biz.biz_website || "relicbuilt.com";
   const addressLine2 = [biz.biz_city, biz.biz_state, biz.biz_zip].filter(Boolean).join(", ");
 
   const materials: Material[] = project.materials || [];
@@ -127,14 +132,14 @@ export function generateProjectRecapHtml({ project, receipts, invoices, biz }: R
 
   <!-- Header -->
   <div style="display:flex;justify-content:space-between;align-items:flex-start;padding:36px 28px 24px;">
-    <img src="${logoUrl}" alt="Wallflower RELIC" style="height:36px;object-fit:contain;" />
+    <img src="${logoUrl}" alt="${esc(biz.biz_name || 'RELIC')}" style="height:36px;object-fit:contain;" />
     <div style="text-align:right;">
       <h1 style="margin:0 0 8px;font-size:28px;font-weight:bold;color:#111;letter-spacing:0.04em;">PROJECT RECAP</h1>
       ${biz.biz_name ? `<p style="margin:0;font-size:13px;font-weight:bold;color:#222;">${esc(biz.biz_name)}</p>` : ""}
       ${biz.biz_address ? `<p style="margin:2px 0;font-size:12px;color:#666;">${esc(biz.biz_address)}</p>` : ""}
       ${addressLine2 ? `<p style="margin:2px 0;font-size:12px;color:#666;">${esc(addressLine2)}</p>` : ""}
       ${biz.biz_phone ? `<p style="margin:4px 0 0;font-size:12px;color:#666;">${esc(biz.biz_phone)}</p>` : ""}
-      <p style="margin:2px 0;font-size:12px;color:#666;">wallflower-relic.com</p>
+      <p style="margin:2px 0;font-size:12px;color:#666;">${esc(website)}</p>
     </div>
   </div>
 
@@ -383,7 +388,7 @@ export function generateProjectRecapHtml({ project, receipts, invoices, biz }: R
 
   <!-- Footer -->
   <div style="margin-top:24px;padding:14px 28px;border-top:1px solid #eee;font-size:11px;color:#ccc;text-align:center;">
-    Wallflower RELIC &nbsp;&middot;&nbsp; (402) 235-8179 &nbsp;&middot;&nbsp; wallflower-relic.com
+    ${esc(biz.biz_name || "RELIC")}${biz.biz_phone ? ` &nbsp;&middot;&nbsp; ${esc(biz.biz_phone)}` : ""} &nbsp;&middot;&nbsp; ${esc(website)}
     <br><span style="font-size:10px;">Generated ${today}</span>
   </div>
 

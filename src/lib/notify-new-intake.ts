@@ -13,6 +13,7 @@
 // and logged, and never blocks the intake it was triggered from.
 
 import { axiomAdmin } from "@/lib/axiom-admin";
+import { AXIOM_URL } from "@/lib/axiom-url";
 
 // Owner alert address — Garrett wants every new request to hit this inbox
 // directly, on top of the daily digest.
@@ -62,12 +63,12 @@ export async function notifyNewIntake(input: NewIntakeInput): Promise<{ emailed:
     const bizName = settings?.biz_name || "Wallflower RELIC";
 
     const label = LABEL[input.kind];
-    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://relicbuilt.com";
     // Where the owner goes to act on it. Work orders live on the Wallflower
     // Hub; website estimate requests don't have a home record yet (Stage 2
-    // turns them into Lead Relics), so they point at the Relics board.
+    // turns them into Lead Relics), so they point at the Relics board. All
+    // Axiom URLs live on axiom.relicbuilt.com.
     const actionPath = input.kind === "work_order" ? "/axiom/wallflower" : "/axiom/projects";
-    const actionUrl = `${siteUrl}${actionPath}`;
+    const actionUrl = `${AXIOM_URL}${actionPath}`;
 
     const contactBits = [
       input.clientName ? `Client: ${input.clientName}` : "",
@@ -87,7 +88,7 @@ export async function notifyNewIntake(input: NewIntakeInput): Promise<{ emailed:
       const html = `
 <div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;margin:0 auto;color:#111;background:#fff;">
   <div style="padding:18px 28px;border-bottom:3px solid #5b642e;">
-    <img src="https://axiom.relicbuilt.com/wr-logo-black.png" alt="${esc(bizName)}" style="width:220px;max-width:60%;height:auto;display:block;" />
+    <img src="https://axiom.relicbuilt.com/relic-shield-gold.png" alt="${esc(bizName)}" style="width:220px;max-width:60%;height:auto;display:block;" />
   </div>
   <div style="padding:28px;">
     <p style="margin:0 0 6px;font-size:11px;text-transform:uppercase;letter-spacing:0.14em;color:#888;">New ${esc(label)}</p>

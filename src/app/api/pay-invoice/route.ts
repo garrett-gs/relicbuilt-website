@@ -60,7 +60,10 @@ export async function POST(req: NextRequest) {
     const baseCents = Math.round(total * 100);
     const feeCents = computeFeeCents(baseCents, method);
 
-    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://relicbuilt.com";
+    // Axiom is RELIC — Stripe success/cancel redirects must live on Axiom's
+    // host, not the pay.wallflower-relic.com subdomain NEXT_PUBLIC_SITE_URL
+    // points at.
+    const siteUrl = "https://axiom.relicbuilt.com";
     // Route payment to the account that owns this invoice's entity. If a Relic
     // invoice has no Relic Stripe key yet, refuse rather than bill Wallflower.
     let stripe;

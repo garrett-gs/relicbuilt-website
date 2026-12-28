@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { BusinessEntity } from "@/types/axiom";
 import { resolveEntityProfile, logoForPlacement } from "./entity-profile";
+import { AXIOM_URL } from "./axiom-url";
 
 // Server-side helper that emails the team when a payment lands. Used by
 // both the Stripe-redirect path (confirm-payment) and the manual
@@ -75,11 +76,11 @@ export async function notifyPaymentTeam(args: NotifyPaymentTeamArgs): Promise<vo
     const accent = profile.accent;
     const onAccent = profile.onAccent;
     const emailLogo = logoForPlacement(profile, "email");
-    const logoUrl = emailLogo.url || "https://axiom.relicbuilt.com/wr-logo-black.png";
+    const logoUrl = emailLogo.url || "https://axiom.relicbuilt.com/relic-shield-gold.png";
     const logoStyle = emailLogo.width
       ? `width:${emailLogo.width}px;max-width:100%;height:auto;display:block;`
       : "height:36px;display:block;";
-    const origin = args.origin || "https://relicbuilt.com";
+    const origin = args.origin || AXIOM_URL;
     const invoiceUrl = `${origin}/axiom/invoices`;
     const dateFormatted = new Date().toLocaleDateString("en-US", {
       month: "long",

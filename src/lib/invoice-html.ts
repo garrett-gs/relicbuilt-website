@@ -59,12 +59,12 @@ export function generateInvoiceHtml(
   // Invoice logo from branding assignment; falls back to the entity logo.
   // Sized by width when assigned, else the historic height:36px look.
   const invoiceLogo = logoForPlacement(profile, "invoice");
-  const logoUrl = profile ? invoiceLogo.url : "https://axiom.relicbuilt.com/wr-logo-black.png";
+  const logoUrl = profile ? invoiceLogo.url : "https://axiom.relicbuilt.com/relic-shield-gold.png";
   const logoStyle = invoiceLogo.width
     ? `width:${invoiceLogo.width}px;max-width:100%;height:auto;object-fit:contain;`
     : "height:36px;object-fit:contain;";
-  const website = profile ? (profile.website || "") : "wallflower-relic.com";
-  const footer = profile?.footer || "Wallflower RELIC  ·  (402) 235-8179  ·  wallflower-relic.com";
+  const website = profile ? (profile.website || "") : "relicbuilt.com";
+  const footer = profile?.footer || "RELIC  ·  relicbuilt.com";
   const accent = profile?.accent || "#5b642e";
   const onAccent = profile?.onAccent || "#fff";
   const stripeColor = profile?.invoiceBarBg || "#454d23";

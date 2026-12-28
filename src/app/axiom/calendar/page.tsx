@@ -6,6 +6,7 @@ import { useEntity } from "@/components/axiom/EntityProvider";
 import { Share2, Copy, Check, Calendar as CalIcon } from "lucide-react";
 import BuildCalendarGrid from "@/components/axiom/BuildCalendarGrid";
 import { loadMergedCalendarData, CalendarData } from "@/lib/calendar-data";
+import { AXIOM_URL } from "@/lib/axiom-url";
 
 export default function BuildCalendarPage() {
   const { entity } = useEntity();
@@ -34,11 +35,11 @@ export default function BuildCalendarPage() {
   }, []);
 
   const shareToken = shareTokens[entity];
-  const origin = typeof window !== "undefined" ? window.location.origin : "";
-  const host = typeof window !== "undefined" ? window.location.host : "";
-  const shareUrl = shareToken ? `${origin}/calendar/${shareToken}` : "";
-  const feedUrl = shareToken ? `${origin}/api/calendar-feed/${shareToken}` : "";
-  const webcalUrl = shareToken ? `webcal://${host}/api/calendar-feed/${shareToken}` : "";
+  // Axiom-shared calendar URLs always live on Axiom's host.
+  const AXIOM_HOST = AXIOM_URL.replace(/^https?:\/\//, "");
+  const shareUrl = shareToken ? `${AXIOM_URL}/calendar/${shareToken}` : "";
+  const feedUrl = shareToken ? `${AXIOM_URL}/api/calendar-feed/${shareToken}` : "";
+  const webcalUrl = shareToken ? `webcal://${AXIOM_HOST}/api/calendar-feed/${shareToken}` : "";
 
   async function saveTokens(next: Record<string, string>) {
     setBusy(true);

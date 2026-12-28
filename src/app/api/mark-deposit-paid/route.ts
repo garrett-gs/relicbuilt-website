@@ -5,6 +5,7 @@ import { notifyPaymentTeam } from "@/lib/notify-payment-team";
 import { requireTeamMember } from "@/lib/api-auth";
 import { axiomAdmin } from "@/lib/axiom-admin";
 import { amountDueNow, deriveStatus } from "@/lib/invoice-balance";
+import { AXIOM_URL } from "@/lib/axiom-url";
 
 interface EstimateLineItem { quantity?: number; unit_price?: number }
 interface EstimateLaborItem { cost?: number }
@@ -151,7 +152,7 @@ export async function POST(req: NextRequest) {
         invoiceType: depositInvoice.invoice_type || "standard",
         amount: depositPay,
         method: "manual",
-        origin: req.headers.get("origin") || `https://${req.headers.get("host") || "relicbuilt.com"}`,
+        origin: AXIOM_URL,
         projectId: customWorkId,
       });
     }

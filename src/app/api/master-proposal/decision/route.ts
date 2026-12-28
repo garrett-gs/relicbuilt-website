@@ -6,6 +6,7 @@ import { notifyNexusApproval } from "@/lib/notify-nexus-approval";
 import { notifyNexusBuildLink } from "@/lib/notify-nexus-build-link";
 import type { Estimate, BusinessEntity } from "@/types/axiom";
 import { axiomAdmin } from "@/lib/axiom-admin";
+import { AXIOM_URL } from "@/lib/axiom-url";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -231,7 +232,7 @@ async function notifyTeam(
     estimate.entity as BusinessEntity | undefined,
     settings as Parameters<typeof resolveEntityProfile>[1],
   );
-  const origin = opts.req.headers.get("origin") || `https://${opts.req.headers.get("host") || "relicbuilt.com"}`;
+  const origin = AXIOM_URL;
   const html = `
 <div style="font-family:Arial,Helvetica,sans-serif;max-width:520px;margin:0 auto;color:#111;">
   <div style="border-bottom:3px solid ${profile.accent};padding-bottom:10px;margin-bottom:16px;">

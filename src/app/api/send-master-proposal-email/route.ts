@@ -6,6 +6,7 @@ import { logProposalEvent, ipFromHeaders } from "@/lib/audit";
 import type { Estimate } from "@/types/axiom";
 import { requireTeamMember } from "@/lib/api-auth";
 import { axiomAdmin } from "@/lib/axiom-admin";
+import { AXIOM_URL } from "@/lib/axiom-url";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -130,8 +131,7 @@ export async function POST(req: NextRequest) {
     const buildArgs: MasterProposalBuild[] = builds.map((e) => ({ estimate: e, totals: calcTotals(e) }));
     const grandTotal = buildArgs.reduce((s, b) => s + b.totals.total, 0);
 
-    const origin = req.headers.get("origin") || `https://${req.headers.get("host") || "relicbuilt.com"}`;
-    const proposalUrl = `${origin}/proposal/master/${token}`;
+    const proposalUrl = `${AXIOM_URL}/proposal/master/${token}`;
     const expiresText = new Date(expiresAt).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
 
     // ── Render combined proposal PDF ─────────────────────────────────
@@ -147,7 +147,7 @@ export async function POST(req: NextRequest) {
         clientAddress,
         sentAt,
         expiresAt,
-        logoUrl: entity === "relic" ? `${origin}/relic-shield-gold.png` : (profile.logoUrl || undefined),
+        logoUrl: entity === "relic" ? `${AXIOM_URL}/relic-shield-gold.png` : (profile.logoUrl || undefined),
         brandName: profile.name,
       });
       const pdfBuffer = await renderHtmlToPdf(proposalHtml);

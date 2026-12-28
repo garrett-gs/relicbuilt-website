@@ -57,9 +57,9 @@ export function generatePOHtml(po: PurchaseOrder, forEmail = false, profile?: En
   const poLogo = logoForPlacement(profile, "po");
   const logoSrc = profile
     ? poLogo.url
-    : (forEmail ? "https://axiom.relicbuilt.com/wr-logo-black.png" : "/wr-logo-black.png");
+    : (forEmail ? "https://axiom.relicbuilt.com/relic-shield-gold.png" : "/relic-shield-gold.png");
   const logoWidth = poLogo.width ?? 180;
-  const footer = profile?.footer || "Wallflower RELIC &nbsp;&middot;&nbsp; (402) 235-8179 &nbsp;&middot;&nbsp; wallflower-relic.com";
+  const footer = profile?.footer || "RELIC &nbsp;&middot;&nbsp; relicbuilt.com";
 
   return `
     <div ${wrapper}>

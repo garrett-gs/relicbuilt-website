@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { axiomAdmin } from "@/lib/axiom-admin";
 import { resolveEntityProfile } from "@/lib/entity-profile";
+import { AXIOM_URL } from "@/lib/axiom-url";
 
 function esc(s: string): string {
   return String(s ?? "")
@@ -9,10 +10,6 @@ function esc(s: string): string {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
 }
-
-// Axiom's actual home. NEXT_PUBLIC_SITE_URL is the pay subdomain in this
-// deploy (pay.wallflower-relic.com), so it cannot be used for deep links.
-const AXIOM_URL = "https://axiom.relicbuilt.com";
 
 function adminNotifyHtml(opts: {
   clientName: string;

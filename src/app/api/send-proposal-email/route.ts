@@ -6,6 +6,7 @@ import { logProposalEvent, ipFromHeaders } from "@/lib/audit";
 import type { Estimate, ProposalHighlight, ProposalScope } from "@/types/axiom";
 import { requireTeamMember } from "@/lib/api-auth";
 import { axiomAdmin } from "@/lib/axiom-admin";
+import { AXIOM_URL } from "@/lib/axiom-url";
 
 // Allow up to 60 seconds for the PDF generation step. Vercel Hobby has a
 // 10s default, Pro has 300s. PDF render typically takes 3-5s.
@@ -83,8 +84,7 @@ export async function POST(req: NextRequest) {
 
     const totals = calcTotals(estimate);
     const total = totals.total;
-    const origin = req.headers.get("origin") || `https://${req.headers.get("host") || "relicbuilt.com"}`;
-    const proposalUrl = `${origin}/proposal/${estimate.proposal_token}`;
+    const proposalUrl = `${AXIOM_URL}/proposal/${estimate.proposal_token}`;
     const expiresText = estimate.proposal_expires_at
       ? new Date(estimate.proposal_expires_at).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })
       : "";
@@ -172,7 +172,7 @@ export async function POST(req: NextRequest) {
     ` : ""}
 
     <p style="font-size:12px;color:#999;margin:16px 0 0;text-align:center;line-height:1.6;">
-      Need our W-9 for your records? <a href="${origin}/api/w9" style="color:${profile.accent};font-weight:600;text-decoration:none;">Download it here</a> — it opens as our signed PDF, dated the day you grab it.
+      Need our W-9 for your records? <a href="${AXIOM_URL}/api/w9" style="color:${profile.accent};font-weight:600;text-decoration:none;">Download it here</a> — it opens as our signed PDF, dated the day you grab it.
     </p>
 
     <p style="font-size:13px;color:#888;margin:24px 0 0;line-height:1.6;">

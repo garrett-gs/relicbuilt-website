@@ -7,6 +7,7 @@ import { useAuth } from "@/components/axiom/AuthProvider";
 import { useEntity } from "@/components/axiom/EntityProvider";
 import { useAutosave } from "@/components/axiom/useAutosave";
 import { Customer, CustomerNote, Company, CustomWork, Invoice } from "@/types/axiom";
+import { AXIOM_URL } from "@/lib/axiom-url";
 import Button from "@/components/ui/Button";
 import SaveButton from "@/components/ui/SaveButton";
 import AddressAutocomplete from "@/components/ui/AddressAutocomplete";
@@ -743,9 +744,7 @@ function CompanyDetail({ company, contacts, projects, onDelete, onSelectContact,
 function CompanyPortalSection({ company, onUpdate }: { company: Company; onUpdate: (fields: Partial<Company>) => void }) {
   const [copied, setCopied] = useState(false);
 
-  const portalUrl = typeof window !== "undefined"
-    ? `${window.location.origin}/client/${company.portal_token}`
-    : "";
+  const portalUrl = `${AXIOM_URL}/client/${company.portal_token}`;
 
   async function enablePortal() {
     const token = crypto.randomUUID();
@@ -1067,7 +1066,7 @@ function CompanyForm({ onSubmit, onCancel }: { onSubmit: (f: Record<string, stri
       <div><label className={lbl}>Address</label><AddressAutocomplete value={form.address} onChange={(v) => set("address", v)} onSelect={(r) => set("address", r.formatted)} className={inp} /></div>
       <div className="grid grid-cols-2 gap-4">
         <div><label className={lbl}>Phone</label><input type="tel" value={form.phone} onChange={(e) => set("phone", formatPhone(e.target.value))} placeholder="(###) ###-####" className={inp} /></div>
-        <div><label className={lbl}>Website</label><input value={form.website} onChange={(e) => set("website", e.target.value)} placeholder="wallflower-relic.com" className={inp} /></div>
+        <div><label className={lbl}>Website</label><input value={form.website} onChange={(e) => set("website", e.target.value)} placeholder="example.com" className={inp} /></div>
       </div>
       <div className="flex gap-3">
         <Button onClick={() => onSubmit(form)} disabled={!form.name}>Add Company</Button>

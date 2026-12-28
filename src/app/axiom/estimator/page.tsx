@@ -19,6 +19,7 @@ import SaveButton from "@/components/ui/SaveButton";
 import DateField from "@/components/ui/DateField";
 import { cn, formatDate, formatDateTime } from "@/lib/utils";
 import { generateEstimateProposalHtml, generateMasterProposalHtml, composeClientAddress, type MasterProposalBuild } from "@/lib/proposal-html";
+import { AXIOM_URL } from "@/lib/axiom-url";
 import RecordNotesPanel from "@/components/axiom/RecordNotesPanel";
 import { fuzzyRank } from "@/lib/fuzzy-match";
 import { Plus, Trash2, X, ChevronDown, ChevronRight, ChevronLeft, CheckCircle2, Search, Package, MessageSquare, Send, Loader2, Sparkles, Hammer, ExternalLink, RefreshCw, Copy, FileText, Paperclip, Layers, List, Eye, FileUp, Lock } from "lucide-react";
@@ -1392,7 +1393,7 @@ export function EstimateDetail({ estimate, onUpdate, onDelete, section }: {
 
   function copyProposalUrl() {
     if (!proposalToken) return;
-    const url = `${window.location.origin}/proposal/${proposalToken}`;
+    const url = `${AXIOM_URL}/proposal/${proposalToken}`;
     navigator.clipboard.writeText(url).catch(() => {});
     alert(`Copied: ${url}`);
   }
@@ -2124,7 +2125,7 @@ export function EstimateDetail({ estimate, onUpdate, onDelete, section }: {
         biz: proposalBiz(entity, settings),
         clientCompany,
         clientAddress: clientAddr,
-        logoUrl: entity === "relic" ? `${window.location.origin}/relic-shield-gold.png` : undefined,
+        logoUrl: entity === "relic" ? `${AXIOM_URL}/relic-shield-gold.png` : undefined,
       });
 
       const html = `

@@ -10,6 +10,7 @@ import StatusChip, { toneFor } from "@/components/axiom/relic/StatusChip";
 import { useAutosave } from "@/components/axiom/useAutosave";
 import { Invoice, InvoiceLineItem, Payment, Settings } from "@/types/axiom";
 import { calcTotal, calcPaid, deriveStatus as calcStatus, lateFee, daysOverdue, amountDueWithLateFee } from "@/lib/invoice-balance";
+import { AXIOM_URL } from "@/lib/axiom-url";
 import Button from "@/components/ui/Button";
 import SaveButton from "@/components/ui/SaveButton";
 import { cn, formatPhone, formatRelicNumberForClient } from "@/lib/utils";
@@ -412,9 +413,8 @@ function InvoiceDetail({ invoice: init, onDelete, onPreview, onUpdate, userEmail
   const [paymentPreset, setPaymentPreset] = useState("Credit Card");
 
   // Client Pay page link — same base the emailed invoice uses, so what you copy
-  // here is the exact page the client gets.
-  const payBase = (process.env.NEXT_PUBLIC_SITE_URL || (typeof window !== "undefined" ? window.location.origin : "https://relicbuilt.com")).replace(/\/+$/, "");
-  const payUrl = `${payBase}/pay/${init.id}`;
+  // here is the exact page the client gets. Always Axiom's host.
+  const payUrl = `${AXIOM_URL}/pay/${init.id}`;
 
   useEffect(() => {
     axiom.from("settings").select("categories").limit(1).single().then(({ data }) => {

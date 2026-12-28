@@ -8,6 +8,7 @@ import { notifyNexusApproval } from "@/lib/notify-nexus-approval";
 import { notifyNexusBuildLink } from "@/lib/notify-nexus-build-link";
 import type { Estimate, ProposalHighlight, ProposalScope } from "@/types/axiom";
 import { axiomAdmin } from "@/lib/axiom-admin";
+import { AXIOM_URL } from "@/lib/axiom-url";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -273,7 +274,6 @@ export async function POST(req: NextRequest) {
         // Last-resort fallback so we never silently skip the notification.
         if (recipients.size === 0) recipients.add("garrett@relicbuilt.com");
 
-        const origin = req.headers.get("origin") || `https://${req.headers.get("host") || "relicbuilt.com"}`;
         const acceptedAt = new Date().toLocaleString("en-US", {
           dateStyle: "long",
           timeStyle: "short",
@@ -282,7 +282,7 @@ export async function POST(req: NextRequest) {
         const bizNameInternal = internalProfile.name;
         const internalAccent = internalProfile.accent;
         const internalOnAccent = internalProfile.onAccent;
-        const internalLogo = internalProfile.logoUrl || "https://axiom.relicbuilt.com/wr-logo-black.png";
+        const internalLogo = internalProfile.logoUrl || "https://axiom.relicbuilt.com/relic-shield-gold.png";
         const paymentLine = estimate.entity === "relic"
           ? "The client approved this proposal. Open it in Axiom to proceed — the deposit is collected via the Stripe pay link."
           : "The client approved this proposal. Open it in Axiom to proceed — payment is handled in Nexus.";
@@ -306,7 +306,7 @@ export async function POST(req: NextRequest) {
     <p style="margin:0 0 20px;font-size:13px;color:#555;">
       ${paymentLine}
     </p>
-    <a href="${origin}/axiom/estimator" style="display:inline-block;background:${internalAccent};color:${internalOnAccent};padding:12px 24px;text-decoration:none;font-weight:bold;letter-spacing:0.06em;font-size:13px;text-transform:uppercase;">
+    <a href="${AXIOM_URL}/axiom/estimator" style="display:inline-block;background:${internalAccent};color:${internalOnAccent};padding:12px 24px;text-decoration:none;font-weight:bold;letter-spacing:0.06em;font-size:13px;text-transform:uppercase;">
       Open in Axiom →
     </a>
   </div>

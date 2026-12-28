@@ -35,6 +35,7 @@ import AddToPOModal, { AddToPOItem } from "@/components/ui/AddToPOModal";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { generateProposalHtml } from "@/lib/proposal-html";
+import { AXIOM_URL } from "@/lib/axiom-url";
 import { resolveEntityProfile, proposalBiz } from "@/lib/entity-profile";
 import { generateProjectRecapHtml } from "@/lib/project-recap-html";
 import RelicNotesPanel from "@/components/axiom/RelicNotesPanel";
@@ -591,17 +592,29 @@ export default function ProjectsPage() {
   }
 
   async function openRecap(project: CustomWork) {
-    // Load receipts, invoices, and biz settings in parallel
+    // Load receipts, invoices, and RELIC settings in parallel. Axiom project
+    // recaps are RELIC-branded regardless of the row's entity field, so map
+    // the resolved RELIC profile into the biz shape the recap template reads.
     const [receiptsRes, invoicesRes, settingsRes] = await Promise.all([
       axiom.from("receipts").select("*").eq("project_id", project.id).order("receipt_date", { ascending: false }),
       axiom.from("invoices").select("*").eq("custom_work_id", project.id).order("created_at"),
-      axiom.from("settings").select("biz_name,biz_phone,biz_address,biz_city,biz_state,biz_zip").limit(1).single(),
+      axiom.from("settings").select("relic_profile").limit(1).single(),
     ]);
+    const rp = resolveEntityProfile("relic", settingsRes.data || null);
     const html = generateProjectRecapHtml({
       project,
       receipts: receiptsRes.data || [],
       invoices: (invoicesRes.data || []) as Invoice[],
-      biz: settingsRes.data || {},
+      biz: {
+        biz_name: rp.name,
+        biz_address: rp.address,
+        biz_city: rp.city,
+        biz_state: rp.state,
+        biz_zip: rp.zip,
+        biz_phone: rp.phone,
+        biz_website: rp.website,
+        logo_url: rp.logoUrl,
+      },
     });
     const w = window.open("", "_blank");
     if (w) { w.document.write(html); w.document.close(); }
@@ -1547,7 +1560,7 @@ function ProjectDetail({ project, onUpdate, onDelete, onTogglePortal, onGenerate
     });
   }, [project.id]);
 
-  const portalClientUrl = `${typeof window !== "undefined" ? window.location.origin : ""}/axiom/portal/${project.portal_token}`;
+  const portalClientUrl = `${AXIOM_URL}/axiom/portal/${project.portal_token}`;
 
   async function sendApprovalRequest() {
     if (!approvalDesc.trim()) return;
@@ -1853,7 +1866,7 @@ function ProjectDetail({ project, onUpdate, onDelete, onTogglePortal, onGenerate
   useAutosave(dirty, rev, save);
 
   const portalUrl = project.portal_token
-    ? `${window.location.origin}/axiom/portal/${project.portal_token}`
+    ? `${AXIOM_URL}/axiom/portal/${project.portal_token}`
     : "";
 
   // Payment status for the header. RELIC reflects the linked Axiom invoice
@@ -3472,9 +3485,7 @@ function ProposalPreview({ project, onClose, userEmail }: {
     try {
       // Generate or reuse approval token
       const token = project.proposal_token || crypto.randomUUID().replace(/-/g, "");
-      // Axiom is RELIC — the approve link must be axiom.relicbuilt.com, never
-      // the pay.wallflower-relic.com subdomain we may be browsing from.
-      const approveUrl = `https://axiom.relicbuilt.com/approve/${token}`;
+      const approveUrl = `${AXIOM_URL}/approve/${token}`;
 
       // Save token + mark as sent
       await axiom.from("custom_work").update({
