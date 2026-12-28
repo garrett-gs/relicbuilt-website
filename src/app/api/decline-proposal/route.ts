@@ -19,13 +19,16 @@ function adminNotifyHtml(opts: {
   projectName: string;
   reason: string;
   projectId: string;
-  bizName: string;
 }) {
-  const { clientName, projectName, reason, projectId, bizName } = opts;
+  const { clientName, projectName, reason, projectId } = opts;
+  // RELIC wordmark rendered as styled text — the /brand/relic/wordmark.png
+  // asset is actually the combined Wallflower RELIC logo and must not be
+  // used in Axiom-originated email.
   return `
 <div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;margin:0 auto;color:#222;">
-  <div style="padding:16px 24px;border-bottom:3px solid #906a3a;margin-bottom:0;">
-    <img src="${AXIOM_URL}/brand/relic/wordmark.png" alt="${esc(bizName)}" style="height:40px;object-fit:contain;display:block;" />
+  <div style="padding:20px 24px;border-bottom:3px solid #906a3a;margin-bottom:0;">
+    <div style="font-family:Georgia,serif;font-size:26px;font-weight:bold;letter-spacing:0.18em;color:#1a1a17;">R E L I C</div>
+    <div style="font-size:10px;letter-spacing:0.22em;color:#906a3a;margin-top:4px;text-transform:uppercase;">Architectural Furnishings &amp; Objects</div>
   </div>
   <div style="padding:24px;">
     <p style="font-size:11px;text-transform:uppercase;letter-spacing:.14em;color:#888;margin:0 0 6px;">Proposal — Changes Requested</p>
@@ -120,7 +123,6 @@ export async function POST(req: NextRequest) {
           projectName: project.project_name || "a project",
           reason: trimmed,
           projectId: project.id,
-          bizName: profile.name,
         });
 
         await fetch("https://api.resend.com/emails", {
