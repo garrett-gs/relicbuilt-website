@@ -2950,6 +2950,7 @@ function ProposalTab({ project, linkedEstimateId, onUpdate, onPreview, estimateT
   const [highlights, setHighlights] = useState<ProposalHighlight[]>(project.proposal_highlights || []);
   const [notes, setNotes] = useState(project.proposal_notes || "");
   const [terms, setTerms] = useState(project.proposal_terms || "");
+  const [amendment, setAmendment] = useState(project.proposal_amendment || "");
   const [cover, setCover] = useState(project.proposal_cover_image_url || "");
   const [finalDrawing, setFinalDrawing] = useState(project.proposal_final_drawing_url || "");
   const [images, setImages] = useState<string[]>(project.proposal_images || []);
@@ -3013,6 +3014,7 @@ function ProposalTab({ project, linkedEstimateId, onUpdate, onPreview, estimateT
       if (JSON.stringify(project.proposal_highlights || []) !== JSON.stringify(highlights)) patch.proposal_highlights = highlights;
       if ((project.proposal_notes || "") !== notes) patch.proposal_notes = notes;
       if ((project.proposal_terms || "") !== terms) patch.proposal_terms = terms;
+      if ((project.proposal_amendment || "") !== amendment) patch.proposal_amendment = amendment;
       if ((project.proposal_cover_image_url || "") !== cover) patch.proposal_cover_image_url = cover;
       if ((project.proposal_final_drawing_url || "") !== finalDrawing) patch.proposal_final_drawing_url = finalDrawing;
       if (JSON.stringify(project.proposal_images || []) !== JSON.stringify(images)) patch.proposal_images = images;
@@ -3026,7 +3028,7 @@ function ProposalTab({ project, linkedEstimateId, onUpdate, onPreview, estimateT
     }, 600);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [scope, highlights, notes, terms, cover, finalDrawing, images, documents, schedule, depositPct, validUntil]);
+  }, [scope, highlights, notes, terms, amendment, cover, finalDrawing, images, documents, schedule, depositPct, validUntil]);
 
   const statusLabel =
     project.proposal_status === "declined" ? "Changes requested" :
@@ -3306,6 +3308,21 @@ function ProposalTab({ project, linkedEstimateId, onUpdate, onPreview, estimateT
               className="w-full border border-border px-3 py-2 text-sm text-foreground bg-background resize-y focus:outline-none focus:border-accent leading-relaxed min-h-[320px]"
             />
           </div>
+          <div>
+            <label className="block text-[10px] uppercase tracking-[0.14em] text-muted font-bold mb-1">
+              Specialty amendment <span className="text-muted font-normal normal-case tracking-normal">— optional, one-off addendum shown above the signature</span>
+            </label>
+            <textarea
+              value={amendment}
+              onChange={(e) => setAmendment(e.target.value)}
+              rows={4}
+              placeholder={`e.g. By signing below, the Client accepts this proposal, Relic LLC's standard Terms and Conditions, and the Delivery, Crane Lift & Installation amendment, including the Client's responsibility for the crane lift and for any damage that occurs during it.`}
+              className="w-full border border-border border-l-2 border-l-accent/70 px-3 py-2 text-sm text-foreground bg-background resize-y focus:outline-none focus:border-accent leading-relaxed"
+            />
+            {amendment && (
+              <p className="text-[11px] text-muted mt-1 italic">Prints in a bronze callout directly above the Approve button.</p>
+            )}
+          </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="block text-[10px] uppercase tracking-[0.14em] text-muted font-bold mb-1">Deposit %</label>
@@ -3357,6 +3374,7 @@ function ProposalTab({ project, linkedEstimateId, onUpdate, onPreview, estimateT
               proposal_highlights: highlights,
               proposal_notes: notes,
               proposal_terms: terms,
+              proposal_amendment: amendment,
               proposal_cover_image_url: cover,
               proposal_final_drawing_url: finalDrawing,
               proposal_images: images,
@@ -4098,6 +4116,17 @@ function RelicProposalDocument({
         <div className="px-10 pt-5 pb-6 print:px-8" style={{ borderTop: `1px solid ${BORDER}` }}>
           <div className="font-blueprint font-bold uppercase text-[13px] mb-2" style={{ color: BRONZE, letterSpacing: "0.1em" }}>Terms</div>
           <p className="text-[11.5px] whitespace-pre-wrap leading-relaxed" style={{ color: MUTED }}>{project.proposal_terms || biz.terms_text}</p>
+        </div>
+      )}
+
+      {/* Per-proposal specialty amendment — bronze callout directly above the
+          signature so the client reads it as part of what they're signing. */}
+      {project.proposal_amendment && (
+        <div className="px-10 pt-5 pb-5 print:px-8" style={{ borderTop: `1px solid ${BORDER}`, background: CREAM }}>
+          <div className="font-blueprint font-bold uppercase text-[13px] mb-2" style={{ color: BRONZE, letterSpacing: "0.1em" }}>Amendment</div>
+          <div className="px-4 py-3 text-[13px] whitespace-pre-wrap leading-relaxed" style={{ color: INK, borderLeft: `3px solid ${BRONZE}`, background: "#fff" }}>
+            {project.proposal_amendment}
+          </div>
         </div>
       )}
 

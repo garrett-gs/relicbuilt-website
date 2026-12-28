@@ -371,6 +371,17 @@ export default function ApprovePage() {
           </>
         )}
 
+        {/* Specialty amendment — per-proposal addendum, rendered right above
+            the signature so it's clearly part of what the client is signing. */}
+        {project.proposal_amendment && (
+          <div className="px-8 pt-6 pb-2">
+            <p className="text-[10px] font-bold uppercase tracking-wider mb-2" style={{ color: "#906a3a" }}>Amendment</p>
+            <div className="bg-amber-50 border-l-4 border-[#906a3a] px-4 py-3 text-sm text-gray-800 leading-relaxed whitespace-pre-wrap">
+              {project.proposal_amendment}
+            </div>
+          </div>
+        )}
+
         {/* Approve CTA */}
         <div className="px-8 py-8 border-t border-gray-200">
           {!showFeedback ? (

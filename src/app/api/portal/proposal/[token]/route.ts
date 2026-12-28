@@ -5,7 +5,7 @@ import { axiomAdmin } from "@/lib/axiom-admin";
 // (Approving goes through /api/approve-proposal.)
 
 const FIELDS =
-  "id,project_name,client_name,client_email,quoted_amount,proposal_status,proposal_approved_at,proposal_scope,proposal_cost_section,proposal_highlights,project_description,start_date,due_date";
+  "id,project_name,client_name,client_email,quoted_amount,proposal_status,proposal_approved_at,proposal_declined_at,proposal_decline_reason,proposal_amendment,proposal_scope,proposal_cost_section,proposal_highlights,project_description,start_date,due_date";
 
 export async function GET(_req: NextRequest, ctx: { params: Promise<{ token: string }> }) {
   const { token } = await ctx.params;

@@ -136,6 +136,10 @@ export interface CustomWork {
   proposal_documents?: ProposalDocument[];
   proposal_notes?: string;
   proposal_terms?: string;
+  // A per-proposal specialty amendment (e.g. "Delivery, Crane Lift & Installation
+  // amendment"). Rendered on the client-facing page directly above the Approve
+  // CTA so it's part of what they're signing on.
+  proposal_amendment?: string;
   proposal_deposit_percent?: number;
   proposal_sent_at?: string;
   proposal_expires_at?: string;
