@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { axiomAdmin } from "@/lib/axiom-admin";
+import { resolveEntityProfile } from "@/lib/entity-profile";
+import type { BusinessEntity } from "@/types/axiom";
 
 function esc(s: string): string {
   return String(s ?? "")
@@ -21,7 +23,7 @@ function adminNotifyHtml(opts: {
   return `
 <div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;margin:0 auto;color:#222;">
   <div style="padding:16px 24px;border-bottom:3px solid #906a3a;margin-bottom:0;">
-    <img src="${siteUrl}/wr-logo-black.png" alt="${esc(bizName)}" style="height:32px;object-fit:contain;display:block;" />
+    <img src="${siteUrl}/brand/relic/wordmark.png" alt="${esc(bizName)}" style="height:40px;object-fit:contain;display:block;" />
   </div>
   <div style="padding:24px;">
     <p style="font-size:11px;text-transform:uppercase;letter-spacing:.14em;color:#888;margin:0 0 6px;">Proposal — Changes Requested</p>
@@ -95,10 +97,15 @@ export async function POST(req: NextRequest) {
       try {
         const { data: settings } = await supabase
           .from("settings")
-          .select("biz_name,biz_email,team_members")
+          .select("biz_email,team_members,relic_profile")
           .limit(1)
           .single();
-        const bizName = settings?.biz_name || "Wallflower RELIC";
+        // Axiom is RELIC — every proposal notification goes out on the RELIC
+        // profile (Wallflower RELIC is a Nexus concept, not an Axiom brand).
+        const profile = resolveEntityProfile(
+          (project.entity as BusinessEntity | undefined) || "relic",
+          settings,
+        );
         const teamMembers: Array<{ name: string; email: string; notifications?: { portal_updates?: boolean } }> =
           settings?.team_members || [];
         const recipients = new Set<string>();
@@ -106,7 +113,7 @@ export async function POST(req: NextRequest) {
         for (const m of teamMembers) {
           if (m.email && m.notifications?.portal_updates !== false) recipients.add(m.email.trim());
         }
-        if (recipients.size === 0) recipients.add("garrett@wallflower-relic.com");
+        if (recipients.size === 0) recipients.add("garrett@relicbuilt.com");
 
         const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://relicbuilt.com").trim().replace(/\/$/, "");
         const html = adminNotifyHtml({
@@ -115,14 +122,14 @@ export async function POST(req: NextRequest) {
           reason: trimmed,
           siteUrl,
           projectId: project.id,
-          bizName,
+          bizName: profile.name,
         });
 
         await fetch("https://api.resend.com/emails", {
           method: "POST",
           headers: { Authorization: `Bearer ${resendKey}`, "Content-Type": "application/json" },
           body: JSON.stringify({
-            from: `${bizName} <notifications@relicbuilt.com>`,
+            from: `${profile.fromName} <${profile.fromEmail}>`,
             to: Array.from(recipients),
             subject: `Changes requested — ${project.project_name || project.client_name || "proposal"}`,
             html,

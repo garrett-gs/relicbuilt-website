@@ -5,6 +5,13 @@ import { useParams } from "next/navigation";
 import { CustomWork } from "@/types/axiom";
 import { CheckCircle, Loader2, MessageSquare } from "lucide-react";
 
+// Axiom is RELIC. Wallflower RELIC is a Nexus concept and must never appear
+// on an Axiom-rendered page. Logo is a repo asset; name / phone / website
+// come back from the portal route (settings-driven).
+const BRAND_LOGO = "/brand/relic/wordmark.png";
+const BRAND_ACCENT = "#906a3a"; // bronze
+const BRAND_ACCENT_DARK = "#1a1a17"; // ink
+
 function money(n: number) {
   return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(n || 0);
 }
@@ -28,16 +35,22 @@ export default function ApprovePage() {
   const [declining, setDeclining] = useState(false);
   const [declined, setDeclined] = useState(false);
   const [alreadyDeclined, setAlreadyDeclined] = useState(false);
+  const [brand, setBrand] = useState<{ name: string; phone: string; website: string }>({
+    name: "RELIC",
+    phone: "",
+    website: "relicbuilt.com",
+  });
 
   useEffect(() => {
     if (!token) return;
     fetch(`/api/portal/proposal/${encodeURIComponent(token)}`, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : { project: null }))
       .catch(() => ({ project: null }))
-      .then(async ({ project: data }: { project: CustomWork | null }) => {
+      .then(async ({ project: data, brand: b }: { project: CustomWork | null; brand?: { name: string; phone: string; website: string } }) => {
         setLoading(false);
         if (!data) { setNotFound(true); return; }
         setProject(data as CustomWork);
+        if (b) setBrand({ name: b.name || "RELIC", phone: b.phone || "", website: b.website || "relicbuilt.com" });
         if (data.proposal_status === "declined") {
           setAlreadyDeclined(true);
           return;
@@ -112,7 +125,7 @@ export default function ApprovePage() {
     setDeclining(false);
   }
 
-  const stripeColor = "#454d23";
+  const stripeColor = BRAND_ACCENT_DARK;
 
   // Loading state
   if (loading) {
@@ -128,10 +141,10 @@ export default function ApprovePage() {
     return (
       <div className="min-h-screen bg-gray-100 flex items-center justify-center p-6">
         <div className="bg-white max-w-md w-full p-10 text-center shadow-sm">
-          <img src="/wr-logo-black.png" alt="Wallflower RELIC" className="h-9 object-contain mx-auto mb-8 max-w-full" />
+          <img src={BRAND_LOGO} alt={brand.name} className="h-10 object-contain mx-auto mb-8 max-w-full" />
           <p className="text-gray-500 text-sm">This proposal link is invalid or has expired.</p>
           <p className="mt-2 text-xs text-gray-400">Please contact us if you believe this is an error.</p>
-          <p className="mt-6 text-xs text-gray-400">Wallflower RELIC &nbsp;&middot;&nbsp; (402) 235-8179</p>
+          <p className="mt-6 text-xs text-gray-400">{brand.name}{brand.phone ? ` ${"\u00A0·\u00A0"}${brand.phone}` : ""}</p>
         </div>
       </div>
     );
@@ -142,7 +155,7 @@ export default function ApprovePage() {
     return (
       <div className="min-h-screen bg-gray-100 flex items-center justify-center p-6">
         <div className="bg-white max-w-md w-full p-10 text-center shadow-sm">
-          <img src="/wr-logo-black.png" alt="Wallflower RELIC" className="h-9 object-contain mx-auto mb-8 max-w-full" />
+          <img src={BRAND_LOGO} alt={brand.name} className="h-10 object-contain mx-auto mb-8 max-w-full" />
           <div className="w-16 h-16 rounded-full bg-amber-100 flex items-center justify-center mx-auto mb-6">
             <MessageSquare size={30} className="text-amber-600" />
           </div>
@@ -163,7 +176,7 @@ export default function ApprovePage() {
             )}
           </p>
           <p className="mt-6 text-xs text-gray-400">
-            Questions? Call us at (402) 235-8179
+            {brand.phone ? `Questions? Call us at ${brand.phone}` : "Questions? Reply to the proposal email."}
           </p>
         </div>
       </div>
@@ -175,7 +188,7 @@ export default function ApprovePage() {
     return (
       <div className="min-h-screen bg-gray-100 flex items-center justify-center p-6">
         <div className="bg-white max-w-md w-full p-10 text-center shadow-sm">
-          <img src="/wr-logo-black.png" alt="Wallflower RELIC" className="h-9 object-contain mx-auto mb-8 max-w-full" />
+          <img src={BRAND_LOGO} alt={brand.name} className="h-10 object-contain mx-auto mb-8 max-w-full" />
           <div className="w-16 h-16 rounded-full bg-green-100 flex items-center justify-center mx-auto mb-6">
             <CheckCircle size={32} className="text-green-500" />
           </div>
@@ -189,7 +202,7 @@ export default function ApprovePage() {
               <a
                 href={`/pay/${payInfo.id}`}
                 className="block w-full text-center text-white font-bold py-4 px-6 rounded shadow-sm hover:opacity-90 transition-opacity"
-                style={{ background: "#5b642e" }}
+                style={{ background: BRAND_ACCENT }}
               >
                 Pay Deposit{payInfo.amount ? ` — ${money(payInfo.amount)}` : ""} &rarr;
               </a>
@@ -206,7 +219,7 @@ export default function ApprovePage() {
             </p>
           )}
           <p className="mt-6 text-xs text-gray-400">
-            Questions? Call us at (402) 235-8179
+            {brand.phone ? `Questions? Call us at ${brand.phone}` : "Questions? Reply to the proposal email."}
           </p>
         </div>
       </div>
@@ -218,7 +231,7 @@ export default function ApprovePage() {
     return (
       <div className="min-h-screen bg-gray-100 flex items-center justify-center p-6">
         <div className="bg-white max-w-md w-full p-10 text-center shadow-sm">
-          <img src="/wr-logo-black.png" alt="Wallflower RELIC" className="h-9 object-contain mx-auto mb-8 max-w-full" />
+          <img src={BRAND_LOGO} alt={brand.name} className="h-10 object-contain mx-auto mb-8 max-w-full" />
           <div className="w-16 h-16 rounded-full bg-green-100 flex items-center justify-center mx-auto mb-6">
             <CheckCircle size={32} className="text-green-500" />
           </div>
@@ -235,7 +248,7 @@ export default function ApprovePage() {
               <a
                 href={`/pay/${payInfo.id}`}
                 className="block w-full text-center text-white font-bold py-4 px-6 rounded shadow-sm hover:opacity-90 transition-opacity"
-                style={{ background: "#5b642e" }}
+                style={{ background: BRAND_ACCENT }}
               >
                 Pay Deposit{payInfo.amount ? ` — ${money(payInfo.amount)}` : ""} &rarr;
               </a>
@@ -250,8 +263,8 @@ export default function ApprovePage() {
             </p>
           )}
           <div className="border-t border-gray-100 pt-6">
-            <p className="text-xs text-gray-400">Wallflower RELIC</p>
-            <p className="text-xs text-gray-400">(402) 235-8179 &nbsp;&middot;&nbsp; wallflower-relic.com</p>
+            <p className="text-xs text-gray-400">{brand.name}</p>
+            <p className="text-xs text-gray-400">{[brand.phone, brand.website].filter(Boolean).join(" \u00A0·\u00A0 ")}</p>
           </div>
         </div>
       </div>
@@ -273,10 +286,10 @@ export default function ApprovePage() {
         {/* Header */}
         <div className="px-8 pt-8 pb-6">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/wr-logo-black.png" alt="Wallflower RELIC" className="h-10 object-contain object-left" />
+          <img src={BRAND_LOGO} alt={brand.name} className="h-12 object-contain object-left" />
           <div className="flex justify-between items-baseline mt-6">
             <h1 className="text-2xl font-bold text-gray-900 tracking-wide">PROPOSAL</h1>
-            <p className="text-xs text-gray-400">wallflower-relic.com</p>
+            <p className="text-xs text-gray-400">{brand.website}</p>
           </div>
         </div>
 
@@ -284,7 +297,7 @@ export default function ApprovePage() {
 
         {/* Client info */}
         <div className="px-8 py-6">
-          <p className="text-[10px] font-bold uppercase tracking-wider mb-2" style={{ color: "#5b642e" }}>Prepared For</p>
+          <p className="text-[10px] font-bold uppercase tracking-wider mb-2" style={{ color: BRAND_ACCENT }}>Prepared For</p>
           <p className="font-bold text-gray-900 text-lg">{project.client_name}</p>
           {project.client_email && <p className="text-sm text-gray-500 mt-0.5">{project.client_email}</p>}
         </div>
@@ -321,7 +334,7 @@ export default function ApprovePage() {
             <div className="px-8 py-5 border-b border-gray-100">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {highlights.map((h, i) => (
-                  <div key={i} className="border-l-4 pl-4 py-1" style={{ borderColor: "#5b642e" }}>
+                  <div key={i} className="border-l-4 pl-4 py-1" style={{ borderColor: BRAND_ACCENT }}>
                     <p className="font-semibold text-gray-900 text-sm mb-1">{h.title}</p>
                     <p className="text-sm text-gray-600 leading-relaxed">{h.body}</p>
                   </div>
@@ -402,7 +415,7 @@ export default function ApprovePage() {
                 onClick={handleApprove}
                 disabled={approving}
                 className="inline-flex items-center justify-center gap-2 px-8 py-3 text-white font-bold text-base disabled:opacity-60 hover:opacity-90 transition-opacity"
-                style={{ background: "#5b642e" }}
+                style={{ background: BRAND_ACCENT }}
               >
                 {approving ? (
                   <>
@@ -481,7 +494,7 @@ export default function ApprovePage() {
         {/* Footer */}
         <div className="px-8 pb-8">
           <p className="text-xs text-gray-300 text-center">
-            Wallflower RELIC &middot; (402) 235-8179 &middot; wallflower-relic.com
+            {[brand.name, brand.phone, brand.website].filter(Boolean).join(" · ")}
           </p>
         </div>
 

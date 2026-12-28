@@ -3514,12 +3514,11 @@ function ProposalPreview({ project, onClose, userEmail }: {
     setSendResult(null);
     if (!sendTo) setSendTo(project.client_email || "");
     const profile = resolveEntityProfile(project.entity, biz);
-    const bizName = profile.name || biz?.biz_name || "Wallflower RELIC";
     const firstName = (project.client_name || "").trim().split(/\s+/)[0] || "there";
     const validLine = validUntil
       ? `\n\nThis proposal is valid through ${new Date(validUntil + "T00:00:00").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}.`
       : "";
-    setEmailSubject(`Proposal from ${bizName} — ${project.project_name}`);
+    setEmailSubject(`Proposal from ${profile.name} — ${project.project_name}`);
     setEmailMessage(
       `Hi ${firstName},\n\nPlease find your proposal for ${project.project_name} below. You can review it in full and either approve it or request changes using the buttons inside.${validLine}\n\nLet me know if any questions come up.\n\nThanks,\nGarrett`,
     );
