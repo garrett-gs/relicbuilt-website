@@ -3472,7 +3472,9 @@ function ProposalPreview({ project, onClose, userEmail }: {
     try {
       // Generate or reuse approval token
       const token = project.proposal_token || crypto.randomUUID().replace(/-/g, "");
-      const approveUrl = `${window.location.origin}/approve/${token}`;
+      // Axiom is RELIC — the approve link must be axiom.relicbuilt.com, never
+      // the pay.wallflower-relic.com subdomain we may be browsing from.
+      const approveUrl = `https://axiom.relicbuilt.com/approve/${token}`;
 
       // Save token + mark as sent
       await axiom.from("custom_work").update({
