@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { axiomAdmin } from "@/lib/axiom-admin";
 import { resolveEntityProfile } from "@/lib/entity-profile";
-import type { BusinessEntity } from "@/types/axiom";
 
 function esc(s: string): string {
   return String(s ?? "")
@@ -101,11 +100,9 @@ export async function POST(req: NextRequest) {
           .limit(1)
           .single();
         // Axiom is RELIC — every proposal notification goes out on the RELIC
-        // profile (Wallflower RELIC is a Nexus concept, not an Axiom brand).
-        const profile = resolveEntityProfile(
-          (project.entity as BusinessEntity | undefined) || "relic",
-          settings,
-        );
+        // profile. Wallflower RELIC is a Nexus concept, not an Axiom brand,
+        // so we ignore the project's entity field here and force "relic".
+        const profile = resolveEntityProfile("relic", settings);
         const teamMembers: Array<{ name: string; email: string; notifications?: { portal_updates?: boolean } }> =
           settings?.team_members || [];
         const recipients = new Set<string>();

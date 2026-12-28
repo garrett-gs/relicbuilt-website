@@ -3479,8 +3479,9 @@ function ProposalPreview({ project, onClose, userEmail }: {
         proposal_status: "sent",
       }).eq("id", project.id);
 
-      const profile = resolveEntityProfile(project.entity, biz);
-      const proposalHtml = generateProposalHtml(project, proposalBiz(project.entity, biz), {
+      // Axiom is RELIC — force the RELIC profile for sender identity.
+      const profile = resolveEntityProfile("relic", biz);
+      const proposalHtml = generateProposalHtml(project, proposalBiz("relic", biz), {
         proposalNum, validUntil, forEmail: true, approveUrl,
       });
       // Garrett's proofed intro message sits above the proposal, same font
@@ -3513,7 +3514,9 @@ function ProposalPreview({ project, onClose, userEmail }: {
     setShowEmailForm(true);
     setSendResult(null);
     if (!sendTo) setSendTo(project.client_email || "");
-    const profile = resolveEntityProfile(project.entity, biz);
+    // Axiom is RELIC — ignore the project's entity field for branding so the
+    // outgoing email always reads as a RELIC proposal.
+    const profile = resolveEntityProfile("relic", biz);
     const firstName = (project.client_name || "").trim().split(/\s+/)[0] || "there";
     const validLine = validUntil
       ? `\n\nThis proposal is valid through ${new Date(validUntil + "T00:00:00").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}.`
