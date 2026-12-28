@@ -3480,7 +3480,14 @@ function ProposalPreview({ project, onClose, userEmail }: {
   }
 
   async function handleSend() {
-    if (!sendTo || !biz) return;
+    if (!biz) return;
+    // Split the To field on commas/semicolons so one row can address multiple
+    // people. Keep only well-formed addresses; refuse the send if none survive.
+    const recipients = sendTo
+      .split(/[,;]+/)
+      .map((s) => s.trim())
+      .filter((s) => /.+@.+\..+/.test(s));
+    if (recipients.length === 0) return;
     setSending(true); setSendResult(null);
     try {
       // Generate or reuse approval token
@@ -3511,7 +3518,7 @@ function ProposalPreview({ project, onClose, userEmail }: {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          to: sendTo,
+          to: recipients,
           subject: emailSubject.trim() || `Proposal from ${profile.name} — ${project.project_name}`,
           html,
           from_name: profile.fromName,
@@ -3602,13 +3609,16 @@ function ProposalPreview({ project, onClose, userEmail }: {
               <button onClick={() => { setShowEmailForm(false); setSendResult(null); }} className="text-gray-500 hover:text-gray-900"><X size={16} /></button>
             </div>
             <div className="space-y-3">
-              <div className="flex items-center gap-2">
-                <label className="text-[11px] uppercase tracking-wider text-gray-700 font-bold w-16">To</label>
-                <input
-                  type="email" value={sendTo} onChange={(e) => setSendTo(e.target.value)}
-                  placeholder="client@email.com"
-                  className="flex-1 border border-gray-400 px-3 py-2 text-sm rounded text-gray-900 placeholder-gray-400 focus:outline-none focus:border-[#906a3a]"
-                />
+              <div className="flex items-start gap-2">
+                <label className="text-[11px] uppercase tracking-wider text-gray-700 font-bold w-16 pt-2">To</label>
+                <div className="flex-1">
+                  <input
+                    type="text" value={sendTo} onChange={(e) => setSendTo(e.target.value)}
+                    placeholder="client@email.com, partner@email.com"
+                    className="w-full border border-gray-400 px-3 py-2 text-sm rounded text-gray-900 placeholder-gray-400 focus:outline-none focus:border-[#906a3a]"
+                  />
+                  <p className="text-[11px] text-gray-500 mt-1">Separate multiple recipients with commas — everyone gets the same approval link.</p>
+                </div>
               </div>
               <div className="flex items-center gap-2">
                 <label className="text-[11px] uppercase tracking-wider text-gray-700 font-bold w-16">Subject</label>

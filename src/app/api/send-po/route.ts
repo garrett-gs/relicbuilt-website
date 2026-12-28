@@ -13,6 +13,16 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
     }
 
+    // Accept a single address, an array, or a comma/semicolon-separated
+    // string so the compose drawer can send to multiple people at once.
+    const recipients = (Array.isArray(to) ? to : String(to).split(/[,;]+/))
+      .map((x) => String(x).trim())
+      .filter(Boolean);
+
+    if (recipients.length === 0) {
+      return NextResponse.json({ error: "No recipients" }, { status: 400 });
+    }
+
     const resendKey = process.env.RESEND_API_KEY;
     if (!resendKey) {
       return NextResponse.json({ error: "RESEND_API_KEY not configured" }, { status: 500 });
@@ -26,7 +36,7 @@ export async function POST(req: NextRequest) {
       },
       body: JSON.stringify({
         from: `${from_name || "RELIC"} <${from_email || "notifications@relicbuilt.com"}>`,
-        to: [to],
+        to: recipients,
         subject,
         html,
       }),
