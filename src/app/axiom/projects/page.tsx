@@ -3042,28 +3042,29 @@ function ProposalTab({ project, linkedEstimateId, onUpdate, onPreview, estimateT
 
       {/* Client requested changes — only renders when the client hit
           "Request Changes" on /approve/[token]. Revise & Resend flips the
-          proposal back to draft so the Email flow re-opens on the same link. */}
+          proposal back to draft so the Email flow re-opens on the same link.
+          Light-gray panel with dark text so it reads on the dark theme. */}
       {project.proposal_status === "declined" && (
-        <div className="bg-[#fff7e6] border-l-4 border-[#906a3a] p-4">
+        <div className="bg-gray-200 border-l-4 border-[#906a3a] p-4">
           <div className="flex items-start gap-3">
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2 mb-1">
                 <span className="text-[10px] uppercase tracking-[0.14em] text-[#906a3a] font-bold">Changes requested</span>
                 {project.proposal_declined_at && (
-                  <span className="text-[10px] uppercase tracking-[0.14em] text-muted">
+                  <span className="text-[10px] uppercase tracking-[0.14em] text-gray-600">
                     {formatDate(project.proposal_declined_at)}
                   </span>
                 )}
               </div>
-              <p className="text-sm font-semibold text-foreground mb-2">
+              <p className="text-sm font-semibold text-gray-900 mb-2">
                 {project.client_name || "The client"} asked for changes on this proposal.
               </p>
               {project.proposal_decline_reason ? (
-                <div className="bg-white border border-[#e9d9b6] px-3 py-2 text-sm text-foreground whitespace-pre-wrap">
+                <div className="bg-white border border-gray-300 px-3 py-2 text-sm text-gray-900 whitespace-pre-wrap">
                   {project.proposal_decline_reason}
                 </div>
               ) : (
-                <p className="text-sm italic text-muted">No message was left — reach out to the client for specifics.</p>
+                <p className="text-sm italic text-gray-700">No message was left — reach out to the client for specifics.</p>
               )}
             </div>
             <button
