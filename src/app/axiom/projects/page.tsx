@@ -3585,45 +3585,45 @@ function ProposalPreview({ project, onClose, userEmail }: {
         <div className="print:hidden sticky top-[49px] z-10 bg-white border-b border-gray-200 px-4 py-4">
           <div className="max-w-3xl mx-auto">
             <div className="flex items-center justify-between mb-3">
-              <p className="text-xs font-bold uppercase tracking-wider text-gray-500">Compose Proposal Email</p>
-              <button onClick={() => { setShowEmailForm(false); setSendResult(null); }} className="text-gray-400 hover:text-gray-600"><X size={16} /></button>
+              <p className="text-xs font-bold uppercase tracking-wider text-gray-700">Compose Proposal Email</p>
+              <button onClick={() => { setShowEmailForm(false); setSendResult(null); }} className="text-gray-500 hover:text-gray-900"><X size={16} /></button>
             </div>
             <div className="space-y-3">
               <div className="flex items-center gap-2">
-                <label className="text-[11px] uppercase tracking-wider text-gray-500 font-bold w-16">To</label>
+                <label className="text-[11px] uppercase tracking-wider text-gray-700 font-bold w-16">To</label>
                 <input
                   type="email" value={sendTo} onChange={(e) => setSendTo(e.target.value)}
                   placeholder="client@email.com"
-                  className="flex-1 border border-gray-300 px-3 py-1.5 text-sm rounded focus:outline-none focus:border-[#5b642e]"
+                  className="flex-1 border border-gray-400 px-3 py-2 text-sm rounded text-gray-900 placeholder-gray-400 focus:outline-none focus:border-[#906a3a]"
                 />
               </div>
               <div className="flex items-center gap-2">
-                <label className="text-[11px] uppercase tracking-wider text-gray-500 font-bold w-16">Subject</label>
+                <label className="text-[11px] uppercase tracking-wider text-gray-700 font-bold w-16">Subject</label>
                 <input
                   type="text" value={emailSubject} onChange={(e) => setEmailSubject(e.target.value)}
-                  className="flex-1 border border-gray-300 px-3 py-1.5 text-sm rounded focus:outline-none focus:border-[#5b642e]"
+                  className="flex-1 border border-gray-400 px-3 py-2 text-sm rounded text-gray-900 placeholder-gray-400 focus:outline-none focus:border-[#906a3a]"
                 />
               </div>
               <div className="flex items-start gap-2">
-                <label className="text-[11px] uppercase tracking-wider text-gray-500 font-bold w-16 pt-2">Message</label>
+                <label className="text-[11px] uppercase tracking-wider text-gray-700 font-bold w-16 pt-2">Message</label>
                 <textarea
                   value={emailMessage} onChange={(e) => setEmailMessage(e.target.value)}
-                  rows={7}
-                  className="flex-1 border border-gray-300 px-3 py-2 text-sm rounded focus:outline-none focus:border-[#5b642e] font-sans leading-relaxed resize-y"
+                  rows={9}
+                  className="flex-1 border border-gray-400 px-3 py-2.5 text-[14px] rounded text-gray-900 placeholder-gray-400 focus:outline-none focus:border-[#906a3a] font-sans leading-relaxed resize-y"
                 />
               </div>
-              <p className="text-[11px] text-gray-500 italic ml-[72px]">
+              <p className="text-[11px] text-gray-600 italic ml-[72px]">
                 The proposal below is attached as the body of the email. This message appears above it.
               </p>
               <div className="flex items-center gap-2 pt-1">
                 <div className="w-16" />
                 <button
                   onClick={handleSend} disabled={!sendTo || sending}
-                  className="bg-[#5b642e] text-white px-5 py-2 text-sm rounded font-semibold disabled:opacity-50 hover:bg-[#b3913c]"
+                  className="bg-[#906a3a] text-white px-5 py-2 text-sm rounded font-semibold disabled:opacity-50 hover:opacity-90"
                 >{sending ? "Sending…" : "Send Proposal"}</button>
                 <button
                   onClick={() => { setShowEmailForm(false); setSendResult(null); }}
-                  className="px-4 py-2 text-sm text-gray-600 hover:text-gray-900"
+                  className="px-4 py-2 text-sm text-gray-700 hover:text-gray-900"
                 >Cancel</button>
                 {sendResult === "error" && (
                   <span className="text-red-600 text-sm">Send failed — try again.</span>
