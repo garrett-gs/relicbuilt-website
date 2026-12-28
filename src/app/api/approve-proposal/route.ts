@@ -1,5 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
 import { axiomAdmin } from "@/lib/axiom-admin";
+import { resolveEntityProfile } from "@/lib/entity-profile";
+
+// Axiom is RELIC — NEXT_PUBLIC_SITE_URL points at the pay subdomain (pay.wallflower-relic.com),
+// so Axiom deep-links must use this hardcoded host, not that env var.
+const AXIOM_URL = "https://axiom.relicbuilt.com";
+
+// RELIC wordmark rendered as styled text. The /brand/relic/wordmark.png asset
+// is actually the combined Wallflower RELIC logo — never use it in Axiom email.
+const RELIC_WORDMARK_HTML = `
+  <div style="font-family:Georgia,serif;font-size:26px;font-weight:bold;letter-spacing:0.18em;color:#1a1a17;">R E L I C</div>
+  <div style="font-size:10px;letter-spacing:0.22em;color:#906a3a;margin-top:4px;text-transform:uppercase;">Architectural Furnishings &amp; Objects</div>
+`;
 
 function money(n: number) {
   return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(n || 0);
@@ -18,8 +30,8 @@ function depositEmailHtml(opts: {
   const { clientName, projectName, depositAmount, balanceAmount, invoiceNumber, bizName, bizPhone, payUrl } = opts;
   return `
 <div style="font-family:Arial,Helvetica,sans-serif;max-width:600px;margin:0 auto;color:#222;background:#fff;">
-  <div style="padding:20px 32px;border-bottom:3px solid #5b642e;margin-bottom:0;">
-    <img src="https://axiom.relicbuilt.com/wr-logo-black.png" alt="Wallflower RELIC" style="height:40px;object-fit:contain;display:block;" />
+  <div style="padding:20px 32px;border-bottom:3px solid #906a3a;margin-bottom:0;">
+    ${RELIC_WORDMARK_HTML}
   </div>
   <div style="padding:32px;">
     <h2 style="margin:0 0 6px;font-size:22px;color:#111;">Deposit Invoice</h2>
@@ -39,7 +51,7 @@ function depositEmailHtml(opts: {
         </tr>
         <tr style="border-top:1px solid #e5e0d8;">
           <td style="padding:10px 0 6px;font-size:15px;font-weight:bold;color:#111;">Deposit Due:</td>
-          <td style="padding:10px 0 6px;text-align:right;font-size:18px;font-weight:bold;color:#5b642e;font-family:monospace;">${money(depositAmount)}</td>
+          <td style="padding:10px 0 6px;text-align:right;font-size:18px;font-weight:bold;color:#906a3a;font-family:monospace;">${money(depositAmount)}</td>
         </tr>
         ${balanceAmount > 0 ? `
         <tr>
@@ -51,7 +63,7 @@ function depositEmailHtml(opts: {
 
     ${payUrl ? `
     <div style="margin:24px 0;text-align:center;">
-      <a href="${payUrl}" style="display:inline-block;background:#5b642e;color:#fff;text-decoration:none;padding:14px 36px;font-size:15px;font-weight:bold;">Pay Deposit Online &rarr;</a>
+      <a href="${payUrl}" style="display:inline-block;background:#906a3a;color:#fff;text-decoration:none;padding:14px 36px;font-size:15px;font-weight:bold;">Pay Deposit Online &rarr;</a>
     </div>` : ""}
 
     <p style="font-size:14px;color:#555;margin:0 0 24px;line-height:1.6;">
@@ -61,7 +73,7 @@ function depositEmailHtml(opts: {
     ${bizPhone ? `<p style="font-size:14px;color:#555;margin:0 0 8px;">Phone: <strong>${bizPhone}</strong></p>` : ""}
 
     <p style="margin-top:32px;font-size:11px;color:#aaa;">
-      ${bizName} &nbsp;&middot;&nbsp; wallflower-relic.com
+      ${bizName} &nbsp;&middot;&nbsp; relicbuilt.com
     </p>
   </div>
 </div>`;
@@ -78,8 +90,8 @@ function adminNotifyHtml(opts: {
   const { clientName, projectName, depositAmount, depositInvoiceNum, finalInvoiceNum, approvedAt } = opts;
   return `
 <div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;margin:0 auto;color:#222;">
-  <div style="padding:16px 24px;border-bottom:3px solid #5b642e;margin-bottom:0;">
-    <img src="https://axiom.relicbuilt.com/wr-logo-black.png" alt="Wallflower RELIC" style="height:32px;object-fit:contain;display:block;" />
+  <div style="padding:20px 24px;border-bottom:3px solid #906a3a;margin-bottom:0;">
+    ${RELIC_WORDMARK_HTML}
   </div>
   <div style="padding:24px;">
     <h2 style="margin:0 0 16px;font-size:18px;color:#111;">Proposal Approved</h2>
@@ -95,7 +107,7 @@ function adminNotifyHtml(opts: {
 </div>`;
 }
 
-async function sendEmail(resendKey: string, to: string, subject: string, html: string, fromName = "Wallflower RELIC") {
+async function sendEmail(resendKey: string, to: string, subject: string, html: string, fromName = "RELIC") {
   return fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${resendKey}`, "Content-Type": "application/json" },
@@ -215,15 +227,17 @@ export async function POST(req: NextRequest) {
       console.error("[approve-proposal] activity log failed:", e);
     }
 
-    // Load settings for biz info + team
+    // Load settings for biz info + team. Axiom is RELIC — resolve the RELIC
+    // profile regardless of what entity the row carries.
     const { data: settings } = await supabase
       .from("settings")
-      .select("biz_name,biz_phone,team_members")
+      .select("biz_name,biz_phone,team_members,relic_profile")
       .limit(1)
       .single();
 
-    const bizName = settings?.biz_name || "Wallflower RELIC";
-    const bizPhone = settings?.biz_phone;
+    const profile = resolveEntityProfile("relic", settings);
+    const bizName = profile.name;
+    const bizPhone = profile.phone || "";
     const teamMembers: Array<{ name: string; email: string; notifications?: { portal_updates?: boolean } }> =
       settings?.team_members || [];
 

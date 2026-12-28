@@ -23,8 +23,10 @@ const NUDGE_SCHEDULE = [
 // is effectively dead, and we don't want a launch to blast stale ones.
 const STOP_AFTER_DAYS = 14;
 
-function entityBase(entity: string | undefined): string {
-  return entity === "relic" ? "https://axiom.relicbuilt.com" : "https://axiom.wallflower-relic.com";
+function entityBase(_entity: string | undefined): string {
+  // Axiom lives at axiom.relicbuilt.com for every entity — the legacy
+  // axiom.wallflower-relic.com host never existed.
+  return "https://axiom.relicbuilt.com";
 }
 
 function esc(s: string): string {

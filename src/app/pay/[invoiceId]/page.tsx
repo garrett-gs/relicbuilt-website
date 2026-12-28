@@ -79,12 +79,15 @@ export default function PayInvoicePage() {
   const [signedName, setSignedName] = useState("");
   const [redirecting, setRedirecting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Initial state before the public-invoice API resolves. Default to RELIC so
+  // a RELIC invoice never flashes Wallflower branding on first paint; a WR
+  // invoice's fetched brand overrides this.
   const [brand, setBrand] = useState<Brand>({
-    name: "Wallflower RELIC",
-    logoUrl: "https://axiom.relicbuilt.com/wr-logo-black.png",
-    phone: "(402) 235-8179",
-    website: "wallflower-relic.com",
-    accent: "#5b642e",
+    name: "RELIC",
+    logoUrl: "",
+    phone: "",
+    website: "relicbuilt.com",
+    accent: "#906a3a",
     onAccent: "#ffffff",
   });
 

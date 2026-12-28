@@ -46,7 +46,9 @@ interface BuildLinkArgs {
 }
 
 export function buildPortalUrl(estimateId: string, proposalToken: string): string {
-  const base = (process.env.AXIOM_PUBLIC_URL || "https://axiom.wallflower-relic.com").replace(/\/+$/, "");
+  // Axiom lives at axiom.relicbuilt.com. The legacy axiom.wallflower-relic.com
+  // host never existed — AXIOM_PUBLIC_URL is the override knob.
+  const base = (process.env.AXIOM_PUBLIC_URL || "https://axiom.relicbuilt.com").replace(/\/+$/, "");
   return `${base}/build/${estimateId}?token=${encodeURIComponent(proposalToken)}`;
 }
 
