@@ -3417,6 +3417,10 @@ function ProposalPreview({ project, onClose, userEmail }: {
   const [sendTo, setSendTo] = useState(project.client_email || "");
   const [sending, setSending] = useState(false);
   const [sendResult, setSendResult] = useState<"success" | "error" | null>(null);
+  // Email subject + intro message — editable so Garrett can proof and tweak
+  // before each send. Defaults are seeded from the project / biz on open.
+  const [emailSubject, setEmailSubject] = useState("");
+  const [emailMessage, setEmailMessage] = useState("");
 
   // Client-facing output prints the bare Relic number — no prefix, and
   // in the normalized digits-only shape (e.g. 2026122101). Dashes stay
@@ -3476,15 +3480,24 @@ function ProposalPreview({ project, onClose, userEmail }: {
       }).eq("id", project.id);
 
       const profile = resolveEntityProfile(project.entity, biz);
-      const html = generateProposalHtml(project, proposalBiz(project.entity, biz), {
+      const proposalHtml = generateProposalHtml(project, proposalBiz(project.entity, biz), {
         proposalNum, validUntil, forEmail: true, approveUrl,
       });
+      // Garrett's proofed intro message sits above the proposal, same font
+      // family + palette as the proposal itself so it reads as one piece.
+      const messageHtml = emailMessage.trim()
+        ? `<div style="max-width:680px;margin:0 auto 20px;padding:0 4px;font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#1a1a17;line-height:1.6;white-space:pre-wrap;">${emailMessage
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")}</div>`
+        : "";
+      const html = `<div style="background:#fff;padding:24px 12px;">${messageHtml}${proposalHtml}</div>`;
       const res = await authedFetch("/api/send-po", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           to: sendTo,
-          subject: `Proposal from ${profile.name} — ${project.project_name}`,
+          subject: emailSubject.trim() || `Proposal from ${profile.name} — ${project.project_name}`,
           html,
           from_name: profile.fromName,
           from_email: profile.fromEmail,
@@ -3494,6 +3507,22 @@ function ProposalPreview({ project, onClose, userEmail }: {
       if (res.ok) setShowEmailForm(false);
     } catch { setSendResult("error"); }
     setSending(false);
+  }
+
+  function openEmailForm() {
+    setShowEmailForm(true);
+    setSendResult(null);
+    if (!sendTo) setSendTo(project.client_email || "");
+    const profile = resolveEntityProfile(project.entity, biz);
+    const bizName = profile.name || biz?.biz_name || "Wallflower RELIC";
+    const firstName = (project.client_name || "").trim().split(/\s+/)[0] || "there";
+    const validLine = validUntil
+      ? `\n\nThis proposal is valid through ${new Date(validUntil + "T00:00:00").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}.`
+      : "";
+    setEmailSubject(`Proposal from ${bizName} — ${project.project_name}`);
+    setEmailMessage(
+      `Hi ${firstName},\n\nPlease find your proposal for ${project.project_name} below. You can review it in full and either approve it or request changes using the buttons inside.${validLine}\n\nLet me know if any questions come up.\n\nThanks,\nGarrett`,
+    );
   }
 
   if (!biz) {
@@ -3527,34 +3556,12 @@ function ProposalPreview({ project, onClose, userEmail }: {
 
         <div className="flex-1" />
 
-        {/* Email form inline */}
-        {showEmailForm && (
-          <div className="flex items-center gap-2">
-            <input
-              type="email" value={sendTo} onChange={(e) => setSendTo(e.target.value)}
-              placeholder="client@email.com"
-              className="border border-gray-300 px-3 py-1.5 text-sm rounded focus:outline-none focus:border-[#5b642e] w-52"
-            />
-            <button
-              onClick={handleSend} disabled={!sendTo || sending}
-              className="bg-[#5b642e] text-white px-3 py-1.5 text-sm rounded disabled:opacity-50 hover:bg-[#b3913c]"
-            >{sending ? "Sending…" : "Send"}</button>
-            <button onClick={() => { setShowEmailForm(false); setSendResult(null); }} className="text-gray-400 hover:text-gray-600"><X size={16} /></button>
-          </div>
-        )}
         {sendResult === "success" && !showEmailForm && (
           <span className="flex items-center gap-1 text-green-600 text-sm"><CheckCircle size={14} /> Sent!</span>
         )}
         {!showEmailForm && (
           <button
-            onClick={() => {
-              setShowEmailForm(true);
-              setSendResult(null);
-              // Only reset to project.client_email if we don't already have
-              // a resolved value (from the linked customer). Otherwise we'd
-              // clobber the auto-populated email on every form re-open.
-              if (!sendTo) setSendTo(project.client_email || "");
-            }}
+            onClick={openEmailForm}
             className="flex items-center gap-1.5 bg-gray-500 text-white px-4 py-1.5 text-sm rounded hover:bg-gray-600"
           >
             <Send size={14} /> Email
@@ -3567,6 +3574,62 @@ function ProposalPreview({ project, onClose, userEmail }: {
           <Printer size={14} /> Print / Save as PDF
         </button>
       </div>
+
+      {/* Compose panel — slides under the toolbar when Email is clicked.
+          Subject + intro message are pre-filled from a template so Garrett
+          can proofread and tweak before the proposal goes out. */}
+      {showEmailForm && (
+        <div className="print:hidden sticky top-[49px] z-10 bg-white border-b border-gray-200 px-4 py-4">
+          <div className="max-w-3xl mx-auto">
+            <div className="flex items-center justify-between mb-3">
+              <p className="text-xs font-bold uppercase tracking-wider text-gray-500">Compose Proposal Email</p>
+              <button onClick={() => { setShowEmailForm(false); setSendResult(null); }} className="text-gray-400 hover:text-gray-600"><X size={16} /></button>
+            </div>
+            <div className="space-y-3">
+              <div className="flex items-center gap-2">
+                <label className="text-[11px] uppercase tracking-wider text-gray-500 font-bold w-16">To</label>
+                <input
+                  type="email" value={sendTo} onChange={(e) => setSendTo(e.target.value)}
+                  placeholder="client@email.com"
+                  className="flex-1 border border-gray-300 px-3 py-1.5 text-sm rounded focus:outline-none focus:border-[#5b642e]"
+                />
+              </div>
+              <div className="flex items-center gap-2">
+                <label className="text-[11px] uppercase tracking-wider text-gray-500 font-bold w-16">Subject</label>
+                <input
+                  type="text" value={emailSubject} onChange={(e) => setEmailSubject(e.target.value)}
+                  className="flex-1 border border-gray-300 px-3 py-1.5 text-sm rounded focus:outline-none focus:border-[#5b642e]"
+                />
+              </div>
+              <div className="flex items-start gap-2">
+                <label className="text-[11px] uppercase tracking-wider text-gray-500 font-bold w-16 pt-2">Message</label>
+                <textarea
+                  value={emailMessage} onChange={(e) => setEmailMessage(e.target.value)}
+                  rows={7}
+                  className="flex-1 border border-gray-300 px-3 py-2 text-sm rounded focus:outline-none focus:border-[#5b642e] font-sans leading-relaxed resize-y"
+                />
+              </div>
+              <p className="text-[11px] text-gray-500 italic ml-[72px]">
+                The proposal below is attached as the body of the email. This message appears above it.
+              </p>
+              <div className="flex items-center gap-2 pt-1">
+                <div className="w-16" />
+                <button
+                  onClick={handleSend} disabled={!sendTo || sending}
+                  className="bg-[#5b642e] text-white px-5 py-2 text-sm rounded font-semibold disabled:opacity-50 hover:bg-[#b3913c]"
+                >{sending ? "Sending…" : "Send Proposal"}</button>
+                <button
+                  onClick={() => { setShowEmailForm(false); setSendResult(null); }}
+                  className="px-4 py-2 text-sm text-gray-600 hover:text-gray-900"
+                >Cancel</button>
+                {sendResult === "error" && (
+                  <span className="text-red-600 text-sm">Send failed — try again.</span>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Proposal document — RELIC entity renders the bronze-on-white
           document; Wallflower keeps the existing layout. Both print on white
